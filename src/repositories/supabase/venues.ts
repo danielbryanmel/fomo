@@ -39,4 +39,7 @@ export const venuesRepo: VenuesRepository = {
       .order('starts_at').limit(10)) as Row[];
     return rows.map((r) => toEventView(r, false));
   },
+  async openNight(venueId) {
+    return check(await sb().rpc('open_venue_night', { p_venue_id: venueId })) as string;
+  },
 };

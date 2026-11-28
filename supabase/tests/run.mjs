@@ -481,6 +481,19 @@ for (const f of ['venues_sp_2.sql', 'events_sp_ra.sql']) { await db.exec(readFil
 ok('lugares: seed carregado e visível sem login', (await one(null, 'select count(*)::int n from venues')).n >= 40);
 ok('lugares: cliente NÃO cria nem edita lugar', !!(await fails(A, "insert into venues (name, kind, address, latitude, longitude) values ('x bar', 'bar', 'rua x', 0, 0)")) && !!(await fails(A, "update venues set name = 'hack'")));
 ok('shows reais: aprovados e ligados ao lugar', (await one(null, "select count(*)::int n from events e join venues v on v.id = e.venue_id where e.status = 'approved'")).n === 24);
+for (let i = 0; i < 2; i++) await db.exec(readFileSync(join(root, 'venues_sp_3.sql'), 'utf8'));
+const domi = (await one(null, "select id from venues where name = 'Domi Rooftop'")).id;
+ok('lugares 3: seed reexecutável', (await one(null, "select count(*)::int n from venues where name = 'Domi Rooftop'")).n === 1);
+ok('noite no lugar: precisa de login', !!(await fails(null, `select open_venue_night('${domi}')`)));
+const night1 = (await one(B, `select open_venue_night('${domi}') id`)).id;
+const night2 = (await one(A, `select open_venue_night('${domi}') id`)).id;
+const nightEv = await one(null, `select status, venue_id, opened_by, title from events where id = '${night1}'`);
+ok('noite no lugar: abre rolê aprovado ligado ao lugar e reaproveita', night1 === night2 && nightEv.status === 'approved' && nightEv.venue_id === domi && nightEv.opened_by === B && nightEv.title === 'Noite no Domi Rooftop');
+ok('noite no lugar: dá check-in no rolê aberto', !!(await one(B, `select check_in('${night1}', 'public', 0) p`)).p);
+const netao = (await one(null, "select id from venues where name = 'Bar do Netão'")).id;
+ok('noite no lugar: lugar inexistente é recusado', !!(await fails(B, "select open_venue_night('00000000-0000-0000-0000-000000000000')")));
+void netao;
+await db.query(`delete from check_ins where event_id = '${night1}'`);
 const BAILE = 'de0e0000-0000-4000-8000-000000000001';
 // "O que pesou?" (aspects) na avaliação: lista fechada validada no banco
 ok('avaliação: aspectos inválidos são recusados', !!(await fails(B, "insert into reviews (author_id, event_id, rating, aspects) values (auth.uid(), $1, 4, array['hackeado'])", [BAILE])));

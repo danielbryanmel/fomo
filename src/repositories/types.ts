@@ -216,6 +216,8 @@ export interface VenuesRepository {
   getById(id: string): Promise<Venue | null>;
   /** Rolês aprovados e não encerrados ligados a este lugar (ou a até 120 m dele). */
   upcomingEvents(venue: Venue): Promise<EventView[]>;
+  /** "Tô aqui": rolê aberto agora neste lugar (abre a noite dele se não houver). Retorna o id do rolê. */
+  openNight(venueId: string): Promise<string>;
 }
 
 export type Repositories = {

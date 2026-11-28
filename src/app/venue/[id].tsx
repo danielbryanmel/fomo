@@ -1,9 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { CalendarPlus, ExternalLink, MapPin, Navigation } from 'lucide-react-native';
+import { CalendarPlus, ExternalLink, MapPin, Navigation, UserCheck } from 'lucide-react-native';
+import { useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { EventCard } from '@/components/event/EventCard';
 import { Appear } from '@/components/motion';
-import { Button, Screen, Skeleton, StateView, Text } from '@/components/ui';
+import { Button, Screen, Skeleton, StateView, Text, useToast } from '@/components/ui';
 import { VENUE_KIND } from '@/features/venues/labels';
 import { useAsync } from '@/hooks/useAsync';
 import { repositories } from '@/repositories';
@@ -18,6 +19,23 @@ export default function VenueScreen() {
   const venue = useAsync(() => repositories.venues.getById(id), [id]);
   const events = useAsync(async () => (venue.data ? repositories.venues.upcomingEvents(venue.data) : []), [venue.data?.id]);
   const v = venue.data;
+  const toast = useToast();
+  const [opening, setOpening] = useState(false);
+  // "Tô aqui": usa o rolê de agora deste lugar (ou abre a noite dele) e vai para o check-in
+  const here = async () => {
+    if (!v || opening) return;
+    setOpening(true);
+    try {
+      const eventId = await repositories.venues.openNight(v.id);
+      router.push({ pathname: '/checkin/[id]', params: { id: eventId } });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Não foi possível abrir o check-in.';
+      if (/entre na sua conta/i.test(msg)) router.push('/login');
+      else toast(msg, 'error');
+    } finally {
+      setOpening(false);
+    }
+  };
 
   if (venue.loading) return <Screen><Skeleton height={180} rounded={radius.lg} /></Screen>;
   if (!v) return <Screen><StateView title="Lugar não encontrado" actionLabel="Voltar" onAction={() => router.back()} /></Screen>;
@@ -41,10 +59,12 @@ export default function VenueScreen() {
           {v.geoPrecision === 'rua' ? <Text variant="caption" tone="muted">Ponto no mapa aproximado (pela rua).</Text> : null}
         </Appear>
 
+        <Button label={opening ? 'Abrindo…' : 'Tô aqui · fazer check-in'} loading={opening} icon={<UserCheck size={18} color={colors.background} />} fullWidth onPress={() => void here()} />
+
         <View style={styles.actions}>
           <View style={{ flex: 1 }}><Button label="Como chegar" variant="secondary" icon={<Navigation size={16} color={colors.text} />} onPress={() => void Linking.openURL(maps)} fullWidth /></View>
           <View style={{ flex: 1 }}>
-            <Button label="Sugerir rolê" icon={<CalendarPlus size={16} color={colors.background} />} fullWidth
+            <Button label="Sugerir rolê" variant="secondary" icon={<CalendarPlus size={16} color={colors.text} />} fullWidth
               onPress={() => router.push({ pathname: '/suggest', params: { venueId: v.id } })} />
           </View>
         </View>
@@ -54,7 +74,7 @@ export default function VenueScreen() {
           {events.loading ? <Skeleton height={120} rounded={radius.lg} /> : null}
           {!events.loading && !(events.data ?? []).length ? (
             <View style={styles.empty}>
-              <Text tone="secondary">Nenhum rolê marcado aqui no FOMO ainda. Sabe de algum? Sugere que a moderação confere.</Text>
+              <Text tone="secondary">Nenhum rolê marcado aqui ainda. Tá no lugar? Toque em “Tô aqui” e conte como está agora.</Text>
             </View>
           ) : null}
           {(events.data ?? []).map((e) => <EventCard key={e.id} event={e} />)}

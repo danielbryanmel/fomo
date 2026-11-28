@@ -435,6 +435,12 @@ export const mockRepositories: Repositories = {
       const v = VENUES.find((x) => x.id === id);
       return v ? { ...v, category: db.categories.find((c) => c.slug === v.categorySlug) ?? null } : null;
     },
+    async openNight() {
+      await delay(150);
+      const now = Date.now();
+      const live = db.events.find((e) => e.status === 'approved' && new Date(e.startsAt).getTime() <= now + 3 * 3600_000);
+      return (live ?? db.events[0])!.id;
+    },
     async upcomingEvents(v) {
       await delay(80);
       return db.events
