@@ -113,7 +113,7 @@ export default function CheckinScreen() {
 
   async function fromLibrary() {
     try {
-      const [p] = await pickFromLibrary(1);
+      const [p] = await pickFromLibrary(1, 'story');
       if (p) setPhoto({ photo: p, dual: false });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Não foi possível abrir suas fotos.', 'error');
@@ -204,7 +204,7 @@ export default function CheckinScreen() {
         <Button label={me ? 'Atualizar check-in' : 'Fazer check-in'} loading={busy} onPress={submit} fullWidth />
         {me ? <Button label="Apagar meu check-in" variant="ghost" onPress={leave} disabled={busy} /> : null}
       </ScrollView>
-      <DualCamera visible={camera} onClose={() => setCamera(false)} onDone={(p, dual) => { setCamera(false); setPhoto({ photo: p, dual }); }} />
+      <DualCamera format="story" visible={camera} onClose={() => setCamera(false)} onDone={(p, dual) => { setCamera(false); setPhoto({ photo: p, dual }); }} />
     </Screen>
   );
 }

@@ -24,6 +24,11 @@ export function DualCamera({ visible, onClose, onDone, format = 'post' }: DualCa
   const [count, setCount] = useState(0);
   const [result, setResult] = useState<{ photo: LocalPhoto; dual: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // story: o quadro 9:16 cabe no espaço livre (largura OU altura limita), sem empurrar o botão para fora da tela
+  const [area, setArea] = useState<{ w: number; h: number } | null>(null);
+  const frame = area && format === 'story'
+    ? (area.w / area.h > 9 / 16 ? { width: area.h * 9 / 16, height: area.h } : { width: area.w, height: area.w * 16 / 9 })
+    : null;
 
   const stop = useCallback(() => {
     stream.current?.getTracks().forEach((t) => t.stop());
@@ -116,7 +121,8 @@ export function DualCamera({ visible, onClose, onDone, format = 'post' }: DualCa
           <View style={styles.round} />
         </View>
 
-        <View style={[styles.stage, format === 'story' && styles.stageStory]}>
+        <View style={styles.area} onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+        <View style={[styles.stage, format === 'story' && (frame ? { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: frame.width, height: frame.height } : styles.hidden)]}>
           {phase !== 'review' ? (
             <video
               ref={videoRef}
@@ -135,6 +141,7 @@ export function DualCamera({ visible, onClose, onDone, format = 'post' }: DualCa
           {phase === 'error' ? (
             <View style={styles.center}><Text tone="secondary" style={styles.err}>{error}</Text></View>
           ) : null}
+        </View>
         </View>
 
         <View style={styles.bottom}>
@@ -165,9 +172,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.md, gap: spacing.md },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  stage: { flex: 1, borderRadius: 28, overflow: 'hidden', backgroundColor: '#000' },
-  // story: o quadro mostra exatamente o que sai na foto (9:16)
-  stageStory: { flex: 0, height: undefined, width: '100%', maxHeight: '100%', aspectRatio: 9 / 16, alignSelf: 'center' },
+  area: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
+  stage: { flex: 1, alignSelf: 'stretch', borderRadius: 28, overflow: 'hidden', backgroundColor: '#000' },
+  hidden: { flexGrow: 0, flexBasis: 'auto', width: 0, height: 0 },
   preview: { width: '100%', height: '100%' },
   center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
   count: { fontSize: 96, fontWeight: '800', color: colors.text },
