@@ -5,7 +5,7 @@ import { Text } from './Text';
 
 type Props = { name: string; url?: string | null; size?: number; seed?: string };
 
-const TINTS = ['#3A2340', '#2A2346', '#3D2233', '#22303F', '#33283F'];
+const TINTS = [colors.tint[0], colors.tint[1], colors.tint[2], colors.tint[3], colors.tint[4]];
 
 /** Avatar com fallback de iniciais (sem imagens externas no mock). */
 export function Avatar({ name, url, size = 40, seed = name }: Props) {

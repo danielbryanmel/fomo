@@ -4,7 +4,7 @@ import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
-import { colors, radius, spacing } from '@/theme';
+import { colors, forceDark, radius, spacing } from '@/theme';
 import type { LocalPhoto } from '@/types/domain';
 import { composeDual, grabFrame } from './compose';
 import type { DualCameraProps } from './DualCamera';
@@ -112,7 +112,7 @@ export function DualCamera({ visible, onClose, onDone, format = 'post' }: DualCa
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={close} transparent={false}>
-      <View style={[styles.root, { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.lg }]}>
+      <View style={[styles.root, { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.lg }]} {...forceDark}>
         <View style={styles.top}>
           <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Fechar câmera" style={styles.round} hitSlop={8}>
             <X size={22} color={colors.text} />

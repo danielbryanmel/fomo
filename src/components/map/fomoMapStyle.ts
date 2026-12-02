@@ -98,6 +98,33 @@ export const FOMO_MAP_STYLE: StyleSpecification = {
   ],
 } as StyleSpecification;
 
+/** Tema claro do mapa: papel #F4F1F6, ruas cinza-lilás, água lilás clara. Troca só as cores (sem recarregar tiles). */
+type Paint = [layer: string, prop: string, dark: string, light: string];
+const PAINT: Paint[] = [
+  ['bg', 'background-color', '#0A0A0C', '#F1EEF4'],
+  ['park', 'fill-color', '#0E0D13', '#E4EDDD'],
+  ['landcover', 'fill-color', '#0E0D12', '#E6EEDF'],
+  ['water', 'fill-color', '#120D1F', '#D9D3F0'],
+  ['waterway', 'line-color', '#170F28', '#CFC7EC'],
+  ['building', 'fill-color', '#121017', '#E5E1EA'],
+  ['road-minor', 'line-color', '#18151D', '#FFFFFF'],
+  ['road-mid', 'line-color', '#221D2A', '#FFFFFF'],
+  ['road-major', 'line-color', '#2B2434', '#FBE3EF'],
+  ['road-motorway', 'line-color', '#35283F', '#F6CFE3'],
+  ['road-name', 'text-color', '#4A4453', '#8A8494'],
+  ['road-name', 'text-halo-color', '#0A0A0C', '#F1EEF4'],
+  ['place-hood', 'text-color', '#5E5869', '#7A7484'],
+  ['place-hood', 'text-halo-color', '#0A0A0C', '#F1EEF4'],
+  ['place-city', 'text-color', '#6E6879', '#57515F'],
+  ['place-city', 'text-halo-color', '#0A0A0C', '#F1EEF4'],
+];
+/** Aplica o tema nas cores das camadas do mapa já carregado. */
+export function applyMapTheme(map: { getLayer: (id: string) => unknown; setPaintProperty: (id: string, prop: string, v: string) => void }, mode: 'dark' | 'light') {
+  for (const [layer, prop, dark, light] of PAINT) {
+    if (map.getLayer(layer)) map.setPaintProperty(layer, prop, mode === 'light' ? light : dark);
+  }
+}
+
 export const MAP_ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · ' +
   '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · ' +

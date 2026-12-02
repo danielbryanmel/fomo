@@ -73,7 +73,7 @@ export default function ModerationScreen() {
           ) : list.error ? (
             <StateView tone="error" title="Não foi possível carregar" actionLabel="Tentar de novo" onAction={list.refresh} />
           ) : (
-            <StateView icon={<ShieldCheck size={26} color={colors.live} />} title="Fila vazia" description="Nenhuma sugestão esperando revisão." />
+            <StateView icon={<ShieldCheck size={26} color={colors.liveInk} />} title="Fila vazia" description="Nenhuma sugestão esperando revisão." />
           )
         }
       />

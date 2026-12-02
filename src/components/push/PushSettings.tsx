@@ -22,7 +22,7 @@ export function PushPrompt() {
   return (
     <View style={styles.card}>
       <View style={styles.row}>
-        <View style={styles.icon}><BellRing size={18} color={colors.background} /></View>
+        <View style={styles.icon}><BellRing size={18} color={colors.textOnAccent} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="bodyStrong">Não perca o rolê</Text>
           <Text variant="caption" tone="secondary">

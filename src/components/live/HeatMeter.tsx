@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { CROWD_LABEL } from '@/config/live';
 import { colors, motion, radius, spacing } from '@/theme';
 import type { CrowdLevel } from '@/types/domain';
@@ -13,7 +13,7 @@ function Segment({ on, color, height, i, reduce }: { on: boolean; color: string;
     v.value = reduce ? (on ? 1 : 0) : withDelay(i * 70, withSpring(on ? 1 : 0, motion.spring.soft));
   }, [on, i, reduce, v]);
   const s = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(v.value, [0, 1], [colors.heat.none, color]),
+    backgroundColor: v.value > 0.5 ? color : colors.heat.none,
     opacity: 0.55 + v.value * 0.45,
   }));
   return <Animated.View style={[styles.seg, { height }, s]} />;

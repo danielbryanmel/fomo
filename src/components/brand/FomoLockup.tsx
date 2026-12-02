@@ -1,9 +1,9 @@
 import Svg, { G, Path } from 'react-native-svg';
-import { brand } from '@/theme';
+import { colors } from '@/theme';
 import { FOMO_CRESCENT, FOMO_LETTERS } from './paths';
 
 /** Símbolo + wordmark oficiais (manual de marca). `size` = altura das letras. */
-export function FomoLockup({ size = 22, color = brand.white }: { size?: number; color?: string }) {
+export function FomoLockup({ size = 22, color = colors.text }: { size?: number; color?: string }) {
   const h = size;
   const w = (h * 4728) / 726;
   return (

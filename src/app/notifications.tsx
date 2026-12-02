@@ -58,7 +58,7 @@ const ICON: Record<NotificationType, ReactNode> = {
   group_poll: <Vote size={14} color={colors.text} />,
   arrived_home: <House size={14} color={colors.text} />,
   story_like: <Heart size={14} color={colors.text} />,
-  night_recap: <MoonStar size={18} color={colors.background} />,
+  night_recap: <MoonStar size={18} color={colors.textOnAccent} />,
 };
 
 const exit = FadeOut.duration(motion.fast).reduceMotion(ReduceMotion.System);

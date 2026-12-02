@@ -11,7 +11,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { storyCache } from '@/features/stories';
 import { formatRelative } from '@/lib/format';
 import { repositories } from '@/repositories';
-import { colors, radius, spacing } from '@/theme';
+import { colors, forceDark, radius, spacing } from '@/theme';
 import type { StoryGroup, UserProfile } from '@/types/domain';
 
 const DURATION = 5000;
@@ -177,11 +177,11 @@ export default function StoryViewer() {
   }
 
   if (gi === -1 && !groups.length) {
-    return <View style={styles.root}><Stack.Screen options={{ headerShown: false }} /><View style={[styles.pad, { paddingTop: insets.top + 60 }]}><Skeleton height={500} /></View></View>;
+    return <View style={styles.root} {...forceDark}><Stack.Screen options={{ headerShown: false }} /><View style={[styles.pad, { paddingTop: insets.top + 60 }]}><Skeleton height={500} /></View></View>;
   }
   if (!group || !story) {
     return (
-      <View style={styles.root}>
+      <View style={styles.root} {...forceDark}>
         <Stack.Screen options={{ headerShown: false }} />
         <StateView title="Story indisponível" description="Ele pode ter expirado (stories duram 24 h)." actionLabel="Voltar" onAction={close} />
       </View>
@@ -189,7 +189,7 @@ export default function StoryViewer() {
   }
 
   return (
-    <View style={styles.root}>
+    <View style={styles.root} {...forceDark}>
       <Stack.Screen options={{ headerShown: false }} />
       <Image source={story.photo} style={StyleSheet.absoluteFill} contentFit={story.height / story.width > 1.6 ? 'cover' : 'contain'} transition={150} accessibilityLabel={story.caption ?? `Story de ${group.author.displayName}`} />
 

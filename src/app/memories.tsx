@@ -160,7 +160,7 @@ export default function MemoriesScreen() {
         <View style={[styles.bar, { paddingBottom: insets.bottom + spacing.md }]}>
           <Field label="Nome do destaque" max={30} value={title} onChangeText={(t: string) => setTitle(t.slice(0, 30))} placeholder="Ex.: Noites no Baixo Augusta" />
           <Button label={saving ? 'Salvando…' : `${editing ? 'Salvar destaque' : 'Criar destaque'}${picked.length ? ` · ${picked.length}` : ''}`}
-            icon={editing ? <Check size={18} color={colors.background} /> : <Plus size={18} color={colors.background} />}
+            icon={editing ? <Check size={18} color={colors.textOnAccent} /> : <Plus size={18} color={colors.textOnAccent} />}
             loading={saving} disabled={!picked.length || !title.trim()} fullWidth onPress={() => void save()} />
         </View>
       ) : null}
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   mon: { fontSize: 10, fontWeight: '700', color: colors.textSecondary, lineHeight: 12 },
   check: { position: 'absolute', right: 6, top: 6, width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.text, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  checkN: { fontSize: 12, fontWeight: '800', color: colors.background },
+  checkN: { fontSize: 12, fontWeight: '800', color: colors.textOnAccent },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: spacing.sm, padding: spacing.lg, backgroundColor: colors.background, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   headerBtn: { paddingHorizontal: spacing.md },
 });

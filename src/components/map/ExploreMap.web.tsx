@@ -16,10 +16,10 @@ import { useEffect, useImperativeHandle, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { Region } from '@/lib/geo';
 import { CROWD_LABEL } from '@/config/live';
-import { colors, heatScale, radius, spacing } from '@/theme';
+import { colors, heatScale, radius, spacing, themeMode, useThemeMode } from '@/theme';
 import type { GeoPoint, MapEvent, Venue } from '@/types/domain';
 import type { ExploreMapProps } from './ExploreMap.types';
-import { FOMO_MAP_STYLE, MAP_ATTRIBUTION } from './fomoMapStyle';
+import { applyMapTheme, FOMO_MAP_STYLE, MAP_ATTRIBUTION } from './fomoMapStyle';
 
 export type { ExploreMapHandle, ExploreMapProps } from './ExploreMap.types';
 
@@ -32,8 +32,8 @@ function injectCss() {
   el.id = STYLE_ID;
   el.textContent = `
     .fomo-map { background: ${colors.background}; }
-    .fomo-map .maplibregl-ctrl-attrib { background: rgba(10,10,11,.72) !important; color: #6f6a78; font-size: 10px; }
-    .fomo-map .maplibregl-ctrl-attrib a { color: #a29cad; }
+    .fomo-map .maplibregl-ctrl-attrib { background: ${colors.glass} !important; color: ${colors.textMuted}; font-size: 10px; }
+    .fomo-map .maplibregl-ctrl-attrib a { color: ${colors.textSecondary}; }
     .fomo-map .maplibregl-ctrl-attrib-button { filter: invert(1) opacity(.55); }
     .fomo-map .maplibregl-ctrl-top-left { margin-top: var(--fomo-top, 120px); }
     .fomo-pin-wrap { display: flex; align-items: center; gap: 5px; cursor: pointer; transform-origin: 12px 50%;
@@ -43,24 +43,24 @@ function injectCss() {
     .fomo-pin-dot { border-radius: 999px; box-sizing: border-box; transition: transform .25s cubic-bezier(.2,1.4,.4,1); }
     .fomo-pin-wrap:hover .fomo-pin-dot { transform: scale(1.2); }
     .fomo-pin-label { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 9px;
-      border-radius: 8px; background: rgba(21,20,23,.92); color: #F4F1F6; font: 700 13px/1.25 Archivo-Bold, Archivo, system-ui, sans-serif;
+      border-radius: 8px; background: ${colors.glass}; color: ${colors.text}; box-shadow: 0 1px 4px rgba(0,0,0,.12); font: 700 13px/1.25 Archivo-Bold, Archivo, system-ui, sans-serif;
       animation: fomoLabelIn .3s ease both; }
     .fomo-pin-label.sel { border-color: rgba(255,255,255,.28); }
     /* Lugares sem rolê: camada de fundo. Somem de longe, viram um pontinho de perto, nome só bem de perto. */
     .fomo-venue { display: none; align-items: center; gap: 6px; cursor: pointer; padding: 7px; margin: -7px; -webkit-tap-highlight-color: transparent; }
     .fomo-map.z14 .fomo-venue { display: flex; }
-    .fomo-venue i { width: 6px; height: 6px; border-radius: 999px; background: #6E6877; flex: none; transition: transform .2s; }
-    .fomo-venue span { display: none; font: 600 11px/1.2 Archivo-SemiBold, Archivo, system-ui, sans-serif; color: #6E6877; white-space: nowrap; text-shadow: 0 1px 2px #0A0A0B, 0 0 6px #0A0A0B; }
+    .fomo-venue i { width: 6px; height: 6px; border-radius: 999px; background: ${colors.textMuted}; flex: none; transition: transform .2s; }
+    .fomo-venue span { display: none; font: 600 11px/1.2 Archivo-SemiBold, Archivo, system-ui, sans-serif; color: ${colors.textMuted}; white-space: nowrap; text-shadow: 0 1px 2px ${colors.background}, 0 0 6px ${colors.background}; }
     .fomo-map.z16 .fomo-venue span { display: inline; }
-    .fomo-venue:hover i { transform: scale(1.5); background: #A9A3B2; }
+    .fomo-venue:hover i { transform: scale(1.5); background: ${colors.textSecondary}; }
     /* rolê futuro: anel pequeno; de perto cresce e mostra o nome */
     .fomo-pin-dot.later { opacity: .8; }
     .fomo-map.z15 .fomo-pin-dot.later { transform: scale(1.3); opacity: 1; }
     .fomo-pin-label.later { display: none; }
     .fomo-map.z15 .fomo-pin-label.later { display: block; }
     .fomo-user { position: relative; width: 18px; height: 18px; }
-    .fomo-user::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; background: rgba(244,241,246,.16); animation: fomoPulse 2.2s ease-out infinite; }
-    .fomo-user::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #F4F1F6; border: 5px solid #0A0A0B; box-sizing: border-box; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+    .fomo-user::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; background: ${colors.text}; opacity: .16; animation: fomoPulse 2.2s ease-out infinite; }
+    .fomo-user::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: ${colors.text}; border: 5px solid ${colors.background}; box-sizing: border-box; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
     @keyframes fomoPinIn { from { transform: scale(0); opacity: 0 } to { transform: scale(1); opacity: 1 } }
     @keyframes fomoLabelIn { from { transform: translateX(-6px); opacity: 0 } to { transform: none; opacity: 1 } }
     @keyframes fomoPulse { 0% { transform: scale(.6); opacity: .5 } 100% { transform: scale(1.5); opacity: 0 } }
@@ -82,7 +82,7 @@ function pinHtml(e: MapEvent, selected: boolean) {
   const dot = `width:${size}px;height:${size}px;background:${now ? color : colors.background};border:${now ? (selected ? 3 : 0) : selected ? 3 : 2}px solid ${
     now ? colors.text : selected ? colors.text : color
   };`;
-  const status = level ? ` <b style="color:${level === 1 ? colors.textSecondary : heatScale[level].dot};font-weight:800">${CROWD_LABEL[level]}</b>` : '';
+  const status = level ? ` <b style="color:${heatScale[level].ink};font-weight:800">${CROWD_LABEL[level]}</b>` : '';
   // etiqueta: ao vivo sempre; futuro só de perto (zoom ≥ 15) ou selecionado
   const later = !now && !selected;
   const label = selected || level || !e.isDemo ? `<div class="fomo-pin-label${selected ? ' sel' : ''}${later ? ' later' : ''}">${esc(e.venueName ?? e.title)}${status}</div>` : '';
@@ -287,6 +287,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       map.addSource('accuracy', { type: 'geojson', data: EMPTY });
       map.addLayer({ id: 'accuracy-fill', type: 'fill', source: 'accuracy', paint: { 'fill-color': '#F4F1F6', 'fill-opacity': 0.06 } });
       map.addLayer({ id: 'accuracy-line', type: 'line', source: 'accuracy', paint: { 'line-color': '#F4F1F6', 'line-opacity': 0.2, 'line-width': 1 } });
+      applyMapTheme(map, themeMode());
       ready.current = true;
       syncPins();
       syncUser();
@@ -335,6 +336,17 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(syncPins, [events, selectedId]);
+  // tema claro/escuro: só as cores das camadas
+  const mode = useThemeMode();
+  useEffect(() => {
+    const m = mapRef.current;
+    if (m && ready.current) {
+      applyMapTheme(m, mode);
+      const c = mode === 'light' ? '#0A0A0B' : '#F4F1F6';
+      if (m.getLayer('accuracy-fill')) m.setPaintProperty('accuracy-fill', 'fill-color', c);
+      if (m.getLayer('accuracy-line')) m.setPaintProperty('accuracy-line', 'line-color', c);
+    }
+  }, [mode]);
 
   // Lugares reais: ponto pequeno e discreto (sem lotação). Some onde já há um rolê no mesmo ponto.
   useEffect(() => {

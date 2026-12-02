@@ -23,7 +23,7 @@ export default function PublishScreen() {
 
       <Row
         big
-        icon={<Svg width={30} height={30} viewBox="-100 -100 200 200"><Path d={FOMO_CRESCENT} fill={colors.background} /></Svg>}
+        icon={<Svg width={30} height={30} viewBox="-100 -100 200 200"><Path d={FOMO_CRESCENT} fill={colors.textOnAccent} /></Svg>}
         iconBg={colors.live}
         title="Contar como tá agora"
         body="Lotação, vibe e fila de onde você tá. Leva 3 toques."
@@ -54,7 +54,7 @@ export default function PublishScreen() {
       />
       <Row
         big
-        icon={<ImageIcon size={28} color={colors.background} strokeWidth={2.2} />}
+        icon={<ImageIcon size={28} color={colors.textOnAccent} strokeWidth={2.2} />}
         iconBg={colors.accent}
         title="Postar fotos do rolê"
         body="Até 10 fotos, legenda, lugar e nota. Vai pro feed e pro seu perfil."

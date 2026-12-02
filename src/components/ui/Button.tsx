@@ -21,7 +21,7 @@ type Props = {
 export function Button({ label, onPress, variant = 'primary', icon, loading, disabled, fullWidth, accessibilityHint }: Props) {
   const isDisabled = disabled || loading;
   const dark = (variant === 'primary' || variant === 'safe' || variant === 'light') && !disabled;
-  const fg = disabled ? colors.textMuted : dark ? colors.textOnAccent : variant === 'danger' ? colors.danger : colors.text;
+  const fg = disabled ? colors.textMuted : variant === 'light' ? colors.onSelected : dark ? colors.textOnAccent : variant === 'danger' ? colors.danger : colors.text;
   return (
     <PressableScale
       onPress={onPress}

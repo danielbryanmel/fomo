@@ -17,10 +17,11 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '@/components/ui';
 import { AuthProvider } from '@/features/auth/AuthProvider';
-import { colors } from '@/theme';
+import { colors, installTheme, useThemeMode } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 installGlobalErrorHandlers();
+installTheme();
 
 /** Se uma tela quebrar: registra o erro e oferece tentar de novo, em vez de tela branca. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -63,6 +64,7 @@ function PushSync() {
 }
 
 export default function RootLayout() {
+  const themeModeNow = useThemeMode();
   // Archivo (estática). Sem bloquear: se demorar, o texto aparece no sistema e troca sozinho.
   useFonts({
     'Archivo-Regular': require('../../assets/fonts/Archivo-Regular.ttf'),
@@ -79,7 +81,7 @@ export default function RootLayout() {
       <ThemeProvider value={navigationTheme}>
         <AuthProvider>
         <ToastProvider>
-          <StatusBar style="light" />
+          <StatusBar style={themeModeNow === 'light' ? 'dark' : 'light'} />
           <RouteTracker />
           <Stack
             screenOptions={{
@@ -121,7 +123,7 @@ export default function RootLayout() {
             <Stack.Screen name="checkin/[id]" options={{ headerShown: true, title: 'Check-in', presentation: 'modal' }} />
             <Stack.Screen name="story/new" options={{ headerShown: true, title: 'Novo story', presentation: 'modal' }} />
             <Stack.Screen name="story/[id]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
-            <Stack.Screen name="settings" options={{ headerShown: true, title: 'Editar perfil', presentation: 'modal' }} />
+            <Stack.Screen name="settings" options={{ headerShown: true, title: 'Configurações', presentation: 'modal' }} />
             <Stack.Screen name="suggest" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="moderation" options={{ headerShown: true, title: 'Moderação' }} />
             <Stack.Screen name="review/[id]" options={{ presentation: 'modal', headerShown: true, title: '' }} />

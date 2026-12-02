@@ -26,10 +26,10 @@ export function LiveStatusCard({ status }: { status: LiveStatus }) {
       {level ? (
         <>
           <View style={styles.big}>
-            <Text variant="hero" style={{ color: heatScale[level].dot, fontSize: 48, lineHeight: 54, flex: 1 }} accessibilityRole="header">
+            <Text variant="hero" style={{ color: heatScale[level].ink, fontSize: 48, lineHeight: 54, flex: 1 }} accessibilityRole="header">
               {CROWD_LABEL[level]}
             </Text>
-            <Svg width={40} height={40} viewBox="-100 -100 200 200"><Path d={FOMO_CRESCENT} fill={heatScale[level].dot} /></Svg>
+            <Svg width={40} height={40} viewBox="-100 -100 200 200"><Path d={FOMO_CRESCENT} fill={heatScale[level].ink} /></Svg>
           </View>
           <HeatMeter level={level} height={8} />
           <Text variant="caption" tone="secondary">

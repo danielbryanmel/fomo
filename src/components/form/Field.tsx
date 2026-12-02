@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useDerivedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useDerivedValue, withTiming } from 'react-native-reanimated';
 import { familyFor, Text } from '@/components/ui/Text';
 import { colors, motion, spacing } from '@/theme';
 
@@ -11,7 +11,7 @@ export function Field({ label, hint, error, max, value, multiline, style, ...res
   const [focused, setFocused] = useState(false);
   const f = useDerivedValue(() => withTiming(focused ? 1 : 0, { duration: motion.base }), [focused]);
   const border = useAnimatedStyle(() => ({
-    borderColor: error ? colors.danger : interpolateColor(f.value, [0, 1], [colors.border, colors.accent]),
+    borderColor: error ? colors.danger : f.value > 0.5 ? colors.accent : colors.border,
   }));
   return (
     <View style={styles.root}>

@@ -157,8 +157,8 @@ function PasswordForm({ mode, setMode, auth }: { mode: 'signUp' | 'signIn'; setM
 function Rule({ ok, label }: { ok: boolean; label: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Check size={14} color={ok ? colors.live : colors.textMuted} strokeWidth={2.6} />
-      <Text variant="caption" style={{ color: ok ? colors.live : colors.textMuted, fontWeight: '600' }}>{label}</Text>
+      <Check size={14} color={ok ? colors.liveInk : colors.textMuted} strokeWidth={2.6} />
+      <Text variant="caption" style={{ color: ok ? colors.liveInk : colors.textMuted, fontWeight: '600' }}>{label}</Text>
     </View>
   );
 }

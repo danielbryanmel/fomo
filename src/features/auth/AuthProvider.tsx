@@ -29,7 +29,14 @@ type AuthCtx = {
   claimUsername: (username: string, displayName: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  /** Aceitou os Termos (com 18+)? null = ainda não; sem Supabase (demo) = true. */
+  termsAccepted: boolean | null;
+  acceptTerms: () => Promise<void>;
+  /** Apaga as fotos e depois a conta inteira. */
+  deleteAccount: () => Promise<void>;
 };
+
+export const TERMS_VERSION = '2026-12';
 
 const Ctx = createContext<AuthCtx | null>(null);
 
@@ -37,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [status, setStatus] = useState<AuthStatus>(isSupabaseConfigured ? 'loading' : 'mock');
+  const [termsAt, setTermsAt] = useState<string | null>(null);
 
   const loadProfile = useCallback(async (s: Session | null) => {
     if (!supabase) return;
@@ -47,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const { data } = await supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle();
     setProfile(data ? toProfile(data) : null);
+    setTermsAt((data as { terms_accepted_at?: string | null } | null)?.terms_accepted_at ?? null);
     setStatus(data ? 'ready' : 'needsProfile');
   }, []);
 
@@ -142,8 +151,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async refreshProfile() {
         await loadProfile(session);
       },
+      termsAccepted: !supabase ? true : profile ? !!termsAt : null,
+      async acceptTerms() {
+        if (!supabase) return;
+        const { error } = await supabase.rpc('accept_terms', { p_version: TERMS_VERSION });
+        if (error) throw friendlyError(error);
+        setTermsAt(new Date().toISOString());
+      },
+      async deleteAccount() {
+        if (!supabase || !session) return;
+        const me = session.user.id;
+        // fotos primeiro (melhor esforço): posts, stories e avatar
+        try {
+          const media = supabase.storage.from('post-media');
+          const top = (await media.list(me, { limit: 1000 })).data ?? [];
+          const files: string[] = [];
+          for (const f of top) {
+            if (f.id) files.push(`${me}/${f.name}`);
+            else ((await media.list(`${me}/${f.name}`, { limit: 1000 })).data ?? []).forEach((x) => files.push(`${me}/${f.name}/${x.name}`));
+          }
+          for (let i = 0; i < files.length; i += 100) await media.remove(files.slice(i, i + 100));
+          const av = ((await supabase.storage.from('avatars').list(me, { limit: 100 })).data ?? []).map((x) => `${me}/${x.name}`);
+          if (av.length) await supabase.storage.from('avatars').remove(av);
+        } catch {
+          /* segue: a conta é apagada mesmo assim */
+        }
+        const { error } = await supabase.rpc('delete_my_account');
+        if (error) throw friendlyError(error);
+        await supabase.auth.signOut().catch(() => {});
+      },
     }),
-    [status, session, profile, loadProfile],
+    [status, session, profile, loadProfile, termsAt],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

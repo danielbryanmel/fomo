@@ -12,8 +12,14 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { pickAvatar } from '@/features/compose/photos';
 import { useAsync } from '@/hooks/useAsync';
 import { repositories } from '@/repositories';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, setThemePref, spacing, themePref, type ThemePref } from '@/theme';
 import type { CheckinVisibility, ProfileSettings } from '@/types/domain';
+
+const THEMES: { key: ThemePref; label: string }[] = [
+  { key: 'dark', label: 'Noturno' },
+  { key: 'light', label: 'Claro' },
+  { key: 'system', label: 'Igual ao celular' },
+];
 
 const VIS: { key: CheckinVisibility; label: string }[] = [
   { key: 'public', label: 'Todos' },
@@ -31,6 +37,7 @@ export default function SettingsScreen() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
+  const [theme, setTheme] = useState<ThemePref>(themePref());
 
   useEffect(() => {
     if (current.data && !form) setForm(current.data);
@@ -142,6 +149,14 @@ export default function SettingsScreen() {
         </Appear>
 
         <Appear index={3} style={styles.group}>
+          <Text variant="mono" tone="muted">aparência</Text>
+          <View style={styles.card}>
+            <OptionGrid label="tema do app" options={THEMES} value={theme} onChange={(v) => { setTheme(v); setThemePref(v); }} />
+            <Text variant="caption" tone="muted">Stories e câmera ficam sempre escuros, para a foto aparecer melhor.</Text>
+          </View>
+        </Appear>
+
+        <Appear index={3} style={styles.group}>
           <Text variant="mono" tone="muted">notificações</Text>
           <PushSettings />
         </Appear>
@@ -150,7 +165,7 @@ export default function SettingsScreen() {
           <Text variant="mono" tone="muted">rolês</Text>
           <LinkRow icon={<MapPinned size={18} color={colors.textSecondary} />} label="Sugerir um rolê" hint="Entra no mapa depois da moderação" onPress={() => router.push('/suggest')} />
           {form.isModerator ? (
-            <LinkRow icon={<ShieldCheck size={18} color={colors.live} />} label="Fila de moderação" hint="Aprovar ou recusar sugestões" onPress={() => router.push('/moderation')} />
+            <LinkRow icon={<ShieldCheck size={18} color={colors.liveInk} />} label="Fila de moderação" hint="Aprovar ou recusar sugestões" onPress={() => router.push('/moderation')} />
           ) : null}
         </Appear>
 
@@ -200,7 +215,7 @@ const styles = StyleSheet.create({
   group: { gap: spacing.md },
   card: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
   link: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg, paddingBottom: spacing.xl, backgroundColor: 'rgba(10,10,11,0.94)' },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg, paddingBottom: spacing.xl, backgroundColor: colors.glass },
 });
 
 /** Trocar o @: 1 troca grátis; depois, aviso de que será paga (R$ 9,90, ainda indisponível). */

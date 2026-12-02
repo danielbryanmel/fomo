@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useDerivedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useDerivedValue, withSpring } from 'react-native-reanimated';
 import { Text } from '@/components/ui/Text';
 import { colors, motion, radius, spacing } from '@/theme';
 
@@ -9,7 +9,7 @@ type Props = { label: string; description?: string; value: boolean; onChange: (v
 /** Linha com interruptor próprio (mesmo visual em iOS, Android e Web). */
 export function ToggleRow({ label, description, value, onChange, icon }: Props) {
   const v = useDerivedValue(() => withSpring(value ? 1 : 0, motion.spring.snappy), [value]);
-  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(v.value, [0, 1], [colors.surfaceRaised, colors.accentPink]) }));
+  const track = useAnimatedStyle(() => ({ backgroundColor: v.value > 0.5 ? colors.accentPink : colors.surfaceRaised }));
   const knob = useAnimatedStyle(() => ({ transform: [{ translateX: v.value * 20 }] }));
   return (
     <Pressable

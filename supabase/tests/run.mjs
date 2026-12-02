@@ -582,6 +582,19 @@ ok('demo_purge remove social (conversas, grupos, stories, follows)', (await one(
   + (select count(*) from follows where followee_id::text like 'de000000%' or follower_id::text like 'de000000%')::int n`)).n === 0);
 ok('demo_purge remove tudo', (await one(null, 'select (select count(*) from profiles where is_demo)::int + (select count(*) from events where is_demo)::int + (select count(*) from posts where is_demo)::int n')).n === 0);
 
+// ── Beta: termos e exclusão de conta
+const Z = '00000000-0000-0000-0000-0000000000ff';
+await db.exec(`insert into auth.users (id, email) values ('${Z}', 'z@x')`);
+await as(Z, "select claim_profile('zeca_z', 'Zeca')");
+ok('termos: novo perfil começa sem aceite', (await one(Z, 'select terms_accepted_at from profiles where id=auth.uid()')).terms_accepted_at === null);
+await as(Z, "select accept_terms('2026-12')");
+ok('termos: aceite gravado com versão', (await one(Z, 'select terms_version v from profiles where id=auth.uid()')).v === '2026-12');
+ok('termos: anônimo não aceita', !!(await fails('anon', "select accept_terms('x')")));
+await as(Z, "select create_post(gen_random_uuid(), 'tchau', '[]'::jsonb, null, 'Bar X', null, null, null, 'public', false)").catch(() => {});
+ok('excluir conta: anônimo não exclui', !!(await fails('anon', 'select delete_my_account()')));
+await as(Z, 'select delete_my_account()');
+ok('excluir conta: login, perfil e posts somem', (await one(null, `select (select count(*) from auth.users where id='${Z}')::int + (select count(*) from profiles where id='${Z}')::int + (select count(*) from posts where author_id='${Z}')::int n`)).n === 0);
+ok('excluir conta: os outros continuam', (await one(null, `select count(*)::int n from profiles where id in ('${A}','${C}')`)).n === 2);
 console.log(results.join('\n'));
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

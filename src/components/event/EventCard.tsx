@@ -16,7 +16,7 @@ export function EventCard({ event }: { event: EventView }) {
         accessibilityLabel={`${event.title}, ${formatEventDate(event.startsAt)}, ${formatPrice(event.priceMinCents, event.priceMaxCents)}`}
         style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }]}
       >
-        <CoverArt uri={event.coverUrl} seed={event.id} category={event.category.slug} rounded={0} />
+        <CoverArt uri={event.coverUrl} seed={event.id} category={event.category.slug} title={event.title} rounded={0} />
         <View style={styles.body}>
           <View style={styles.metaRow}>
             <Text variant="mono" tone="accent">{event.category.name}</Text>

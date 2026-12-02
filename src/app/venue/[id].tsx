@@ -96,7 +96,7 @@ export default function VenueScreen() {
 const styles = StyleSheet.create({
   pad: { padding: spacing.lg, gap: spacing.xl, paddingBottom: 80 },
   tag: { alignSelf: 'flex-start', backgroundColor: colors.text, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
-  tagText: { fontSize: 12, fontWeight: '800', color: colors.background },
+  tagText: { fontSize: 12, fontWeight: '800', color: colors.onSelected },
   row: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   actions: { flexDirection: 'row', gap: spacing.sm },
   empty: { padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },

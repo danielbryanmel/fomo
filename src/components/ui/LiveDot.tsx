@@ -4,7 +4,7 @@ import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, 
 import { colors } from '@/theme';
 
 /** Ponto "ao vivo" com pulso discreto. Respeita "reduzir movimento". */
-export function LiveDot({ size = 6, color = colors.live }: { size?: number; color?: string }) {
+export function LiveDot({ size = 6, color = colors.liveInk }: { size?: number; color?: string }) {
   const reduce = useReducedMotion();
   const pulse = useSharedValue(0);
 

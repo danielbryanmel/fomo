@@ -16,7 +16,7 @@ export function Chip({ label, selected, onPress }: Props) {
       hitSlop={8}
       style={[styles.chip, selected && styles.selected]}
     >
-      <Text variant="label" style={{ color: selected ? colors.onSelected : '#D9D4DE', fontWeight: selected ? '700' : '600', fontSize: 14 }}>
+      <Text variant="label" style={{ color: selected ? colors.onSelected : colors.chipText, fontWeight: selected ? '700' : '600', fontSize: 14 }}>
         {label}
       </Text>
     </PressableScale>

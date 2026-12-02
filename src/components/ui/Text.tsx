@@ -10,7 +10,7 @@ const toneColor: Record<Tone, string> = {
   muted: colors.textMuted,
   accent: colors.accentPink,
   danger: colors.danger,
-  live: colors.live,
+  live: colors.liveInk,
 };
 
 /** Cada peso da Archivo é uma família própria (estática): converte fontWeight → família. */

@@ -28,11 +28,11 @@ function ThermoDemo() {
         return (
           <Appear key={r.lvl} delay={i * 90}>
             <View style={[styles.thermoRow, hot && { backgroundColor: colors.live }]}>
-              <ThermoBars level={r.lvl} size={22} onColor={hot ? colors.background : undefined} />
-              <Text variant="headline" style={{ flex: 1, fontSize: 20, textTransform: 'uppercase', color: hot ? colors.background : colors.text }}>
+              <ThermoBars level={r.lvl} size={22} onColor={hot ? colors.textOnAccent : undefined} />
+              <Text variant="headline" style={{ flex: 1, fontSize: 20, textTransform: 'uppercase', color: hot ? colors.textOnAccent : colors.text }}>
                 {heatScale[r.lvl].label}
               </Text>
-              <Text variant="caption" style={{ color: hot ? colors.background : colors.textSecondary, fontWeight: hot ? '700' : '600' }}>{r.place}</Text>
+              <Text variant="caption" style={{ color: hot ? colors.textOnAccent : colors.textSecondary, fontWeight: hot ? '700' : '600' }}>{r.place}</Text>
             </View>
           </Appear>
         );
@@ -55,10 +55,10 @@ function AskDemo() {
           return (
             <View key={l} style={[styles.opt, on && { backgroundColor: heatScale[3].bg }]}>
               <View style={styles.between}>
-                <View style={[styles.dot, { backgroundColor: on ? colors.background : heatScale[l].dot }]} />
-                {on ? <Check size={18} color={colors.background} strokeWidth={2.6} /> : null}
+                <View style={[styles.dot, { backgroundColor: on ? colors.textOnAccent : heatScale[l].dot }]} />
+                {on ? <Check size={18} color={colors.textOnAccent} strokeWidth={2.6} /> : null}
               </View>
-              <Text variant="headline" style={{ color: on ? colors.background : colors.text }}>{heatScale[l].label}</Text>
+              <Text variant="headline" style={{ color: on ? colors.textOnAccent : colors.text }}>{heatScale[l].label}</Text>
             </View>
           );
         })}
@@ -111,7 +111,7 @@ function LocDemo() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {hoods.map((h, i) => (
           <View key={h} style={[styles.chip, i === 0 && { backgroundColor: colors.selected }]}>
-            <Text style={{ fontSize: 14, fontWeight: i === 0 ? '700' : '600', color: i === 0 ? colors.onSelected : '#D9D4DE' }}>{h}</Text>
+            <Text style={{ fontSize: 14, fontWeight: i === 0 ? '700' : '600', color: i === 0 ? colors.onSelected : colors.chipText }}>{h}</Text>
           </View>
         ))}
       </View>

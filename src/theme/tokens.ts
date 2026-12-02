@@ -27,7 +27,12 @@ export const brand = {
   highlight: '#F4F1F6',
 } as const;
 
-export const colors = {
+/** Tipos de cor como string (não o literal do hex), para o tema claro caber no mesmo formato. */
+type Widen<T> = T extends string ? string : T extends readonly unknown[] ? T : { [K in keyof T]: Widen<T[K]> };
+const widen = <T,>(x: T) => x as Widen<T>;
+
+/** Tema noturno (padrão). */
+const darkColors = widen({
   background: brand.black,
   surface: '#151417',
   surfaceRaised: '#1E1D22',
@@ -37,7 +42,9 @@ export const colors = {
   text: brand.white,
   textSecondary: '#A9A3B2',
   textMuted: '#6E6877',
-  /** Texto sobre magenta/lima/branco: preto. */
+  /** Texto de chip não selecionado. */
+  chipText: '#D9D4DE',
+  /** Texto sobre magenta/lima/branco: preto (igual nos dois temas). */
   textOnAccent: brand.black,
   textOnLive: brand.black,
 
@@ -47,8 +54,10 @@ export const colors = {
   /** Sem degradê no redesign: mantido só por compatibilidade (todas as cores iguais = chapado). */
   brandGradient: [brand.magenta, brand.magenta, brand.magenta] as const,
 
-  /** "Verdadeiro agora": ao vivo, presença confirmada, credibilidade, cheguei bem. */
+  /** "Verdadeiro agora" como preenchimento (selo, botão, barra). */
   live: brand.lima,
+  /** "Verdadeiro agora" como texto/ícone/ponto: no tema claro vira um verde-oliva legível. */
+  liveInk: brand.lima,
 
   /** Termômetro (lotação 1–4) — mesma cor no mapa, lista, feed, story e grupos. */
   heat: {
@@ -59,7 +68,7 @@ export const colors = {
     4: brand.lima, // lotado
   },
 
-  /** Selecionado: fundo branco, texto preto. */
+  /** Selecionado: fundo branco, texto preto (no claro, o inverso). */
   selected: brand.white,
   onSelected: brand.black,
 
@@ -73,18 +82,112 @@ export const colors = {
     credibility: brand.lima,
   },
 
+  /** Fundos de avatar sem foto. */
+  tint: { 0: '#3A2340', 1: '#2A2346', 2: '#3D2233', 3: '#22303F', 4: '#33283F' },
+
   overlay: 'rgba(10,10,11,0.82)',
   glass: 'rgba(21,20,23,0.92)',
   pressed: 'rgba(255,255,255,0.06)',
-} as const;
+});
 
-/** Escala de lotação (rótulo + cores da etiqueta). */
-export const heatScale = {
-  1: { label: 'Vazio', bg: '#2A2930', fg: '#A9A3B2', dot: '#4A4552' },
-  2: { label: 'Tranquilo', bg: brand.violeta, fg: brand.white, dot: brand.violeta },
-  3: { label: 'Cheio', bg: brand.magenta, fg: brand.black, dot: brand.magenta },
-  4: { label: 'Lotado', bg: brand.lima, fg: brand.black, dot: brand.lima },
-} as const;
+/** Tema claro: mesma marca, papel #F4F1F6 no lugar do preto, tinta preta no lugar do branco. */
+const lightColors: typeof darkColors = {
+  background: brand.white,
+  surface: '#FFFFFF',
+  surfaceRaised: '#E9E5EE',
+  border: '#DDD8E3',
+  borderStrong: '#C6C0CE',
+
+  text: brand.black,
+  textSecondary: '#57515F',
+  textMuted: '#8A8494',
+  chipText: '#2C2833',
+  textOnAccent: brand.black,
+  textOnLive: brand.black,
+
+  accent: brand.magenta,
+  accentPink: brand.magenta,
+  accentPurple: brand.violeta,
+  brandGradient: [brand.magenta, brand.magenta, brand.magenta] as const,
+
+  live: brand.lima,
+  liveInk: '#4C7300',
+
+  heat: { none: '#C6C0CE', 1: '#C6C0CE', 2: brand.violeta, 3: brand.magenta, 4: '#B8E000' },
+
+  selected: brand.black,
+  onSelected: brand.white,
+
+  success: '#4C7300',
+  warning: '#B97800',
+  danger: '#D8283A',
+
+  signal: { popularity: '#57515F', experience: brand.violeta, credibility: '#4C7300' },
+
+  tint: { 0: '#F1D3E3', 1: '#DDD3F7', 2: '#F6D6DC', 3: '#D3E2F1', 4: '#E5DAF0' },
+
+  overlay: 'rgba(10,10,11,0.55)',
+  glass: 'rgba(255,255,255,0.94)',
+  pressed: 'rgba(10,10,11,0.06)',
+};
+
+/** Chaves que não mudam com o tema (marca e tinta sobre cor). */
+const FIXED = new Set(['textOnAccent', 'textOnLive', 'accent', 'accentPink', 'accentPurple', 'brandGradient']);
+
+type Tree = { [k: string]: string | Tree | readonly string[] };
+const walk = (o: Tree, path: string[], fn: (path: string[], v: string) => void) => {
+  for (const [k, v] of Object.entries(o)) {
+    if (path.length === 0 && FIXED.has(k)) continue;
+    if (typeof v === 'string') fn([...path, k], v);
+    else if (!Array.isArray(v)) walk(v as Tree, [...path, k], fn);
+  }
+};
+const varName = (path: string[]) => `--c-${path.join('-')}`;
+function asVars(o: Tree, path: string[] = []): Tree {
+  const out: Tree = {};
+  for (const [k, v] of Object.entries(o)) {
+    if (path.length === 0 && FIXED.has(k)) out[k] = v as string;
+    else if (typeof v === 'string') out[k] = `var(${varName([...path, k])})`;
+    else if (Array.isArray(v)) out[k] = v;
+    else out[k] = asVars(v as Tree, [...path, k]);
+  }
+  return out;
+}
+/** Declarações CSS de um tema (para o <style> do tema na web). */
+export function themeDeclarations(mode: 'dark' | 'light'): string {
+  const parts: string[] = [];
+  walk((mode === 'dark' ? darkColors : lightColors) as unknown as Tree, [], (p, v) => parts.push(`${varName(p)}:${v}`));
+  return parts.join(';');
+}
+/** Cor real (não CSS var) do tema — para o que não entende var(): mapa, canvas. */
+export const rawColors = { dark: darkColors, light: lightColors };
+
+/**
+ * Cores usadas pelos componentes. Na web são variáveis CSS (o tema troca sem recarregar nada);
+ * no app nativo, por enquanto, o tema noturno.
+ */
+export const colors: typeof darkColors = Platform.OS === 'web' ? (asVars(darkColors as unknown as Tree) as unknown as typeof darkColors) : darkColors;
+
+/** Escala de lotação (rótulo + cores da etiqueta). `ink` = cor do texto da lotação sobre o fundo do app. */
+const heatDark = widen({
+  1: { label: 'Vazio', bg: '#2A2930', fg: '#A9A3B2', dot: '#4A4552', ink: '#A9A3B2' },
+  2: { label: 'Tranquilo', bg: brand.violeta, fg: brand.white, dot: brand.violeta, ink: '#A57BFF' },
+  3: { label: 'Cheio', bg: brand.magenta, fg: brand.black, dot: brand.magenta, ink: brand.magenta },
+  4: { label: 'Lotado', bg: brand.lima, fg: brand.black, dot: brand.lima, ink: brand.lima },
+});
+const heatLight: typeof heatDark = {
+  1: { label: 'Vazio', bg: '#E4E0E9', fg: '#57515F', dot: '#B5AEBE', ink: '#57515F' },
+  2: { label: 'Tranquilo', bg: brand.violeta, fg: brand.white, dot: brand.violeta, ink: '#6A24D9' },
+  3: { label: 'Cheio', bg: brand.magenta, fg: brand.black, dot: brand.magenta, ink: '#B8186F' },
+  4: { label: 'Lotado', bg: brand.lima, fg: brand.black, dot: '#9BC400', ink: '#4C7300' },
+};
+export function heatDeclarations(mode: 'dark' | 'light'): string {
+  const h = mode === 'dark' ? heatDark : heatLight;
+  return ([1, 2, 3, 4] as const).flatMap((l) => (['bg', 'fg', 'dot', 'ink'] as const).map((k) => `--h-${l}-${k}:${h[l][k]}`)).join(';');
+}
+export const heatScale: typeof heatDark = Platform.OS === 'web'
+  ? (Object.fromEntries(([1, 2, 3, 4] as const).map((l) => [l, { label: heatDark[l].label, bg: `var(--h-${l}-bg)`, fg: `var(--h-${l}-fg)`, dot: `var(--h-${l}-dot)`, ink: `var(--h-${l}-ink)` }])) as unknown as typeof heatDark)
+  : heatDark;
 
 export const spacing = {
   none: 0,

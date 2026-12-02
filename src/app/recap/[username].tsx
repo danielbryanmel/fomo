@@ -122,11 +122,11 @@ export default function RecapScreen() {
         <Appear key={key}>
           <View style={styles.card}>
             <View style={styles.who}>
-              <FomoLockup size={18} color={colors.background} />
-              <Text variant="bodyStrong" style={{ color: colors.background, fontWeight: '800' }}>@{p.username}</Text>
+              <FomoLockup size={18} color={colors.textOnAccent} />
+              <Text variant="bodyStrong" style={{ color: colors.textOnAccent, fontWeight: '800' }}>@{p.username}</Text>
             </View>
-            <Text variant="caption" style={{ color: colors.background, fontWeight: '700' }}>A noite de</Text>
-            <Text variant="brand" style={{ color: colors.background, fontSize: 34, lineHeight: 36 }}>{nightShort(key)}.</Text>
+            <Text variant="caption" style={{ color: colors.textOnAccent, fontWeight: '700' }}>A noite de</Text>
+            <Text variant="brand" style={{ color: colors.textOnAccent, fontSize: 34, lineHeight: 36 }}>{nightShort(key)}.</Text>
             <View style={styles.rule} />
 
             {photos.length ? (
@@ -145,7 +145,7 @@ export default function RecapScreen() {
             {places.length ? (
               <View style={[styles.places, styles.ruleTop]}>
                 {places.map((pl, i) => (
-                  <Text key={pl} variant="bodyStrong" style={{ color: colors.background, fontWeight: '800' }}>{i + 1}. {pl}</Text>
+                  <Text key={pl} variant="bodyStrong" style={{ color: colors.textOnAccent, fontWeight: '800' }}>{i + 1}. {pl}</Text>
                 ))}
               </View>
             ) : null}
@@ -179,7 +179,7 @@ export default function RecapScreen() {
           </View>
         ) : null}
 
-        <Button label={storyCardsSupported() ? 'Compartilhar no story' : 'Compartilhar a noite'} variant="light" icon={<Share2 size={18} color={colors.background} />} fullWidth
+        <Button label={storyCardsSupported() ? 'Compartilhar no story' : 'Compartilhar a noite'} variant="light" icon={<Share2 size={18} color={colors.textOnAccent} />} fullWidth
           onPress={() => (storyCardsSupported() ? setSharing(true) : void shareContent(shareText, link))} />
         <ShareCardSheet visible={sharing} onClose={() => setSharing(false)} filename={`fomo-noite-${key}.png`} text={shareText} link={link}
           make={() => renderRecapCard({ username: p.username, nightTitle: nightShort(key), photos: photos.map((x) => x.source), stats, places, site: link })} />
@@ -203,8 +203,8 @@ export default function RecapScreen() {
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <View style={styles.stat}>
-      <Text variant="title" style={{ color: colors.background }}>{value}</Text>
-      <Text variant="caption" style={{ color: colors.background, fontWeight: '700' }}>{label}</Text>
+      <Text variant="title" style={{ color: colors.textOnAccent }}>{value}</Text>
+      <Text variant="caption" style={{ color: colors.textOnAccent, fontWeight: '700' }}>{label}</Text>
     </View>
   );
 }
@@ -214,8 +214,8 @@ const styles = StyleSheet.create({
   chips: { gap: spacing.sm },
   card: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.accent },
   who: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.md },
-  rule: { height: 2, backgroundColor: colors.background, marginTop: spacing.sm },
-  ruleTop: { borderTopWidth: 2, borderTopColor: colors.background, paddingTop: spacing.md },
+  rule: { height: 2, backgroundColor: colors.textOnAccent, marginTop: spacing.sm },
+  ruleTop: { borderTopWidth: 2, borderTopColor: colors.textOnAccent, paddingTop: spacing.md },
   mosaic: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginVertical: spacing.sm, borderRadius: radius.lg, overflow: 'hidden' },
   tile: { width: '49%', aspectRatio: 1, backgroundColor: colors.surfaceRaised, flexGrow: 1 },
   tileFull: { width: '100%', aspectRatio: 4 / 3 },
@@ -235,6 +235,6 @@ const styles = StyleSheet.create({
   pickOn: { borderWidth: 3, borderColor: colors.accent },
   pickCheck: { position: 'absolute', right: 4, top: 4, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.text, alignItems: 'center', justifyContent: 'center' },
   pickCheckOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  pickN: { fontSize: 11, fontWeight: '800', color: colors.background },
+  pickN: { fontSize: 11, fontWeight: '800', color: colors.textOnAccent },
   pickTag: { position: 'absolute', left: 4, bottom: 4, fontSize: 10, fontWeight: '800', color: colors.text, backgroundColor: colors.background, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' },
 });

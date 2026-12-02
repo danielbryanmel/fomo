@@ -20,7 +20,15 @@ export default function NewGroupScreen() {
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
-  if (!event.loading && !event.data) return <Screen><StateView title="Rolê não encontrado" /></Screen>;
+  if (!event.loading && !event.data) {
+    return (
+      <Screen>
+        <StateView title={eventId ? 'Rolê não encontrado' : 'Escolha o rolê primeiro'}
+          description="O grupo nasce de um rolê: abra o rolê no mapa e toque em “Combinar com a galera”."
+          actionLabel="Ver rolês no mapa" onAction={() => router.replace('/')} />
+      </Screen>
+    );
+  }
   const e = event.data;
   const fallback = e ? `${e.title.split(' ').slice(0, 3).join(' ')} com a galera` : '';
 
@@ -62,5 +70,5 @@ export default function NewGroupScreen() {
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.lg },
   event: { gap: 4, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: 'rgba(10,10,11,0.94)' },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.glass },
 });
