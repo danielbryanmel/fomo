@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Avatar, ProgressBar, Text } from '@/components/ui';
 import { levelProgress } from '@/config/levels';
 import { formatCount } from '@/lib/format';
+import { isFounder } from '@/config/beta';
 import { colors, radius, spacing } from '@/theme';
 import type { UserProfile } from '@/types/domain';
 
@@ -29,6 +30,11 @@ export function ProfileHeader({ profile, actions }: Props) {
           <View style={styles.nameRow}>
             <Text variant="title" numberOfLines={1} style={styles.shrink}>{profile.displayName}</Text>
             <DemoTag show={!!profile.isDemo} />
+            {isFounder(profile) ? (
+              <View style={styles.founder} accessibilityLabel="Fundador: entrou no FOMO na fase de testes">
+                <Text style={styles.founderText}>Fundador</Text>
+              </View>
+            ) : null}
             {profile.isPrivate ? <Lock size={16} color={colors.textMuted} accessibilityLabel="Perfil privado" /> : null}
           </View>
           <Text variant="mono" tone="muted">@{profile.username}</Text>
@@ -86,6 +92,8 @@ function Tile({ value, label, onPress }: { value: string; label: string; onPress
 }
 
 const styles = StyleSheet.create({
+  founder: { borderWidth: 1.5, borderColor: colors.liveInk, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  founderText: { fontSize: 11, fontWeight: '800', color: colors.liveInk },
   root: { gap: spacing.lg, paddingVertical: spacing.lg },
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   identity: { flex: 1, gap: 2 },

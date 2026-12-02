@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Bug, Camera, ChevronRight, EyeOff, Lock, LogOut, MapPinned, ShieldCheck } from 'lucide-react-native';
+import { Bug, Camera, ChevronRight, EyeOff, FileText, Lock, LogOut, MapPinned, ShieldCheck, UserPlus } from 'lucide-react-native';
+import { inviteFriends } from '@/lib/invite';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Field } from '@/components/form/Field';
@@ -163,10 +164,17 @@ export default function SettingsScreen() {
 
         <Appear index={3} style={styles.group}>
           <Text variant="mono" tone="muted">rolês</Text>
+          <LinkRow icon={<UserPlus size={18} color={colors.textSecondary} />} label="Convidar amigos" hint="Manda o link com o passo a passo do iPhone"
+            onPress={() => void inviteFriends().then((r) => r === 'copied' ? toast('Convite copiado. Cole no WhatsApp.', 'success') : r === 'failed' ? toast('Não foi possível abrir o compartilhamento.', 'error') : undefined)} />
           <LinkRow icon={<MapPinned size={18} color={colors.textSecondary} />} label="Sugerir um rolê" hint="Entra no mapa depois da moderação" onPress={() => router.push('/suggest')} />
           {form.isModerator ? (
             <LinkRow icon={<ShieldCheck size={18} color={colors.liveInk} />} label="Fila de moderação" hint="Aprovar ou recusar sugestões" onPress={() => router.push('/moderation')} />
           ) : null}
+        </Appear>
+
+        <Appear index={4} style={styles.group}>
+          <Text variant="mono" tone="muted">sobre</Text>
+          <LinkRow icon={<FileText size={18} color={colors.textSecondary} />} label="Termos de uso e privacidade" hint="O que você aceita e o que fazemos com seus dados" onPress={() => router.push('/legal')} />
         </Appear>
 
         {auth.status === 'ready' ? (

@@ -33,7 +33,12 @@ function Shell({ title, subtitle, children, footer }: { title: string; subtitle:
         </View>
         <View style={styles.bottom}>
           {footer}
-          <Text variant="caption" tone="muted" align="center">Versão de testes. Ao continuar, você concorda com os Termos e a Política de Privacidade.</Text>
+          <Text variant="caption" tone="muted" align="center">
+            Versão de testes. Ao continuar, você concorda com os{' '}
+            <Text variant="caption" style={styles.link} onPress={() => router.push({ pathname: '/legal', params: { doc: 'termos' } })}>Termos de uso</Text>
+            {' '}e a{' '}
+            <Text variant="caption" style={styles.link} onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacidade' } })}>Política de Privacidade</Text>.
+          </Text>
         </View>
       </KeyboardAvoidingView>
     </Screen>
@@ -283,6 +288,7 @@ function OtpLogin() {
 }
 
 const styles = StyleSheet.create({
+  link: { color: colors.text, textDecorationLine: 'underline', fontWeight: '700' },
   root: { paddingBottom: spacing.lg },
   flex: { flex: 1, justifyContent: 'space-between' },
   top: { paddingTop: spacing.sm, marginBottom: spacing.xxl },

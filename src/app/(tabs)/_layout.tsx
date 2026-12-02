@@ -1,10 +1,11 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import * as SplashScreen from 'expo-splash-screen';
 import { Bookmark, Map, PanelsTopLeft, UserRound } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { FloatingTabBar } from '@/components/navigation/FloatingTabBar';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { takePendingInvite } from '@/features/invite';
 import { useOnboardingStatus } from '@/features/onboarding/onboardingStore';
 import { colors } from '@/theme';
 
@@ -16,6 +17,14 @@ export default function TabLayout() {
   useEffect(() => {
     if (!loading) void SplashScreen.hideAsync().catch(() => {});
   }, [loading]);
+
+  // veio de um convite e criou a conta agora: volta para o ingresso
+  const ready = !loading && onboarding !== 'pending' && (auth.status === 'ready' || auth.status === 'mock');
+  useEffect(() => {
+    if (!ready) return;
+    const inv = takePendingInvite();
+    if (inv) setTimeout(() => router.push({ pathname: '/convite/[id]', params: inv.inviter ? { id: inv.eventId, de: inv.inviter } : { id: inv.eventId } }), 300);
+  }, [ready]);
 
   if (loading) return null;
   if (onboarding === 'pending') return <Redirect href="/onboarding" />;

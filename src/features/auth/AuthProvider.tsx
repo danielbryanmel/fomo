@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from '@/config/env';
 import { supabase } from '@/lib/supabase/client';
 import { friendlyError, toProfile } from '@/repositories/supabase/mappers';
 import type { UserProfile } from '@/types/domain';
+import { isPwnedPassword } from '@/lib/pwned';
 
 /**
  * Estados:
@@ -103,6 +104,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           return 'ok';
         }
+        if (await isPwnedPassword(password)) {
+          throw new Error('Essa senha já apareceu em vazamentos de outros sites. Escolha outra, só sua.');
+        }
         const { data, error } = await supabase.auth.signUp(creds);
         if (error) {
           const m = error.message.toLowerCase();
@@ -133,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async resetWithCode(email, code, newPassword) {
         if (!supabase) return;
+        if (await isPwnedPassword(newPassword)) throw new Error('Essa senha já apareceu em vazamentos de outros sites. Escolha outra, só sua.');
         const v = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'recovery' });
         if (v.error) throw new Error('Código inválido ou expirado.');
         const u = await supabase.auth.updateUser({ password: newPassword });

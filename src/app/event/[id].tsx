@@ -22,6 +22,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { checkinOpen, formatHours, isHappeningNow } from '@/lib/events';
 import { openDirections, openExternal, publicUrl, shareContent } from '@/lib/external';
 import { formatEventDate, formatPrice, formatRelative } from '@/lib/format';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { repositories } from '@/repositories';
 import { colors, radius, spacing } from '@/theme';
 import type { PostView } from '@/types/domain';
@@ -30,6 +31,7 @@ export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const toast = useToast();
+  const auth = useAuth();
   const event = useAsync(() => repositories.events.getById(id), [id]);
   const live = useAsync(() => repositories.live.status(id), [id]);
   const reviews = useAsync(() => repositories.events.listReviews(id), [id]);
@@ -82,7 +84,9 @@ export default function EventDetailScreen() {
     }
   }
   async function share() {
-    const ok = await shareContent(e!.title, publicUrl(`/event/${e!.id}`));
+    // convite com cara de ingresso, abre sem conta e leva quem chamou
+    const me = auth.profile?.username;
+    const ok = await shareContent(`Bora no ${e!.title}?`, publicUrl(`/convite/${e!.id}${me ? `?de=${me}` : ''}`));
     if (!ok) toast('Compartilhamento indisponível neste dispositivo.');
   }
   const updatePost = (p: PostView) => posts.setData((l) => l?.map((x) => (x.id === p.id ? p : x)));
