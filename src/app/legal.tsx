@@ -30,7 +30,7 @@ const TERMS: Block[] = [
 /** Política de privacidade (LGPD): o que o app de fato coleta e por quê. */
 const PRIVACY: Block[] = [
   { h: 'Quem cuida dos seus dados', p: [
-    `${LEGAL_OWNER.name} é a responsável pelos dados tratados no FOMO.${LEGAL_OWNER.email ? ` Contato: ${LEGAL_OWNER.email}.` : ''} Você também pode falar com a gente pelo "Reportar problema", em Configurações.`,
+    `Responsável pelos dados tratados no FOMO: ${LEGAL_OWNER.name}.${LEGAL_OWNER.email ? ` Contato: ${LEGAL_OWNER.email}.` : ''} Você também pode falar com a gente pelo "Reportar problema", em Configurações.`,
   ] },
   { h: 'O que coletamos', p: [
     'Conta: e-mail, senha (guardada só como hash criptografado), @, nome, foto, bio e cidade.',
