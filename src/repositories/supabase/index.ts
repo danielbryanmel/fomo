@@ -267,7 +267,7 @@ export const supabaseRepositories: Repositories = {
       const me = await uid();
       const del = await sb().from('likes').delete().eq('post_id', postId).eq('user_id', me).select('post_id');
       if ((del.data ?? []).length) return false;
-      check(await sb().from('likes').insert({ post_id: postId, user_id: me }));
+      check(await sb().from('likes').upsert({ post_id: postId, user_id: me }, { onConflict: 'post_id,user_id', ignoreDuplicates: true }));
       return true;
     },
     async toggleSave(postId) {

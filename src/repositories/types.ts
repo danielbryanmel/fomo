@@ -1,4 +1,4 @@
-import type {
+import type { Highlight, Story,
   ReviewAspect,
   Venue,
   CreatePostInput,
@@ -160,6 +160,13 @@ export interface StoriesRepository {
   /** Responde no direct do autor. Devolve o id da conversa. */
   reply(storyId: string, body: string): Promise<string>;
   remove(storyId: string): Promise<void>;
+  /** Memórias: todos os seus stories, inclusive os que já saíram das 24 h (só você vê). */
+  archive(): Promise<Story[]>;
+  /** Destaques fixados no perfil de alguém (cada story respeita a própria visibilidade). */
+  highlights(userId: string): Promise<Highlight[]>;
+  /** Cria (sem id) ou atualiza um destaque. Devolve o id. */
+  saveHighlight(input: { id?: string; title: string; storyIds: string[]; coverId?: string }): Promise<string>;
+  deleteHighlight(id: string): Promise<void>;
 }
 
 export interface MessagesRepository {

@@ -6,6 +6,8 @@ import type { StoryGroup } from '@/types/domain';
  */
 let tray: StoryGroup[] = [];
 const listeners = new Set<() => void>();
+/** Sequências avulsas (Memórias, Destaques): o visualizador toca só elas, sem avançar para outras pessoas. */
+const playlists = new Map<string, { group: StoryGroup; start: number }>();
 
 export const storyCache = {
   get: () => tray,
@@ -29,4 +31,10 @@ export const storyCache = {
     listeners.add(fn);
     return () => void listeners.delete(fn);
   },
+  /** Guarda uma sequência e devolve o id para abrir em /story/[id]. */
+  play(key: string, group: StoryGroup, start = 0) {
+    playlists.set(key, { group, start });
+    return key;
+  },
+  playlist: (key: string) => playlists.get(key),
 };

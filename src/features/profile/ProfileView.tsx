@@ -8,6 +8,7 @@ import { PostCard, PostCardSkeleton } from '@/components/post/PostCard';
 import { PostGrid } from '@/components/post/PostGrid';
 import { postCreated } from '@/lib/bus';
 import { RatingStars } from '@/components/post/RatingStars';
+import { HighlightsRow } from '@/components/profile/HighlightsRow';
 import { ProfileHeader } from '@/components/profile/ProfileHeader';
 import { Card, SegmentedTabs, StateView, Text } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
@@ -70,6 +71,7 @@ export function ProfileView({ data, actions, onRefresh }: Props) {
         />
       ) : (
         <>
+          <HighlightsRow profile={profile} isMe={relationship.isSelf} />
           <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
           <View style={styles.list}>
             {tab !== 'reviews' && posts.loading ? (

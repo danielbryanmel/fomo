@@ -5,7 +5,7 @@
 import * as Crypto from 'expo-crypto';
 import { demoPhoto, isDemoPath } from '@/lib/demoPhotos';
 import { requireSupabase } from '@/lib/supabase/client';
-import type { EventPresence, GroupLocation, PersonSuggestion, Story, StoryGroup } from '@/types/domain';
+import type { EventPresence, GroupLocation, Highlight, PersonSuggestion, Story, StoryGroup } from '@/types/domain';
 import type { CheckinsRepository, GroupsRepository, ProfilesRepository, StoriesRepository } from '../types';
 import { friendlyError, toProfile } from './mappers';
 
@@ -39,7 +39,57 @@ export const checkinsRepo: CheckinsRepository = {
   },
 };
 
+const STORY_COLS = 'id, storage_path, width, height, caption, is_dual, visibility, created_at, expires_at, event:events(id, title)';
+
+/** Linhas de `stories` (consulta direta, RLS decide) → Story com URL assinada. */
+async function rowsToStories(rows: Row[]): Promise<Story[]> {
+  const paths = rows.map((r) => r.storage_path as string).filter((p) => !isDemoPath(p));
+  const urls = new Map<string, string>();
+  for (let i = 0; i < paths.length; i += 100) {
+    const { data } = await sb().storage.from('post-media').createSignedUrls(paths.slice(i, i + 100), STORY_URL_TTL);
+    (data ?? []).forEach((d) => d.signedUrl && d.path && urls.set(d.path, d.signedUrl));
+  }
+  return rows
+    .filter((r) => urls.has(r.storage_path) || demoPhoto(r.storage_path) !== undefined)
+    .map((r): Story => ({
+      id: r.id, photo: urls.has(r.storage_path) ? { uri: urls.get(r.storage_path)! } : demoPhoto(r.storage_path)!,
+      width: r.width ?? 1080, height: r.height ?? 1920, caption: r.caption ?? null, isDual: !!r.is_dual, visibility: r.visibility,
+      event: r.event ? { id: r.event.id, title: r.event.title } : null, createdAt: r.created_at, expiresAt: r.expires_at,
+      seen: true, liked: false, views: null, likes: null,
+    }));
+}
+
 export const storiesRepo: StoriesRepository = {
+  async archive() {
+    const me = await uid();
+    const rows = check(await sb().from('stories').select(STORY_COLS).eq('author_id', me).order('created_at', { ascending: false }).limit(300)) as Row[];
+    return rowsToStories(rows ?? []);
+  },
+  async highlights(userId) {
+    const { data: sess } = await sb().auth.getSession();
+    if (!sess.session) return [];
+    const hs = (check(await sb().from('story_highlights').select('id, title, cover_story_id, position, story_highlight_items(added_at, story:stories(' + STORY_COLS + '))')
+      .eq('owner_id', userId).order('position', { ascending: true })) ?? []) as Row[];
+    const all = await rowsToStories(hs.flatMap((h) => (h.story_highlight_items ?? []).map((i: Row) => i.story).filter(Boolean)));
+    const byId = new Map(all.map((x) => [x.id, x]));
+    return hs
+      .map((h): Highlight => {
+        const stories = (h.story_highlight_items ?? [])
+          .map((i: Row) => i.story && byId.get(i.story.id)).filter(Boolean)
+          .sort((a: Story, b: Story) => a.createdAt.localeCompare(b.createdAt)) as Story[];
+        const cover = stories.find((x) => x.id === h.cover_story_id) ?? stories[0];
+        return { id: h.id, title: h.title, cover: cover?.photo ?? null, stories };
+      })
+      .filter((h) => h.stories.length > 0);
+  },
+  async saveHighlight(input) {
+    return check(await sb().rpc('save_highlight', {
+      p_id: input.id ?? null, p_title: input.title, p_story_ids: input.storyIds, p_cover: input.coverId ?? null,
+    })) as string;
+  },
+  async deleteHighlight(id) {
+    check(await sb().rpc('delete_highlight', { p_id: id }));
+  },
   async tray() {
     const { data: s } = await sb().auth.getSession();
     if (!s.session) return [];

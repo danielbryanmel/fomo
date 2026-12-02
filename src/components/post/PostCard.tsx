@@ -8,6 +8,9 @@ import { AnimatedCount } from '@/components/motion';
 import { LevelBadge } from '@/components/profile/LevelBadge';
 import { ActionSheet, Avatar, IconButton, Skeleton, Text } from '@/components/ui';
 import { usePostActions } from '@/features/posts/usePostActions';
+import { ShareCardSheet } from '@/features/share/ShareCardSheet';
+import { renderPostCard, storyCardsSupported } from '@/features/share/storyCard';
+import { publicUrl } from '@/lib/external';
 import { formatCount, formatDay, formatRelative } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
 import type { PostView } from '@/types/domain';
@@ -34,6 +37,9 @@ export function PostCard({ post, onChange, onRemoved, detail, onCommentPress }: 
   const actions = usePostActions(post, onChange, onRemoved);
   const [menu, setMenu] = useState<'none' | 'menu' | 'confirmDelete'>('none');
   const [expanded, setExpanded] = useState(!!detail);
+  const [card, setCard] = useState(false);
+  // web: card 1080x1920 pronto para o story; nativo: link
+  const share = () => (storyCardsSupported() ? setCard(true) : actions.share());
 
   const openPost = () => !detail && router.push({ pathname: '/post/[id]', params: { id: post.id } });
   const openComments = () => (onCommentPress ? onCommentPress() : router.push({ pathname: '/post/[id]', params: { id: post.id, comentar: '1' } }));
@@ -83,7 +89,7 @@ export function PostCard({ post, onChange, onRemoved, detail, onCommentPress }: 
           icon={<FomoLikeIcon size={25} active={post.likedByMe} />}
         />
         <IconButton label="Comentários" onPress={openComments} icon={<FomoCommentIcon size={25} />} />
-        <IconButton label="Chamar a galera" onPress={actions.share} icon={<FomoShareIcon size={24} />} />
+        <IconButton label="Compartilhar" onPress={share} icon={<FomoShareIcon size={24} />} />
         <View style={styles.flex} />
         <IconButton
           label={post.savedByMe ? 'Tirar do quero ir' : 'Quero ir'}
@@ -131,6 +137,14 @@ export function PostCard({ post, onChange, onRemoved, detail, onCommentPress }: 
         </Text>
       </View>
 
+      {card ? (
+        <ShareCardSheet visible={card} onClose={() => setCard(false)} filename={`fomo-${post.author.username}.png`}
+          text={`Rolê de @${post.author.username} no FOMO`} link={publicUrl(`/post/${post.id}`)}
+          make={() => renderPostCard({
+            username: post.author.username, displayName: post.author.displayName, place: place ?? null, caption: post.body,
+            rating: post.rating, photo: post.photos[0]?.source ?? null, site: publicUrl(`/post/${post.id}`),
+          })} />
+      ) : null}
       <ActionSheet
         visible={menu === 'menu'}
         onClose={() => setMenu('none')}

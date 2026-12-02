@@ -40,6 +40,16 @@ export default function StoryViewer() {
   useEffect(() => {
     let alive = true;
     (async () => {
+      const pl = storyCache.playlist(id);
+      if (pl) {
+        setGroups([pl.group]);
+        setGi(0);
+        setSi(Math.min(pl.start, pl.group.stories.length - 1));
+        return;
+      }
+      // sequência avulsa perdida (página recarregada): volta para onde ela nasce
+      if (id === 'memorias') return void router.replace('/memories');
+      if (id.startsWith('hl-')) return void router.replace('/profile');
       let g = storyCache.get();
       if (!g.some((x) => x.author.id === id)) {
         try {

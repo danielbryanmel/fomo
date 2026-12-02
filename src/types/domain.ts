@@ -450,6 +450,8 @@ export type Story = {
   likes: number | null;
 };
 
+export type Highlight = { id: UUID; title: string; cover: PhotoSource | null; stories: Story[] };
+
 export type StoryGroup = { author: UserProfile; stories: Story[]; hasUnseen: boolean; latestAt: ISODateString };
 
 export type CreateStoryInput = {

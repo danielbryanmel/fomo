@@ -116,6 +116,7 @@ export default function RootLayout() {
             <Stack.Screen name="group/new" options={{ headerShown: true, title: 'Novo grupo', presentation: 'modal' }} />
             <Stack.Screen name="group/[id]" options={{ headerShown: true, title: 'Grupo' }} />
             <Stack.Screen name="recap/[username]" options={{ headerShown: true, title: 'Minha noite' }} />
+            <Stack.Screen name="memories" options={{ headerShown: true, title: 'Memórias' }} />
             <Stack.Screen name="feedback" options={{ headerShown: true, title: 'Reportar problema', presentation: 'modal' }} />
             <Stack.Screen name="checkin/[id]" options={{ headerShown: true, title: 'Check-in', presentation: 'modal' }} />
             <Stack.Screen name="story/new" options={{ headerShown: true, title: 'Novo story', presentation: 'modal' }} />

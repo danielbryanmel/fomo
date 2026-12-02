@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { repositories } from '@/repositories';
 import { publicUrl, shareContent } from '@/lib/external';
 import { useToast } from '@/components/ui/Toast';
@@ -11,8 +11,12 @@ import type { PostView } from '@/types/domain';
 export function usePostActions(post: PostView, onChange: (p: PostView) => void, onRemoved?: (id: string) => void) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const liking = useRef(false);
 
   async function toggleLike() {
+    // toque duplo rápido mandava duas curtidas ao mesmo tempo (erro de chave duplicada)
+    if (liking.current) return;
+    liking.current = true;
     const prev = post;
     const liked = !post.likedByMe;
     onChange({ ...post, likedByMe: liked, likesCount: post.likesCount + (liked ? 1 : -1) });
@@ -21,6 +25,8 @@ export function usePostActions(post: PostView, onChange: (p: PostView) => void, 
     } catch {
       onChange(prev);
       toast('Não foi possível curtir agora.', 'error');
+    } finally {
+      liking.current = false;
     }
   }
 

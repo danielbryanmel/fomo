@@ -357,6 +357,19 @@ ok('story: cliente NÃO insere direto', !!(await fails(C, "insert into stories (
 ok('story: cliente NÃO estica a validade', !!(await fails(C, "update stories set expires_at = now() + interval '30 days' where id=$1", [S1])));
 await db.query("update stories set expires_at = now() - interval '1 minute' where id=$1", [S1]);
 ok('story: vencido some para os outros', (await as(A, 'select id from stories where id=$1', [S1])).rows.length === 0);
+ok('memórias: autor ainda vê o próprio story vencido', (await as(C, 'select id from stories where id=$1', [S1])).rows.length === 1);
+ok('destaque: não dá para usar story de outra pessoa', /forbidden/.test((await fails(A, "select save_highlight(null, 'Roubo', $1::uuid[])", [[S1]])) ?? ''));
+ok('destaque: título vazio recusado', !!(await fails(C, "select save_highlight(null, '  ', $1::uuid[])", [[S1]])));
+const HL = (await one(C, "select save_highlight(null, 'Noites', $1::uuid[]) id", [[S1]])).id;
+ok('destaque: seguidor vê o story vencido que está no destaque', (await as(A, 'select id from stories where id=$1', [S1])).rows.length === 1);
+ok('destaque: seguidor lista o destaque e o item', (await as(A, 'select i.story_id from story_highlights h join story_highlight_items i on i.highlight_id = h.id where h.owner_id=$1', [C])).rows.length === 1);
+ok('destaque: estranho vê o destaque mas NÃO o story só de seguidores', (await as(D, 'select id from story_highlights where owner_id=$1', [C])).rows.length === 1
+  && (await as(D, 'select id from stories where id=$1', [S1])).rows.length === 0);
+ok('destaque: seguidor marca visualização no story do destaque', !(await fails(A, 'select view_story($1)', [S1])));
+ok('destaque: outra pessoa NÃO apaga', (await as(A, 'select delete_highlight($1)', [HL])) && (await one(null, 'select count(*)::int n from story_highlights where id=$1', [HL])).n === 1);
+ok('destaque: cliente NÃO insere direto', !!(await fails(C, "insert into story_highlights (owner_id, title) values (auth.uid(), 'x')")));
+await as(C, 'select delete_highlight($1)', [HL]);
+ok('destaque: apagado, o story volta a sumir para os outros', (await as(A, 'select id from stories where id=$1', [S1])).rows.length === 0);
 
 const sugD = (await one(D, 'select suggested_people(20) s')).s;
 const aFollows = new Set((await db.query('select followee_id from follows where follower_id=$1', [A])).rows.map((r) => r.followee_id));

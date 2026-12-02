@@ -46,9 +46,46 @@ const stories: (Story & { authorId: string; viewers: string[] })[] = [
     event: { id: 'e-1', title: 'Baile da Lua' }, createdAt: new Date(Date.now() - 40 * 60_000).toISOString(), expiresAt: new Date(Date.now() + 23 * 3600_000).toISOString(), seen: false, liked: false, views: null, likes: null, viewers: [] },
   { id: 'st-2', authorId: 'u-teo', photo: PHOTO(4), width: 1080, height: 1920, caption: 'vinil + drink da casa', isDual: false, visibility: 'public',
     event: null, createdAt: new Date(Date.now() - 3 * 3600_000).toISOString(), expiresAt: new Date(Date.now() + 21 * 3600_000).toISOString(), seen: false, liked: false, views: null, likes: null, viewers: [] },
+  // memórias do próprio usuário (já fora das 24 h) para o arquivo e os destaques
+  ...[2, 3, 5, 6].map((n, i) => ({ id: `st-me-${n}`, authorId: ME, photo: PHOTO(n), width: 1080, height: 1920, caption: i === 0 ? 'a noite foi longa' : null,
+    isDual: i % 2 === 0, visibility: 'followers' as const, event: i < 2 ? { id: 'e-1', title: 'Baile da Lua' } : null,
+    createdAt: new Date(Date.now() - (3 + i * 4) * 86400_000).toISOString(), expiresAt: new Date(Date.now() - (2 + i * 4) * 86400_000).toISOString(),
+    seen: true, liked: false, views: 12 + i, likes: 2, viewers: [] })),
 ];
+const highlights: { id: string; ownerId: string; title: string; coverId: string; ids: string[] }[] = [
+  { id: 'hl-1', ownerId: ME, title: 'Baile da Lua', coverId: 'st-me-2', ids: ['st-me-2', 'st-me-3'] },
+];
+const strip = ({ authorId, viewers, ...s }: (typeof stories)[number]): Story => { void authorId; void viewers; return s; };
 
 export const mockStories: StoriesRepository = {
+  async archive() {
+    await delay(150);
+    return stories.filter((s) => s.authorId === ME).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(strip);
+  },
+  async highlights(userId) {
+    await delay(120);
+    return highlights.filter((h) => h.ownerId === userId).map((h) => {
+      const list = h.ids.map((id) => stories.find((s) => s.id === id)).filter(Boolean).map((s) => strip(s!));
+      return { id: h.id, title: h.title, cover: (list.find((s) => s.id === h.coverId) ?? list[0])?.photo ?? null, stories: list };
+    }).filter((h) => h.stories.length);
+  },
+  async saveHighlight(input) {
+    await delay(200);
+    const title = input.title.trim();
+    if (!title) throw new Error('Dê um nome ao destaque.');
+    if (input.id) {
+      const h = highlights.find((x) => x.id === input.id);
+      if (h) Object.assign(h, { title, ids: input.storyIds, coverId: input.coverId ?? input.storyIds[0] });
+      return input.id;
+    }
+    const id = `hl-${Date.now()}`;
+    highlights.push({ id, ownerId: ME, title, ids: input.storyIds, coverId: input.coverId ?? input.storyIds[0]! });
+    return id;
+  },
+  async deleteHighlight(id) {
+    const i = highlights.findIndex((h) => h.id === id);
+    if (i >= 0) highlights.splice(i, 1);
+  },
   async tray() {
     await delay();
     const now = Date.now();
