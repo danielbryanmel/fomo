@@ -1,6 +1,10 @@
 import { router } from 'expo-router';
-import { Trophy } from 'lucide-react-native';
+import { ChevronRight, Crown, Share2, Trophy } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { ShareCardSheet } from '@/features/share/ShareCardSheet';
+import { renderRankingCard, storyCardsSupported } from '@/features/share/storyCard';
+import { publicUrl } from '@/lib/external';
 import { Text } from '@/components/ui/Text';
 import { useAsync } from '@/hooks/useAsync';
 import { repositories } from '@/repositories';
@@ -14,13 +18,23 @@ const clampHeat = (n: number | null) => (n ? (Math.min(4, Math.max(1, Math.round
 export function NightRanking() {
   const list = useAsync(() => repositories.growth.nightRanking().catch(() => [] as NightRankItem[]), []);
   const items = list.data ?? [];
+  const [card, setCard] = useState(false);
   if (!items.length) return null;
+  // a noite de ontem (antes das 6h, ainda conta a anterior)
+  const night = new Date(Date.now() - 6 * 3600_000 - 24 * 3600_000);
+  const nightTitle = night.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', '');
+  const canShare = storyCardsSupported();
   return (
     <View style={styles.card}>
       <View style={styles.head}>
         <Trophy size={16} color={colors.accentPink} />
         <Text variant="bodyStrong">Ontem à noite</Text>
-        <Text tone="secondary" variant="caption">· top {items.length}</Text>
+        <Text tone="secondary" variant="caption" style={styles.flex}>· top {items.length}</Text>
+        {canShare ? (
+          <Pressable onPress={() => setCard(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Compartilhar o top 3 no story">
+            <Share2 size={17} color={colors.textSecondary} />
+          </Pressable>
+        ) : null}
       </View>
       {items.map((it, i) => {
         const h = clampHeat(it.peak);
@@ -47,6 +61,20 @@ export function NightRanking() {
           </Pressable>
         );
       })}
+      <Pressable onPress={() => router.push('/hall')} style={({ pressed }) => [styles.hall, pressed && { opacity: 0.7 }]} accessibilityRole="link">
+        <Crown size={14} color={colors.textSecondary} />
+        <Text variant="caption" tone="secondary" style={styles.flex}>Hall da Fama do ano</Text>
+        <ChevronRight size={14} color={colors.textMuted} />
+      </Pressable>
+      {canShare ? (
+        <ShareCardSheet visible={card} onClose={() => setCard(false)} filename="fomo-top3-da-noite.png"
+          text="Top 3 da noite no FOMO" link={publicUrl('/feed')}
+          make={() => renderRankingCard({
+            nightTitle,
+            items: items.map((it) => { const h = clampHeat(it.peak); return { title: it.title, venueName: it.venueName, people: it.people, heat: h ? heatScale[h].label : null }; }),
+            site: publicUrl('/'),
+          })} />
+      ) : null}
     </View>
   );
 }
@@ -57,6 +85,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 6 },
   pos: { width: 28, fontSize: 15, fontWeight: '800', color: colors.textSecondary },
   flex: { flex: 1, minWidth: 0 },
+  hall: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: spacing.sm, marginTop: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   heat: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
   heatText: { fontSize: 11, fontWeight: '700' },
 });

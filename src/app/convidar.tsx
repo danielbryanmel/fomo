@@ -1,8 +1,10 @@
 import { Copy, Share2, Smartphone } from 'lucide-react-native';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Screen, Text, useToast } from '@/components/ui';
+import { Button, ProgressBar, Screen, Text, useToast } from '@/components/ui';
 import { FOUNDER_UNTIL } from '@/config/beta';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useAsync } from '@/hooks/useAsync';
+import { repositories } from '@/repositories';
 import { publicUrl, shareContent } from '@/lib/external';
 import { colors, radius, spacing } from '@/theme';
 
@@ -20,6 +22,7 @@ export default function InviteFriendsScreen() {
     `No iPhone: abre no Safari › Compartilhar › "Adicionar à Tela de Início" e abre pelo ícone. Sem isso o iPhone não deixa chegar notificação.\n` +
     `No Android: abre no Chrome › menu ⋮ › "Instalar app".\n\n` +
     `Quem entrar até ${until} ganha o selo de Fundador no perfil.`;
+  const stats = useAsync(() => repositories.growth.inviteStats().catch(() => null), []);
   const tip = 'Quando alguém entrar pelo seu link e fizer o primeiro check-in ou post, você ganha +40 XP.';
 
   async function copy() {
@@ -41,6 +44,18 @@ export default function InviteFriendsScreen() {
         <Text variant="title">Chame a galera para testar</Text>
         <Text tone="secondary">O FOMO fica melhor com mais gente contando como está o rolê. Quem entrar até {until} ganha o selo de Fundador.</Text>
         <Text variant="caption" tone="secondary">{tip}</Text>
+
+        {stats.data ? (
+          <View style={styles.stats} accessible accessibilityLabel={`${stats.data.joined} entraram pelo seu convite, ${stats.data.active} já usam. Com ${stats.data.goal} ativos você vira Embaixador.`}>
+            <View style={styles.statsTop}>
+              <Text variant="title">{stats.data.active}<Text tone="muted"> / {stats.data.goal}</Text></Text>
+              <Text tone="secondary" style={styles.flex}>
+                {stats.data.active >= stats.data.goal ? 'Você é Embaixador do FOMO. O selo está no seu perfil.' : `amigos ativos para o selo de Embaixador${stats.data.joined > stats.data.active ? ` · ${stats.data.joined - stats.data.active} entraram e ainda não fizeram o 1º check-in` : ''}`}
+              </Text>
+            </View>
+            <ProgressBar value={Math.min(1, stats.data.active / stats.data.goal)} height={5} />
+          </View>
+        ) : null}
 
         <View style={styles.msg}>
           <Text style={styles.msgText}>{message}</Text>
@@ -67,4 +82,6 @@ const styles = StyleSheet.create({
   msgText: { color: colors.text, fontSize: 15, lineHeight: 22 },
   tip: { flexDirection: 'row', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
   flex: { flex: 1, gap: 4 },
+  stats: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentPink },
+  statsTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

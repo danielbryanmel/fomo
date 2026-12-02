@@ -153,6 +153,21 @@ export default function ExploreScreen() {
         <Text variant="body" tone="secondary">{explore.events.length} {explore.events.length === 1 ? 'rolê' : 'rolês'}</Text>
       </View>
 
+      {selected && founderIds.has(selected.id) ? (
+        <View style={styles.founderHint} accessible accessibilityLabel="Tem fundador do FOMO neste rolê agora">
+          <View style={styles.founderRing} />
+          <Text variant="caption" tone="secondary" style={styles.flex}>
+            <Text variant="caption" style={{ fontWeight: '800', color: colors.text }}>Tem fundador aqui agora. </Text>
+            O anel colorido no mapa marca rolês com gente que entrou no FOMO na fase de testes.
+          </Text>
+        </View>
+      ) : !selected && founderIds.size > 0 ? (
+        <View style={styles.founderHint}>
+          <View style={styles.founderRing} />
+          <Text variant="caption" tone="secondary" style={styles.flex}>Anel colorido no mapa = fundador do FOMO no rolê agora.</Text>
+        </View>
+      ) : null}
+
       {location.status === 'prompt' && !location.neighborhood ? (
         <View style={styles.locCard}>
           <Text variant="caption" tone="secondary" style={styles.flex}>
@@ -343,6 +358,8 @@ const styles = StyleSheet.create({
   sheetHeader: { gap: spacing.xs, paddingBottom: spacing.lg },
   liveLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   spinner: { marginLeft: 'auto' },
+  founderHint: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
+  founderRing: { width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderTopColor: '#FF2E93', borderRightColor: '#8A3FFC', borderBottomColor: '#C6F432', borderLeftColor: '#FF2E93' },
   locCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
   list: { paddingHorizontal: spacing.lg },
 });

@@ -264,6 +264,71 @@ export async function renderPostCard(d: PostCardInput): Promise<Blob> {
   return toBlob(c);
 }
 
+export type RankingCardInput = {
+  nightTitle: string; // "Sábado, 28 de nov"
+  items: { title: string; venueName: string | null; people: number | null; heat: string | null }[];
+  site: string;
+};
+
+/** Top 3 da noite no formato de story: pódio grande, tipografia da marca. */
+export async function renderRankingCard(d: RankingCardInput): Promise<Blob> {
+  await fontsReady();
+  const [c, ctx] = canvas();
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  const L = 72, W = CARD_W - L * 2;
+  // lua grande ao fundo
+  ctx.save();
+  ctx.globalAlpha = 0.12;
+  ctx.translate(CARD_W - 120, 360);
+  ctx.scale(6, 6);
+  ctx.fillStyle = MAGENTA;
+  ctx.fill(new Path2D(FOMO_CRESCENT));
+  ctx.restore();
+
+  lockup(ctx, L, 96, 56, PAPER);
+  ctx.fillStyle = LIME;
+  ctx.font = `40px ${BOLD}`;
+  ctx.fillText(d.nightTitle.toUpperCase(), L, 300);
+  ctx.fillStyle = PAPER;
+  ctx.font = `120px ${BRAND}`;
+  ctx.fillText('TOP 3', L, 430);
+  ctx.font = `120px ${BRAND}`;
+  ctx.fillStyle = MAGENTA;
+  ctx.fillText('DA NOITE', L, 560);
+
+  const colorsRank = [LIME, MAGENTA, PAPER];
+  let y = 680;
+  d.items.slice(0, 3).forEach((it, i) => {
+    const h = 300;
+    ctx.fillStyle = '#17151B';
+    rounded(ctx, L, y, W, h, 44);
+    ctx.fill();
+    ctx.fillStyle = colorsRank[i]!;
+    ctx.font = `150px ${BRAND}`;
+    ctx.fillText(String(i + 1), L + 40, y + 200);
+    const tx = L + 200, tw = W - 240;
+    ctx.fillStyle = PAPER;
+    ctx.font = `56px ${BLACK}`;
+    lines(ctx, it.title, tw, 2).forEach((t, k) => ctx.fillText(t, tx, y + 100 + k * 64));
+    ctx.fillStyle = '#A9A3B2';
+    ctx.font = `36px ${BOLD}`;
+    const sub = [it.venueName, it.people ? `${it.people} check-ins` : null, it.heat].filter(Boolean).join(' · ');
+    if (sub) ctx.fillText(lines(ctx, sub, tw, 1)[0]!, tx, y + h - 50);
+    y += h + 32;
+  });
+
+  ctx.fillStyle = MAGENTA;
+  rounded(ctx, L, CARD_H - 170, W, 104, 52);
+  ctx.fill();
+  ctx.fillStyle = INK;
+  ctx.font = `38px ${BLACK}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`Onde a noite bomba agora · ${host(d.site)}`, CARD_W / 2, CARD_H - 105);
+  ctx.textAlign = 'left';
+  return toBlob(c);
+}
+
 /**
  * Abre o compartilhamento do sistema com a imagem (no iPhone/Android dá para escolher Instagram › Story).
  * Sem suporte a arquivos, baixa a imagem.

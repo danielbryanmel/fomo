@@ -229,7 +229,20 @@ export interface VenuesRepository {
 
 export type NightRankItem = { id: string; title: string; venueName: string | null; people: number | null; peak: number | null };
 
+export type StatusCounts = { credibility: number; verifiedCheckins: number; reviews: number; posts: number; places: number; accountDays: number };
+export type MyStatus = { level: number; xp: number; nextLevel: number | null; counts: StatusCounts; need: StatusCounts & { xp: number } };
+export type HallEntry = { rank: number; id: string; username: string; displayName: string; avatarUrl: string | null; level: number; credibility: number; xp: number };
+export type Honor = { kind: 'hall_of_fame' | 'night_top' | 'ambassador'; year: number | null; rank: number | null; label: string; expiresAt: string | null };
+export type InviteStats = { joined: number; active: number; goal: number };
+
 export interface GrowthRepository {
+  /** Seu caminho até o próximo nível: números reais e o que o servidor exige. */
+  myStatus(): Promise<MyStatus | null>;
+  /** Hall da Fama do ano (top 10 por XP no ano, só perfis públicos com credibilidade ≥ 50). */
+  hallOfFame(year?: number): Promise<HallEntry[]>;
+  /** Selos públicos do perfil (respeita perfil privado). */
+  honors(userId: string): Promise<Honor[]>;
+  inviteStats(): Promise<InviteStats | null>;
   /** Recém-cadastrado diz quem chamou (o servidor valida: 1 vez, até 3 dias, não vale a si mesmo). */
   claimInvite(username: string): Promise<boolean>;
   /** Top 3 da noite de ontem (só contagens; número exato a partir de 3 pessoas). */

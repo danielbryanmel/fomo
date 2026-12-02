@@ -124,6 +124,7 @@ export default function RootLayout() {
             <Stack.Screen name="memories" options={{ headerShown: true, title: 'Memórias' }} />
             <Stack.Screen name="convite/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="convidar" options={{ headerShown: true, title: 'Chamar amigos' }} />
+            <Stack.Screen name="hall" options={{ headerShown: true, title: 'Hall da Fama' }} />
             <Stack.Screen name="feedback" options={{ headerShown: true, title: 'Reportar problema', presentation: 'modal' }} />
             <Stack.Screen name="checkin/[id]" options={{ headerShown: true, title: 'Check-in', presentation: 'modal' }} />
             <Stack.Screen name="story/new" options={{ headerShown: true, title: 'Novo story', presentation: 'modal' }} />
@@ -132,7 +133,7 @@ export default function RootLayout() {
             <Stack.Screen name="suggest" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="moderation" options={{ headerShown: true, title: 'Moderação' }} />
             <Stack.Screen name="review/[id]" options={{ presentation: 'modal', headerShown: true, title: '' }} />
-            <Stack.Screen name="reputation" options={{ headerShown: true, title: 'Reputação', presentation: 'modal' }} />
+            <Stack.Screen name="reputation" options={{ headerShown: true, title: 'Status e reputação', presentation: 'modal' }} />
             <Stack.Screen name="design-system" options={{ headerShown: true, title: 'Design system', presentation: 'modal' }} />
           </Stack>
           <PushSync />

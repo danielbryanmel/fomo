@@ -1,8 +1,11 @@
-import { BadgeCheck, Flame, Users } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { BadgeCheck, ChevronRight, Crown, Flame, Users } from 'lucide-react-native';
+import { PressableScale } from '@/components/motion/PressableScale';
+import { StatusPath } from '@/components/profile/StatusPath';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Card, Screen, Text } from '@/components/ui';
-import { LEVELS } from '@/config/levels';
+import { LEVEL_REQUIREMENTS, LEVELS } from '@/config/levels';
 import { colors, radius, spacing } from '@/theme';
 
 const FACTORS = [
@@ -17,6 +20,17 @@ const FACTORS = [
 export default function ReputationScreen() {
   return (
     <Screen scroll edges={['bottom']} contentStyle={styles.content}>
+      <StatusPath />
+
+      <PressableScale style={styles.hall} scaleTo={0.98} onPress={() => router.push('/hall')} accessibilityRole="link">
+        <Crown size={22} color={colors.accentPink} />
+        <View style={styles.flex}>
+          <Text variant="bodyStrong">Hall da Fama</Text>
+          <Text tone="secondary" variant="caption">Os 10 que mais fizeram a noite acontecer no ano. O top 3 fica para sempre no perfil.</Text>
+        </View>
+        <ChevronRight size={18} color={colors.textMuted} />
+      </PressableScale>
+
       <Text tone="secondary">
         No FOMO, três sinais diferentes aparecem no seu perfil. Um não substitui o outro.
       </Text>
@@ -35,13 +49,23 @@ export default function ReputationScreen() {
 
       <Text variant="headline" style={styles.h}>Níveis</Text>
       <Card style={styles.levels}>
-        {LEVELS.map((l) => (
-          <View key={l.level} style={styles.level}>
-            <View style={styles.levelNum}><Text variant="label">{l.level}</Text></View>
-            <Text style={styles.flex}>{l.name}</Text>
-            <Text variant="caption" tone="muted">{l.minXp.toLocaleString('pt-BR')} XP</Text>
-          </View>
-        ))}
+        {LEVELS.map((l) => {
+          const r = LEVEL_REQUIREMENTS[l.level];
+          return (
+            <View key={l.level} style={styles.levelBlock}>
+              <View style={styles.level}>
+                <View style={styles.levelNum}><Text variant="label">{l.level}</Text></View>
+                <Text style={styles.flex}>{l.name}</Text>
+                <Text variant="caption" tone="muted">{l.minXp.toLocaleString('pt-BR')} XP</Text>
+              </View>
+              {r ? (
+                <Text variant="caption" tone="secondary" style={styles.req}>
+                  + credibilidade {r.credibility} · {r.verifiedCheckins} check-ins confirmados · {r.reviews} avaliações · {r.posts} posts · {r.places} lugares{r.accountDays ? ` · ${r.accountDays >= 365 ? '1 ano' : `${r.accountDays} dias`} de conta` : ''}
+                </Text>
+              ) : null}
+            </View>
+          );
+        })}
       </Card>
       <Text variant="caption" tone="muted">
         Quem sai umas duas noites por semana vira Saideiro em poucas semanas e Rato do Rolê em um ou dois meses. Lenda do FOMO é para poucos: leva anos.
@@ -69,6 +93,9 @@ const styles = StyleSheet.create({
   signal: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
   factor: { gap: spacing.xxs },
   levels: { gap: spacing.md },
+  levelBlock: { gap: 4 },
+  req: { marginLeft: 28 + spacing.md },
+  hall: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   level: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   levelNum: { width: 28, height: 28, borderRadius: radius.pill, backgroundColor: 'rgba(138,54,232,0.18)', alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },

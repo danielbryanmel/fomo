@@ -16,6 +16,18 @@ export const LEVELS: readonly LevelDefinition[] = [
   { level: 7, name: 'Lenda do FOMO', minXp: 20000 },
 ] as const;
 
+/**
+ * Requisitos além do XP (cópia de exibição de `level_requirements`; quem decide é o servidor).
+ * Nível = o menor entre o que o XP permite e o que os requisitos permitem.
+ */
+export type LevelRequirement = { credibility: number; verifiedCheckins: number; reviews: number; posts: number; places: number; accountDays: number };
+export const LEVEL_REQUIREMENTS: Record<number, LevelRequirement> = {
+  4: { credibility: 20, verifiedCheckins: 8, reviews: 5, posts: 5, places: 5, accountDays: 0 },
+  5: { credibility: 40, verifiedCheckins: 25, reviews: 15, posts: 15, places: 10, accountDays: 60 },
+  6: { credibility: 60, verifiedCheckins: 60, reviews: 40, posts: 40, places: 20, accountDays: 180 },
+  7: { credibility: 80, verifiedCheckins: 150, reviews: 100, posts: 100, places: 50, accountDays: 365 },
+};
+
 export function levelProgress(xp: number, levels: readonly LevelDefinition[] = LEVELS) {
   const sorted = [...levels].sort((a, b) => a.minXp - b.minXp);
   let current = sorted[0]!;
