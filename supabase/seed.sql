@@ -6,9 +6,9 @@ insert into public.event_categories (slug, name, sort_order) values
 on conflict (slug) do nothing;
 
 insert into public.level_definitions (level, name, min_xp) values
-  (1, 'Novato', 0), (2, 'Saideiro', 100), (3, 'Rato do Rolê', 300),
-  (4, 'Explorador Noturno', 700), (5, 'Lenda da Madrugada', 1500),
-  (6, 'Insider', 3000), (7, 'Lenda do FOMO', 6000)
+  (1, 'Novato', 0), (2, 'Saideiro', 150), (3, 'Rato do Rolê', 600),
+  (4, 'Explorador Noturno', 1800), (5, 'Lenda da Madrugada', 4500),
+  (6, 'Insider', 10000), (7, 'Lenda do FOMO', 20000)
 on conflict (level) do update set name = excluded.name, min_xp = excluded.min_xp;
 
 -- Valores iniciais, ajustáveis sem deploy. daily_cap/cooldown impedem farming.

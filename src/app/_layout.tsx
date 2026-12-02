@@ -17,11 +17,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '@/components/ui';
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { captureReferrerFromUrl } from '@/features/invite';
 import { colors, installTheme, useThemeMode } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 installGlobalErrorHandlers();
 installTheme();
+captureReferrerFromUrl();
 
 /** Se uma tela quebrar: registra o erro e oferece tentar de novo, em vez de tela branca. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {

@@ -99,6 +99,19 @@ export default function ExploreScreen() {
   const barSpace = TAB_BAR_SPACE - spacing.md + Math.max(insets.bottom - spacing.md, 0);
   const sheetH = (height - barSpace) * (SNAP_RATIO[sheetIndex] ?? 0.22) + barSpace;
 
+  // rolês com fundador presente (anel no pino); atualiza a cada 2 min
+  const [founderIds, setFounderIds] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    let alive = true;
+    const load = () => repositories.growth.founderSpots().then((ids) => alive && setFounderIds(new Set(ids))).catch(() => {});
+    void load();
+    const t = setInterval(load, 120_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+
   const selected = explore.events.find((e) => e.id === selectedId) ?? null;
   const ordered = useMemo(() => {
     if (!selected) return explore.events;
@@ -161,6 +174,7 @@ export default function ExploreScreen() {
         onSelect={selectEvent}
         onRegionChangeComplete={explore.setRegion}
         venues={venues}
+        founderIds={founderIds}
         onVenuePress={(id) => router.push({ pathname: '/venue/[id]', params: { id } })}
         userLocation={location.neighborhood ? null : location.position}
         userAccuracyM={location.neighborhood ? null : location.accuracyM}

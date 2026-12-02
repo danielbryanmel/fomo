@@ -8,12 +8,12 @@ import type { LevelDefinition } from '@/types/domain';
  */
 export const LEVELS: readonly LevelDefinition[] = [
   { level: 1, name: 'Novato', minXp: 0 },
-  { level: 2, name: 'Saideiro', minXp: 100 },
-  { level: 3, name: 'Rato do Rolê', minXp: 300 },
-  { level: 4, name: 'Explorador Noturno', minXp: 700 },
-  { level: 5, name: 'Lenda da Madrugada', minXp: 1500 },
-  { level: 6, name: 'Insider', minXp: 3000 },
-  { level: 7, name: 'Lenda do FOMO', minXp: 6000 },
+  { level: 2, name: 'Saideiro', minXp: 150 },
+  { level: 3, name: 'Rato do Rolê', minXp: 600 },
+  { level: 4, name: 'Explorador Noturno', minXp: 1800 },
+  { level: 5, name: 'Lenda da Madrugada', minXp: 4500 },
+  { level: 6, name: 'Insider', minXp: 10000 },
+  { level: 7, name: 'Lenda do FOMO', minXp: 20000 },
 ] as const;
 
 export function levelProgress(xp: number, levels: readonly LevelDefinition[] = LEVELS) {

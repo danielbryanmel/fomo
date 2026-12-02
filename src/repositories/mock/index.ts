@@ -423,6 +423,14 @@ export const mockRepositories: Repositories = {
     ...mockSuggest,
   },
 
+  growth: {
+    async claimInvite() { await delay(60); return true; },
+    async nightRanking() {
+      await delay(80);
+      return db.events.slice(0, 3).map((e, i) => ({ id: e.id, title: e.title, venueName: e.venueName ?? null, people: [42, 27, null][i] ?? null, peak: [4, 3, 3][i] ?? null }));
+    },
+    async founderSpots() { await delay(60); return db.events.slice(0, 2).map((e) => e.id); },
+  },
   venues: {
     async inBounds(b, origin) {
       await delay(80);

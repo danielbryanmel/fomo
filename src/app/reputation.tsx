@@ -22,7 +22,7 @@ export default function ReputationScreen() {
       </Text>
 
       <Signal icon={<Users size={20} color={colors.signal.popularity} />} title="Popularidade" body="Seguidores e curtidas. Mostra alcance — não qualidade." />
-      <Signal icon={<Flame size={20} color={colors.signal.experience} />} title="Experiência" body="XP e nível, ganhos por contribuições legítimas, com limite diário por tipo de ação para impedir farming." />
+      <Signal icon={<Flame size={20} color={colors.signal.experience} />} title="Experiência" body="XP e nível, ganhos por contribuições legítimas. Cada ação tem limite por dia e ninguém ganha mais de 400 XP por semana: subir de nível exige tempo de rolê, não pressa." />
       <Signal icon={<BadgeCheck size={20} color={colors.signal.credibility} />} title="Credibilidade (0–100)" body="Calculada no servidor por regras documentadas. Não pode ser comprada e não usa número de seguidores nem curtidas." />
 
       <Text variant="headline" style={styles.h}>O que entra na credibilidade</Text>
@@ -39,11 +39,14 @@ export default function ReputationScreen() {
           <View key={l.level} style={styles.level}>
             <View style={styles.levelNum}><Text variant="label">{l.level}</Text></View>
             <Text style={styles.flex}>{l.name}</Text>
-            <Text variant="caption" tone="muted">{l.minXp} XP</Text>
+            <Text variant="caption" tone="muted">{l.minXp.toLocaleString('pt-BR')} XP</Text>
           </View>
         ))}
       </Card>
-      <Text variant="caption" tone="muted">Valores de XP iniciais, configuráveis no servidor e sujeitos a ajuste.</Text>
+      <Text variant="caption" tone="muted">
+        Quem sai umas duas noites por semana vira Saideiro em poucas semanas e Rato do Rolê em um ou dois meses. Lenda do FOMO é para poucos: leva anos.
+        Chamar um amigo que começa a usar de verdade (primeiro check-in ou post) vale +40 XP. Valores configuráveis no servidor.
+      </Text>
     </Screen>
   );
 }

@@ -12,14 +12,15 @@ const until = new Date(FOUNDER_UNTIL).toLocaleDateString('pt-BR', { day: 'numeri
 export default function InviteFriendsScreen() {
   const auth = useAuth();
   const toast = useToast();
-  const link = publicUrl('/');
   const me = auth.profile?.username;
+  const link = publicUrl(me ? `/?ref=${me}` : '/');
   const message =
     `Tô testando o FOMO, um app que mostra onde a noite tá bombando agora em SP (lotação, fila e vibe contadas por quem tá lá).${me ? ` Me acha lá: @${me}.` : ''}\n\n` +
     `Entra pelo link: ${link}\n\n` +
     `No iPhone: abre no Safari › Compartilhar › "Adicionar à Tela de Início" e abre pelo ícone. Sem isso o iPhone não deixa chegar notificação.\n` +
     `No Android: abre no Chrome › menu ⋮ › "Instalar app".\n\n` +
     `Quem entrar até ${until} ganha o selo de Fundador no perfil.`;
+  const tip = 'Quando alguém entrar pelo seu link e fizer o primeiro check-in ou post, você ganha +40 XP.';
 
   async function copy() {
     try {
@@ -39,6 +40,7 @@ export default function InviteFriendsScreen() {
       <ScrollView contentContainerStyle={styles.pad}>
         <Text variant="title">Chame a galera para testar</Text>
         <Text tone="secondary">O FOMO fica melhor com mais gente contando como está o rolê. Quem entrar até {until} ganha o selo de Fundador.</Text>
+        <Text variant="caption" tone="secondary">{tip}</Text>
 
         <View style={styles.msg}>
           <Text style={styles.msgText}>{message}</Text>

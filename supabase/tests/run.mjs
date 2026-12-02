@@ -595,6 +595,29 @@ ok('excluir conta: anônimo não exclui', !!(await fails('anon', 'select delete_
 await as(Z, 'select delete_my_account()');
 ok('excluir conta: login, perfil e posts somem', (await one(null, `select (select count(*) from auth.users where id='${Z}')::int + (select count(*) from profiles where id='${Z}')::int + (select count(*) from posts where author_id='${Z}')::int n`)).n === 0);
 ok('excluir conta: os outros continuam', (await one(null, `select count(*)::int n from profiles where id in ('${A}','${C}')`)).n === 2);
+// ── Crescimento: níveis difíceis, teto semanal, convite, ranking, fundadores
+ok('níveis: Lenda do FOMO pede 20 mil XP', (await one(null, 'select level_for_xp(19999) a, level_for_xp(20000) b')).a === 6 && (await one(null, 'select level_for_xp(20000) b')).b === 7);
+const Y = '00000000-0000-0000-0000-0000000000ee';
+await db.exec(`insert into auth.users (id, email) values ('${Y}', 'y@x')`);
+await as(Y, "select claim_profile('yara_y', 'Yara')");
+const aName = (await one(null, 'select username from profiles where id=$1', [A])).username;
+ok('convite: não dá para se auto-convidar', (await one(Y, "select claim_invite('yara_y') v")).v === false);
+ok('convite: novo usuário diz quem chamou', (await one(Y, 'select claim_invite($1) v', [aName])).v === true);
+ok('convite: só uma vez', (await one(Y, 'select claim_invite($1) v', [aName])).v === false);
+ok('convite: cliente não grava invited_by direto', !!(await fails(Y, `update profiles set invited_by='${C}' where id=auth.uid()`)) || (await one(null, 'select invited_by from profiles where id=$1', [Y])).invited_by === A);
+const xpBefore = (await one(null, "select count(*)::int n from user_xp_transactions where user_id=$1 and rule_key='invite_friend'", [A])).n;
+const evNow = (await one(null, "select id from events where status='approved' and starts_at <= now() + interval '1 hour' and coalesce(ends_at, starts_at + interval '6 hours') > now() limit 1"))?.id;
+if (evNow) await as(Y, "select check_in($1, 'public', 0)", [evNow]).catch(() => {});
+else await db.query("insert into check_ins (user_id, visibility) values ($1, 'public')", [Y]);
+ok('convite: quem chamou ganha XP quando o amigo usa o app', (await one(null, "select count(*)::int n from user_xp_transactions where user_id=$1 and rule_key='invite_friend'", [A])).n === xpBefore + 1);
+ok('convite: recompensa não se repete', (await one(null, 'select invite_rewarded r from profiles where id=$1', [Y])).r === true);
+// teto semanal: com 400 XP nos últimos 7 dias, nada mais entra
+await db.query("insert into user_xp_transactions (user_id, rule_key, amount, source_type, source_id) values ($1, 'review', 400, 'teste', gen_random_uuid())", [Y]);
+ok('XP: teto de 400 por semana', (await one(null, "select award_xp($1, 'verified_checkin', 'teste', gen_random_uuid()) v", [Y])).v === 0);
+ok('XP: cliente não concede XP', !!(await fails(Y, "select award_xp(auth.uid(), 'review', 'x', gen_random_uuid())")));
+const rk = (await one('anon', 'select night_ranking() r')).r;
+ok('ranking da noite: responde lista (sem nomes de pessoas)', Array.isArray(rk) && rk.every((x) => !('author' in x) && (x.people === null || x.people >= 3)));
+ok('fundadores: responde lista de rolês', Array.isArray((await one('anon', 'select founder_spots() f')).f));
 console.log(results.join('\n'));
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

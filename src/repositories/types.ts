@@ -227,7 +227,19 @@ export interface VenuesRepository {
   openNight(venueId: string): Promise<string>;
 }
 
+export type NightRankItem = { id: string; title: string; venueName: string | null; people: number | null; peak: number | null };
+
+export interface GrowthRepository {
+  /** Recém-cadastrado diz quem chamou (o servidor valida: 1 vez, até 3 dias, não vale a si mesmo). */
+  claimInvite(username: string): Promise<boolean>;
+  /** Top 3 da noite de ontem (só contagens; número exato a partir de 3 pessoas). */
+  nightRanking(): Promise<NightRankItem[]>;
+  /** Ids dos rolês acontecendo agora com algum fundador presente. */
+  founderSpots(): Promise<string[]>;
+}
+
 export type Repositories = {
+  growth: GrowthRepository;
   events: EventsRepository;
   venues: VenuesRepository;
   live: LiveRepository;

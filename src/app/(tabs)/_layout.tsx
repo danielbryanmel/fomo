@@ -5,7 +5,8 @@ import { Bookmark, Map, PanelsTopLeft, UserRound } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { FloatingTabBar } from '@/components/navigation/FloatingTabBar';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { takePendingInvite } from '@/features/invite';
+import { takePendingInvite, takeReferrer } from '@/features/invite';
+import { repositories } from '@/repositories';
 import { useOnboardingStatus } from '@/features/onboarding/onboardingStore';
 import { colors } from '@/theme';
 
@@ -22,6 +23,9 @@ export default function TabLayout() {
   const ready = !loading && onboarding !== 'pending' && (auth.status === 'ready' || auth.status === 'mock');
   useEffect(() => {
     if (!ready) return;
+    // quem te chamou ganha XP quando você usar de verdade (o servidor só aceita em conta nova)
+    const ref = auth.status === 'ready' ? takeReferrer() : null;
+    if (ref && ref !== auth.profile?.username) void repositories.growth.claimInvite(ref).catch(() => {});
     const inv = takePendingInvite();
     if (inv) setTimeout(() => router.push({ pathname: '/convite/[id]', params: inv.inviter ? { id: inv.eventId, de: inv.inviter } : { id: inv.eventId } }), 300);
   }, [ready]);

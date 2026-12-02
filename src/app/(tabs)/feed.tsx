@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { postCreated } from '@/lib/bus';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { PostCard, PostCardSkeleton } from '@/components/post/PostCard';
+import { NightRanking } from '@/components/feed/NightRanking';
 import { SuggestionsStrip } from '@/components/profile/Suggestions';
 import { StoriesTray } from '@/components/story/StoriesTray';
 import { NotificationBell, Screen, ScreenHeader, StateView, TextTabs } from '@/components/ui';
@@ -61,6 +62,7 @@ export default function FeedScreen() {
             />
             <StoriesTray />
             <TextTabs tabs={TABS} value={tab} onChange={setTab} />
+            <NightRanking />
             <SuggestionsStrip />
           </View>
         }

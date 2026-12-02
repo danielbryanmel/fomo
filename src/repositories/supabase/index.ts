@@ -4,6 +4,7 @@
  * Este arquivo só consulta, monta view models e traduz erros.
  */
 import { venuesRepo } from './venues';
+import { growthRepo } from './growth';
 import * as Crypto from 'expo-crypto';
 import { neighborhoods } from '@/config/neighborhoods';
 import { requireSupabase } from '@/lib/supabase/client';
@@ -403,6 +404,7 @@ export const supabaseRepositories: Repositories = {
   },
 
   venues: venuesRepo,
+  growth: growthRepo,
   messages: messagesRepo,
   groups: { ...groupsRepo, ...groupsSafety },
   checkins: checkinsRepo,

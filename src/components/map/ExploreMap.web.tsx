@@ -39,6 +39,12 @@ function injectCss() {
     .fomo-pin-wrap { display: flex; align-items: center; gap: 5px; cursor: pointer; transform-origin: 12px 50%;
       animation: fomoPinIn .5s cubic-bezier(.2,1.4,.4,1) both; -webkit-tap-highlight-color: transparent; }
     .fomo-pin-box { position: relative; display: flex; align-items: center; justify-content: center; flex: none; }
+    .fomo-pin-founder { position: absolute; border-radius: 999px; padding: 2px; box-sizing: border-box;
+      background: conic-gradient(from 0deg, #FF2E93, #8A3FFC, #C6F432, #FF2E93);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+              mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+      animation: fomoSpin 6s linear infinite; }
+    @keyframes fomoSpin { to { transform: rotate(360deg) } }
     .fomo-pin-halo { position: absolute; border-radius: 999px; animation: fomoPulse 2.4s ease-out infinite; }
     .fomo-pin-dot { border-radius: 999px; box-sizing: border-box; transition: transform .25s cubic-bezier(.2,1.4,.4,1); }
     .fomo-pin-wrap:hover .fomo-pin-dot { transform: scale(1.2); }
@@ -64,7 +70,7 @@ function injectCss() {
     @keyframes fomoPinIn { from { transform: scale(0); opacity: 0 } to { transform: scale(1); opacity: 1 } }
     @keyframes fomoLabelIn { from { transform: translateX(-6px); opacity: 0 } to { transform: none; opacity: 1 } }
     @keyframes fomoPulse { 0% { transform: scale(.6); opacity: .5 } 100% { transform: scale(1.5); opacity: 0 } }
-    @media (prefers-reduced-motion: reduce) { .fomo-pin-wrap, .fomo-pin-label { animation: none } .fomo-pin-halo, .fomo-user::before { animation: none; opacity: .25 } }
+    @media (prefers-reduced-motion: reduce) { .fomo-pin-wrap, .fomo-pin-label { animation: none } .fomo-pin-founder { animation: none } .fomo-pin-halo, .fomo-user::before { animation: none; opacity: .25 } }
   `;
   document.head.appendChild(el);
 }
@@ -72,7 +78,7 @@ function injectCss() {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /** Pin (redesign): ponto na cor fixa do termômetro + etiqueta "Nome  Status". Só "Lotado" pulsa (limão = verdadeiro agora). */
-function pinHtml(e: MapEvent, selected: boolean) {
+function pinHtml(e: MapEvent, selected: boolean, founder = false) {
   const level = e.live?.crowd ?? null;
   const now = e.happeningNow;
   const color = level ? heatScale[level].dot : now ? colors.text : colors.textMuted;
@@ -88,7 +94,7 @@ function pinHtml(e: MapEvent, selected: boolean) {
   const label = selected || level || !e.isDemo ? `<div class="fomo-pin-label${selected ? ' sel' : ''}${later ? ' later' : ''}">${esc(e.venueName ?? e.title)}${status}</div>` : '';
   return `<div class="fomo-pin-box" style="width:${box}px;height:${box}px">${
     level === 4 ? `<div class="fomo-pin-halo" style="width:${size + 14}px;height:${size + 14}px;background:${color}"></div>` : ''
-  }<div class="fomo-pin-dot${later ? ' later' : ''}" style="${dot}"></div></div>${label}`;
+  }${founder ? `<div class="fomo-pin-founder" title="Tem fundador aqui" style="width:${size + 10}px;height:${size + 10}px"></div>` : ''}<div class="fomo-pin-dot${later ? ' later' : ''}" style="${dot}"></div></div>${label}`;
 }
 
 function regionOf(map: MLMap): Region {
@@ -120,14 +126,14 @@ function circle(p: GeoPoint, meters: number): GeoJSON.FeatureCollection {
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, onRegionChangeComplete, userLocation, userAccuracyM, bottomInset, topInset, venues = [], onVenuePress }: ExploreMapProps) {
+export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, onRegionChangeComplete, userLocation, userAccuracyM, bottomInset, topInset, venues = [], onVenuePress, founderIds }: ExploreMapProps) {
   const host = useRef<HTMLElement | null>(null);
   const mapRef = useRef<MLMap | null>(null);
   const ready = useRef(false);
   const markers = useRef(new Map<string, { m: Marker; key: string }>());
   const userMarker = useRef<Marker | null>(null);
-  const latest = useRef({ events, selectedId, userLocation, userAccuracyM });
-  latest.current = { events, selectedId, userLocation, userAccuracyM };
+  const latest = useRef({ events, selectedId, userLocation, userAccuracyM, founderIds });
+  latest.current = { events, selectedId, userLocation, userAccuracyM, founderIds };
   const cb = useRef({ onSelect, onRegionChangeComplete, onVenuePress });
   cb.current = { onSelect, onRegionChangeComplete, onVenuePress };
   const venueMarkers = useRef(new Map<string, Marker>());
@@ -165,18 +171,19 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
   const syncPins = () => {
     const map = mapRef.current;
     if (!map) return;
-    const { events: evs, selectedId: sel } = latest.current;
+    const { events: evs, selectedId: sel, founderIds: fset } = latest.current;
     const seen = new Set<string>();
     for (const e of evs) {
       seen.add(e.id);
       const isSel = e.id === sel;
-      const key = `${isSel}|${e.live?.crowd ?? 0}|${e.happeningNow}|${e.venueName ?? e.title}`;
+      const founder = !!fset?.has(e.id) && e.happeningNow;
+      const key = `${isSel}|${e.live?.crowd ?? 0}|${e.happeningNow}|${e.venueName ?? e.title}|${founder}`;
       const z = isSel ? '50' : String(e.live?.crowd ?? 0);
       const cur = markers.current.get(e.id);
       if (cur) {
         cur.m.setLngLat([e.longitude, e.latitude]);
         if (cur.key !== key) {
-          (cur.m.getElement().firstElementChild as HTMLElement).innerHTML = pinHtml(e, isSel);
+          (cur.m.getElement().firstElementChild as HTMLElement).innerHTML = pinHtml(e, isSel, founder);
           cur.key = key;
         }
         cur.m.getElement().style.zIndex = z;
@@ -186,7 +193,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       const inner = document.createElement('div');
       inner.className = 'fomo-pin-wrap';
       inner.style.animationDelay = `${Math.min(markers.current.size, 12) * 35}ms`;
-      inner.innerHTML = pinHtml(e, isSel);
+      inner.innerHTML = pinHtml(e, isSel, founder);
       inner.setAttribute('role', 'button');
       inner.setAttribute('aria-label', `${e.title}${e.live?.crowd ? `, lotação ${e.live.crowd} de 4` : ''}`);
       el.appendChild(inner);
@@ -335,7 +342,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
   }, []);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(syncPins, [events, selectedId]);
+  useEffect(syncPins, [events, selectedId, founderIds]);
   // tema claro/escuro: só as cores das camadas
   const mode = useThemeMode();
   useEffect(() => {
