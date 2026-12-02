@@ -4,4 +4,4 @@ export const isFounder = (p: { createdAt?: string; isDemo?: boolean }) =>
   !p.isDemo && !!p.createdAt && new Date(p.createdAt).getTime() < new Date(FOUNDER_UNTIL).getTime();
 
 /** Contato do responsável pelos dados (LGPD). Preencha com o nome/CNPJ e o e-mail reais antes de abrir ao público. */
-export const LEGAL_OWNER = { name: 'Equipe FOMO', email: '' };
+export const LEGAL_OWNER = { name: 'Richard Daniel', email: 'bydank4real@gmail.com' };
