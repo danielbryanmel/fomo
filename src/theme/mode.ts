@@ -43,7 +43,9 @@ export function installTheme() {
   // [data-theme] em qualquer elemento: dá para forçar escuro numa área (stories e câmera ficam sempre escuros)
   st.textContent =
     `:root,[data-theme="dark"]{${themeDeclarations('dark')};${heatDeclarations('dark')}}` +
-    `[data-theme="light"]{${themeDeclarations('light')};${heatDeclarations('light')}}`;
+    `[data-theme="light"]{${themeDeclarations('light')};${heatDeclarations('light')}}` +
+    '[data-noselect],[data-noselect] *:not(input):not(textarea){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+    '[data-noselect] img{-webkit-user-drag:none;pointer-events:none}';
   document.head.appendChild(st);
   media?.addEventListener?.('change', () => {
     if (pref !== 'system') return;
