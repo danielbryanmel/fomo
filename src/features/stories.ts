@@ -5,15 +5,20 @@ import type { StoryGroup } from '@/types/domain';
  * (sem refazer a consulta nem as URLs assinadas).
  */
 let tray: StoryGroup[] = [];
+let fetchedAt = 0;
+/** As URLs das fotos valem 1 h: depois de 45 min a bandeja guardada é recarregada antes de tocar. */
+const STALE_MS = 45 * 60_000;
 const listeners = new Set<() => void>();
 /** Sequências avulsas (Memórias, Destaques): o visualizador toca só elas, sem avançar para outras pessoas. */
-const playlists = new Map<string, { group: StoryGroup; start: number }>();
+const playlists = new Map<string, { group: StoryGroup; start: number; at: number }>();
 
 export const storyCache = {
   get: () => tray,
   set(groups: StoryGroup[]) {
     tray = groups;
+    fetchedAt = Date.now();
   },
+  isStale: () => Date.now() - fetchedAt > STALE_MS,
   /** Marca como vistos localmente (a bandeja perde o anel na hora). */
   markSeen(storyId: string) {
     tray = tray.map((g) => {
@@ -33,8 +38,12 @@ export const storyCache = {
   },
   /** Guarda uma sequência e devolve o id para abrir em /story/[id]. */
   play(key: string, group: StoryGroup, start = 0) {
-    playlists.set(key, { group, start });
+    playlists.set(key, { group, start, at: Date.now() });
     return key;
   },
-  playlist: (key: string) => playlists.get(key),
+  /** Sequência avulsa ainda com fotos válidas (senão o visualizador volta para a origem, que recarrega). */
+  playlist: (key: string) => {
+    const p = playlists.get(key);
+    return p && Date.now() - p.at < STALE_MS ? p : undefined;
+  },
 };

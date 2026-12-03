@@ -1,5 +1,6 @@
 import { reportError } from '@/lib/errorReporter';
 import { StarInput } from '@/components/form/StarInput';
+import { DateChip } from '@/components/form/DateChip';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -17,7 +18,8 @@ import { colors, hitTarget, radius, spacing, typography } from '@/theme';
 import type { ContentVisibility, LocalPhoto, MapEvent } from '@/types/domain';
 
 const MAX_CAPTION = 2200;
-const PAST_DAYS = Array.from({ length: 60 }, (_, i) => i);
+// atalhos: hoje e os últimos 6 dias; qualquer outra data (até 1 ano) pelo calendário
+const PAST_DAYS = Array.from({ length: 7 }, (_, i) => i);
 const WEEK = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
 const todayISO = (offsetDays = 0) => {
@@ -42,6 +44,12 @@ export default function ComposeScreen() {
   const [event, setEvent] = useState<MapEvent | null>(null);
   const [date, setDate] = useState<string | null>(todayISO());
   const [rating, setRating] = useState<number | null>(null);
+  const dayChip = (off: number) => {
+    const iso = todayISO(off);
+    const d = new Date(`${iso}T12:00:00`);
+    const label = off === 0 ? 'Hoje' : off === 1 ? 'Ontem' : `${WEEK[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
+    return <Chip key={off} label={label} selected={date === iso} onPress={() => setDate(iso)} />;
+  };
   const [declare, setDeclare] = useState(false);
   const [visibility, setVisibility] = useState<ContentVisibility>('public');
   const [progress, setProgress] = useState<number | null>(null);
@@ -222,15 +230,20 @@ export default function ComposeScreen() {
           )}
         </Section>
 
-        {/* Quando: hoje, ontem ou qualquer dia dos últimos 60 */}
+        {/* Quando: hoje, ontem, a semana, ou "Outra data" no calendário */}
         <Section label="quando">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayRow}>
-            {PAST_DAYS.map((off) => {
-              const iso = todayISO(off);
-              const d = new Date(`${iso}T12:00:00`);
-              const label = off === 0 ? 'Hoje' : off === 1 ? 'Ontem' : `${WEEK[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
-              return <Chip key={off} label={label} selected={date === iso} onPress={() => setDate(iso)} />;
-            })}
+            {PAST_DAYS.slice(0, 2).map((off) => dayChip(off))}
+            {(() => {
+              const custom = date !== null && !PAST_DAYS.some((o) => todayISO(o) === date);
+              const d = custom ? new Date(`${date}T12:00:00`) : null;
+              return (
+                <DateChip value={date} min={todayISO(365)} max={todayISO()} selected={custom}
+                  label={d ? `${WEEK[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}/${String(d.getFullYear()).slice(2)}` : 'Outra data'}
+                  onChange={setDate} />
+              );
+            })()}
+            {PAST_DAYS.slice(2).map((off) => dayChip(off))}
             <Chip label="Sem data" selected={date === null} onPress={() => setDate(null)} />
           </ScrollView>
         </Section>

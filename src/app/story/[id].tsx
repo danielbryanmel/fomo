@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Eye, Heart, MapPin, SendHorizontal, Trash2, X } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated as RNAnimated, FlatList, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PersonRow } from '@/components/profile/PersonRow';
@@ -35,6 +35,8 @@ export default function StoryViewer() {
   const heart = useSharedValue(1);
   const heartStyle = useAnimatedStyle(() => ({ transform: [{ scale: heart.value }] }));
   const [confirm, setConfirm] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const retried = useRef(false);
 
   // abre no autor pedido, no primeiro story ainda não visto
   useEffect(() => {
@@ -51,7 +53,8 @@ export default function StoryViewer() {
       if (id === 'memorias') return void router.replace('/memories');
       if (id.startsWith('hl-')) return void router.replace('/profile');
       let g = storyCache.get();
-      if (!g.some((x) => x.author.id === id)) {
+      // bandeja guardada há muito tempo: as URLs das fotos já venceram (tela preta). Recarrega antes.
+      if (!g.some((x) => x.author.id === id) || storyCache.isStale()) {
         try {
           g = await repositories.stories.tray();
           storyCache.set(g);
@@ -95,6 +98,58 @@ export default function StoryViewer() {
     }
   }, [gi, si]);
 
+  // nova foto: espera carregar antes de correr o tempo
+  useEffect(() => {
+    setLoaded(false);
+  }, [story?.id]);
+
+  // foto não abriu (URL vencida): busca a bandeja de novo uma vez e tenta outra vez
+  const onImageError = useCallback(async () => {
+    if (retried.current || !group || id === 'memorias' || id.startsWith('hl-')) {
+      setLoaded(true);
+      return;
+    }
+    retried.current = true;
+    try {
+      const g = await repositories.stories.tray();
+      storyCache.set(g);
+      const ni = g.findIndex((x) => x.author.id === group.author.id);
+      if (ni >= 0) {
+        setGroups(g);
+        setGi(ni);
+        setSi(Math.max(0, g[ni]!.stories.findIndex((x) => x.id === story?.id)));
+      } else setLoaded(true);
+    } catch {
+      setLoaded(true);
+    }
+  }, [group, id, story?.id]);
+
+  // arrastar para baixo fecha (como no Instagram)
+  const dragY = useRef(new RNAnimated.Value(0)).current;
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5,
+      onPanResponderGrant: () => {
+        paused.current = true;
+      },
+      onPanResponderMove: (_, g) => dragY.setValue(Math.max(0, g.dy)),
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 120 || g.vy > 0.9) {
+          RNAnimated.timing(dragY, { toValue: 900, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start(() => closeRef.current());
+        } else {
+          paused.current = false;
+          RNAnimated.spring(dragY, { toValue: 0, useNativeDriver: Platform.OS !== 'web' }).start();
+        }
+      },
+      onPanResponderTerminate: () => {
+        paused.current = false;
+        RNAnimated.spring(dragY, { toValue: 0, useNativeDriver: Platform.OS !== 'web' }).start();
+      },
+    }),
+  ).current;
+  const closeRef = useRef(close);
+  closeRef.current = close;
+
   // marca como visto (no banco e na bandeja)
   useEffect(() => {
     if (!story || mine || story.seen) return;
@@ -104,7 +159,7 @@ export default function StoryViewer() {
 
   // relógio do story
   useEffect(() => {
-    if (!story || viewers || confirm || typing) return;
+    if (!story || !loaded || viewers || confirm || typing) return;
     const t = setInterval(() => {
       if (paused.current) return;
       setProgress((p) => {
@@ -117,7 +172,7 @@ export default function StoryViewer() {
       });
     }, TICK);
     return () => clearInterval(t);
-  }, [story, next, viewers, confirm, typing]);
+  }, [story, loaded, next, viewers, confirm, typing]);
 
   async function openViewers() {
     if (!story) return;
@@ -189,9 +244,11 @@ export default function StoryViewer() {
   }
 
   return (
-    <View style={styles.root} {...forceDark}>
+    <RNAnimated.View style={[styles.root, { transform: [{ translateY: dragY }], opacity: dragY.interpolate({ inputRange: [0, 400], outputRange: [1, 0.4], extrapolate: 'clamp' }) }]} {...forceDark} {...pan.panHandlers}>
       <Stack.Screen options={{ headerShown: false }} />
-      <Image source={story.photo} style={StyleSheet.absoluteFill} contentFit={story.height / story.width > 1.6 ? 'cover' : 'contain'} transition={150} accessibilityLabel={story.caption ?? `Story de ${group.author.displayName}`} />
+      <Image source={story.photo} style={StyleSheet.absoluteFill} contentFit={story.height / story.width > 1.6 ? 'cover' : 'contain'} transition={150}
+        onLoad={() => setLoaded(true)} onError={() => void onImageError()} accessibilityLabel={story.caption ?? `Story de ${group.author.displayName}`} />
+      {!loaded ? <ActivityIndicator color="#fff" style={styles.spinner} /> : null}
 
       {/* toque: esquerda volta, direita avança; segurar pausa */}
       <View style={[StyleSheet.absoluteFill, styles.taps]}>
@@ -294,11 +351,12 @@ export default function StoryViewer() {
         title="Apagar este story?"
         actions={[{ label: 'Apagar', destructive: true, onPress: remove }]}
       />
-    </View>
+    </RNAnimated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  spinner: { position: 'absolute', top: '50%', alignSelf: 'center' },
   root: { flex: 1, backgroundColor: '#000' },
   pad: { padding: spacing.lg },
   taps: { flexDirection: 'row' },

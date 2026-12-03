@@ -30,6 +30,23 @@ export default function FeedScreen() {
   }, [params.tab]);
   const feed = usePaginated((cursor) => repositories.posts.feed(tab, cursor), [tab]);
 
+  // app aberto há muito tempo (PWA fica vivo em segundo plano): as fotos usam links que vencem em 1 h.
+  // Ao voltar para o app depois de 45 min, recarrega o feed sozinho para não aparecer foto quebrada.
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    let loadedAt = Date.now();
+    const onVis = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - loadedAt > 45 * 60_000) {
+        loadedAt = Date.now();
+        void feed.refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
   // post recém-publicado aparece no topo sem recarregar
   useEffect(() => postCreated.on((p) => feed.setItems((list) => [p, ...list.filter((x) => x.id !== p.id)])), [feed.setItems]);
 

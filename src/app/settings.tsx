@@ -19,7 +19,7 @@ import type { CheckinVisibility, ProfileSettings } from '@/types/domain';
 const THEMES: { key: ThemePref; label: string }[] = [
   { key: 'dark', label: 'Noturno' },
   { key: 'light', label: 'Claro' },
-  { key: 'system', label: 'Igual ao celular' },
+  { key: 'system', label: 'Automático' },
 ];
 
 const VIS: { key: CheckinVisibility; label: string }[] = [
@@ -144,7 +144,7 @@ export default function SettingsScreen() {
             }}
           />
           <View style={styles.card}>
-            <OptionGrid label="quem vê seu check-in (padrão) · anônimo ainda conta no rolê" options={VIS} value={form.defaultCheckinVisibility} onChange={(v) => set('defaultCheckinVisibility', v)} />
+            <OptionGrid label="quem vê seu check-in (padrão) · anônimo ainda conta no rolê" options={VIS} value={form.defaultCheckinVisibility === 'followers' ? 'friends' : form.defaultCheckinVisibility} onChange={(v) => set('defaultCheckinVisibility', v)} />
             <Text variant="caption" tone="muted">Sua localização em tempo real só aparece quando você liga o compartilhamento com um grupo, e some sozinha no fim. Isto vale para check-ins novos.</Text>
           </View>
         </Appear>
@@ -153,7 +153,7 @@ export default function SettingsScreen() {
           <Text variant="mono" tone="muted">aparência</Text>
           <View style={styles.card}>
             <OptionGrid label="tema do app" options={THEMES} value={theme} onChange={(v) => { setTheme(v); setThemePref(v); }} />
-            <Text variant="caption" tone="muted">Stories e câmera ficam sempre escuros, para a foto aparecer melhor.</Text>
+            <Text variant="caption" tone="muted">Automático segue o tema do seu celular (claro de dia, noturno à noite, se ele estiver assim). Stories e câmera ficam sempre escuros, para a foto aparecer melhor.</Text>
           </View>
         </Appear>
 
