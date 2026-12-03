@@ -95,7 +95,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async passwordAuth(mode, email, password) {
         if (!supabase) return 'ok';
-        const creds = { email: email.trim().toLowerCase(), password };
+        const id = email.trim().toLowerCase();
+        // entrar com @: o servidor acha a conta e devolve só a sessão (o e-mail nunca vem para o app)
+        if (mode === 'signIn' && !id.includes('@', 1) && /^@?[a-z0-9_.]{3,30}$/.test(id)) {
+          const { data, error } = await supabase.functions.invoke('login-username', { body: { username: id.replace(/^@/, ''), password } });
+          if (error || !data?.access_token) {
+            const status = (error as { context?: { status?: number } } | null)?.context?.status;
+            if (status === 429) throw new Error('Muitas tentativas com esse @. Espere 15 minutos ou use "Esqueci a senha".');
+            if (status === 403) throw new Error('Confirme seu e-mail antes de entrar.');
+            throw new Error('@ ou senha incorretos.');
+          }
+          const { error: se } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+          if (se) throw new Error('Não foi possível entrar agora. Tente de novo.');
+          return 'ok';
+        }
+        const creds = { email: id, password };
         if (mode === 'signIn') {
           const { error } = await supabase.auth.signInWithPassword(creds);
           if (error) {

@@ -78,7 +78,8 @@ function PasswordForm({ mode, setMode, auth }: { mode: 'signUp' | 'signIn'; setM
   const [info, setInfo] = useState<string | null>(null);
 
   const strongEnough = password.length >= 8 && /[a-zA-Z]/.test(password) && /\d/.test(password);
-  const canSubmit = isEmail(email) && (mode === 'signIn' ? password.length >= 6 : strongEnough);
+  const isHandle = (v: string) => /^@?[a-z0-9_.]{3,30}$/i.test(v.trim());
+  const canSubmit = mode === 'signIn' ? (isEmail(email) || isHandle(email)) && password.length >= 6 : isEmail(email) && strongEnough;
 
   async function submit() {
     setBusy(true);
@@ -115,18 +116,19 @@ function PasswordForm({ mode, setMode, auth }: { mode: 'signUp' | 'signIn'; setM
         </>
       }
     >
-      <Text style={styles.label}>E-mail</Text>
+      <Text style={styles.label}>{mode === 'signIn' ? 'E-mail ou @' : 'E-mail'}</Text>
       <TextInput
         value={email}
         onChangeText={setEmail}
-        placeholder="voce@email.com"
+        placeholder={mode === 'signIn' ? 'voce@email.com ou @seu.usuario' : 'voce@email.com'}
         placeholderTextColor={colors.textMuted}
         keyboardType="email-address"
         autoCapitalize="none"
-        autoComplete="email"
-        textContentType="emailAddress"
+        autoCorrect={false}
+        autoComplete={mode === 'signIn' ? 'username' : 'email'}
+        textContentType={mode === 'signIn' ? 'username' : 'emailAddress'}
         style={styles.input}
-        accessibilityLabel="E-mail"
+        accessibilityLabel={mode === 'signIn' ? 'E-mail ou @' : 'E-mail'}
       />
       <Text style={styles.label}>Senha</Text>
       <View>
