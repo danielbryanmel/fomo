@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Bug, Camera, ChevronRight, EyeOff, FileText, Lock, LogOut, MapPinned, ShieldCheck, UserPlus } from 'lucide-react-native';
+import { BarChart3, Bug, Camera, ChevronRight, EyeOff, FileText, Heart, Lock, LogOut, MapPinned, ShieldCheck, UserPlus } from 'lucide-react-native';
 import { inviteFriends } from '@/lib/invite';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -160,6 +160,7 @@ export default function SettingsScreen() {
         <Appear index={3} style={styles.group}>
           <Text variant="mono" tone="muted">notificações</Text>
           <PushSettings />
+          <LinkRow icon={<Heart size={18} color={colors.textSecondary} />} label="Seus gostos e rolê perto" hint="Tipos de rolê e som que você curte; aviso de rolê a até 3 km" onPress={() => router.push('/preferencias')} />
         </Appear>
 
         <Appear index={3} style={styles.group}>
@@ -168,7 +169,10 @@ export default function SettingsScreen() {
             onPress={() => void inviteFriends().then((r) => r === 'copied' ? toast('Convite copiado. Cole no WhatsApp.', 'success') : r === 'failed' ? toast('Não foi possível abrir o compartilhamento.', 'error') : undefined)} />
           <LinkRow icon={<MapPinned size={18} color={colors.textSecondary} />} label="Sugerir um rolê" hint="Entra no mapa depois da moderação" onPress={() => router.push('/suggest')} />
           {form.isModerator ? (
-            <LinkRow icon={<ShieldCheck size={18} color={colors.liveInk} />} label="Fila de moderação" hint="Aprovar ou recusar sugestões" onPress={() => router.push('/moderation')} />
+            <>
+              <LinkRow icon={<ShieldCheck size={18} color={colors.liveInk} />} label="Fila de moderação" hint="Aprovar ou recusar sugestões" onPress={() => router.push('/moderation')} />
+              <LinkRow icon={<BarChart3 size={18} color={colors.liveInk} />} label="Métricas do beta" hint="Os números da semana, com download para o Excel" onPress={() => router.push('/metricas')} />
+            </>
           ) : null}
         </Appear>
 

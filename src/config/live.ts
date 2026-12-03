@@ -7,7 +7,7 @@ export const LIVE_RULES = {
   /** Relato vale por 90 min ("relato velho não vale"). */
   reportTtlMin: 90,
   /** Mínimo de relatos recentes para exibir a lotação (evita 1 pessoa definir o lugar). */
-  minReportsToShow: 3,
+  minReportsToShow: 1,
   /** Distância máxima até o local para aceitar o relato (leitura única de GPS). */
   maxDistanceM: 200,
   /** Um relato por pessoa por evento a cada N minutos. */

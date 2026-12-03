@@ -24,11 +24,12 @@ export default function InviteScreen() {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const event = useAsync(() => repositories.events.getById(id), [id]);
-  const [busy, setBusy] = useState(false);
   const signedIn = auth.status === 'ready' || auth.status === 'mock';
+  const [busy, setBusy] = useState<'going' | 'no' | null>(null);
+  const answer = useAsync(() => (signedIn ? repositories.growth.myInviteAnswer(id).catch(() => null) : Promise.resolve(null)), [id, signedIn]);
   const inviter = de && /^[a-z0-9._]{2,30}$/.test(de) ? de : null;
 
-  async function going() {
+  async function reply(going: boolean) {
     const e = event.data;
     if (!e || busy) return;
     if (!signedIn) {
@@ -36,15 +37,20 @@ export default function InviteScreen() {
       router.push('/login');
       return;
     }
-    setBusy(true);
+    setBusy(going ? 'going' : 'no');
     try {
-      if (!e.savedByMe) await repositories.events.toggleSave(e.id);
-      toast('Anotado! O rolê está em Quero ir e a gente te lembra antes.', 'success');
-      router.replace({ pathname: '/event/[id]', params: { id: e.id } });
+      await repositories.growth.answerInvite(e.id, inviter, going);
+      answer.setData(() => going);
+      toast(
+        going
+          ? `Fechado! Tá em Quero ir${inviter ? ` e @${inviter} já sabe` : ''}. A gente te lembra antes.`
+          : `Respondido${inviter ? `: @${inviter} vai saber que não rola dessa vez` : ''}.`,
+        going ? 'success' : 'neutral',
+      );
     } catch {
-      toast('Não foi possível confirmar agora.', 'error');
+      toast('Não foi possível responder agora.', 'error');
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -91,7 +97,21 @@ export default function InviteScreen() {
             </View>
 
             <View style={styles.stub}>
-              <Button label={busy ? 'Confirmando…' : 'Eu vou'} loading={busy} fullWidth onPress={() => void going()} />
+              {answer.data === true ? (
+                <Text variant="bodyStrong" align="center" style={{ color: colors.liveInk }}>✓ Você vai{inviter ? ` · @${inviter} já sabe` : ''}</Text>
+              ) : answer.data === false ? (
+                <Text variant="bodyStrong" align="center" tone="secondary">Você respondeu que não vai dessa vez</Text>
+              ) : null}
+              <View style={styles.answerRow}>
+                <View style={styles.flex1}>
+                  <Button label={answer.data === true ? 'Vou ✓' : 'Eu vou'} variant={answer.data === true ? 'secondary' : 'primary'} loading={busy === 'going'} fullWidth onPress={() => void reply(true)} />
+                </View>
+                {signedIn ? (
+                  <View style={styles.flex1}>
+                    <Button label={answer.data === false ? 'Não vou ✓' : 'Não vou'} variant="ghost" loading={busy === 'no'} fullWidth onPress={() => void reply(false)} />
+                  </View>
+                ) : null}
+              </View>
               <Button label="Ver o rolê" variant="secondary" fullWidth onPress={() => router.push({ pathname: '/event/[id]', params: { id: e.id } })} />
               {!signedIn ? <Text variant="caption" tone="muted" align="center">Criar a conta leva 1 minuto. Depois você volta direto pra cá.</Text> : null}
             </View>
@@ -120,6 +140,8 @@ function Row({ icon, text }: { icon: React.ReactNode; text: string }) {
 
 const NOTCH = 22;
 const styles = StyleSheet.create({
+  answerRow: { flexDirection: 'row', gap: spacing.sm },
+  flex1: { flex: 1 },
   pad: { padding: spacing.lg, gap: spacing.lg, maxWidth: 520, width: '100%', alignSelf: 'center' },
   brand: { alignItems: 'center', paddingVertical: spacing.sm },
   ticket: { backgroundColor: colors.surface, borderRadius: radius.xl, overflow: 'hidden' },

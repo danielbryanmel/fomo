@@ -235,7 +235,19 @@ export type HallEntry = { rank: number; id: string; username: string; displayNam
 export type Honor = { kind: 'hall_of_fame' | 'night_top' | 'ambassador'; year: number | null; rank: number | null; label: string; expiresAt: string | null };
 export type InviteStats = { joined: number; active: number; goal: number };
 
+export type Preferences = { categories: string[]; styles: string[]; setAt: string | null; nearby: boolean; nearbyAt: string | null };
+export type BetaWeek = Record<string, number | string>;
+
 export interface GrowthRepository {
+  /** Resposta ao convite de um rolê: salva/remove em "Quero ir" e avisa quem chamou. */
+  answerInvite(eventId: string, inviter: string | null, going: boolean): Promise<void>;
+  myInviteAnswer(eventId: string): Promise<boolean | null>;
+  myPreferences(): Promise<Preferences>;
+  setPreferences(categories: string[], styles: string[]): Promise<void>;
+  /** Liga com localização aproximada (o servidor arredonda a ~1 km) ou desliga e apaga. */
+  setNearby(on: boolean, lat?: number, lng?: number): Promise<void>;
+  /** Uma linha por semana (moderação). */
+  betaMetrics(weeks?: number): Promise<BetaWeek[]>;
   /** Seu caminho até o próximo nível: números reais e o que o servidor exige. */
   myStatus(): Promise<MyStatus | null>;
   /** Hall da Fama do ano (top 10 por XP no ano, só perfis públicos com credibilidade ≥ 50). */

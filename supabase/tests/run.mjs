@@ -166,7 +166,10 @@ ok('cooldown de relato', /cooldown/.test((await fails(D, 'select submit_live_rep
 ok('ninguém lê relatos individuais', (await as(A, 'select * from live_reports')).rows.length === 0);
 ok('cliente NÃO insere relato direto', !!(await fails(A, "insert into live_reports (user_id, event_id, crowd, vibe, queue) values (auth.uid(), $1, 4, 'bom', 'curta')", [E])));
 let st = (await one(A, 'select live_status($1) s', [E])).s;
-ok('lotação oculta com menos de 3 relatos', st.crowd === null && st.reportsCount === 1);
+ok('beta: lotação aparece já com 1 relato', st.crowd !== null && st.reportsCount === 1);
+await db.query('update live_config set min_reports_to_show = 3');
+ok('com mínimo 3 configurado, 1 relato fica oculto', (await one(A, 'select live_status($1) s', [E])).s.crowd === null);
+await db.query('update live_config set min_reports_to_show = 1');
 await as(A, 'select submit_live_report($1, 4::smallint, $2, $3, $4, -23.5253, -46.6669)', [E, 'bom', 'bom', 'curta']);
 await as(B, 'select submit_live_report($1, 3::smallint, $2, null, $3, -23.5253, -46.6669)', [E, 'bombando', 'sem_fila']);
 st = (await one(D, 'select live_status($1) s', [E])).s;
@@ -645,6 +648,42 @@ ok('convites: estatística do próprio usuário', (await one(A, 'select my_invit
 ok('status: rotina da madrugada roda', typeof (await one(null, 'select private.refresh_status() n')).n === 'number');
 ok('status: depois da rotina, nível continua travado pelos requisitos', (await one(null, 'select level from profiles where id=$1', [Y])).level <= 3);
 ok('selo da noite: rotina roda sem erro', typeof (await one(null, 'select private.award_night_top() n')).n === 'number');
+// ── Preferências, rolê perto e métricas
+ok('prefs: salva tipos e estilos válidos', !(await fails(A, "select set_preferences(array['festas','bares'], array['funk','eletronica'])")));
+ok('prefs: recusa estilo inventado', !!(await fails(A, "select set_preferences(array['festas'], array['xpto'])")));
+ok('prefs: recusa categoria inventada', !!(await fails(A, "select set_preferences(array['naoexiste'], array[]::text[])")));
+const mp = (await one(A, 'select my_preferences() p')).p;
+ok('prefs: lê as próprias', mp.categories.includes('festas') && mp.styles.includes('funk'));
+ok('prefs: tabela não é lida pelo cliente', !!(await fails(D, 'select * from user_prefs')));
+ok('perto: liga com localização arredondada (~1 km)', !(await fails(A, 'select set_nearby(true, -23.556789, -46.662345)')));
+const np = await one(null, 'select near_lat, near_lng from user_prefs where user_id=$1', [A]);
+ok('perto: guarda só 2 casas decimais', Number(np.near_lat) === -23.56 && Number(np.near_lng) === -46.66);
+ok('perto: ligar sem localização falha', !!(await fails(A, 'select set_nearby(true)')));
+await as(A, 'select set_nearby(false)');
+ok('perto: desligar apaga a localização', (await one(null, 'select near_lat from user_prefs where user_id=$1', [A])).near_lat === null);
+ok('perto: cliente não chama a rotina', !!(await fails(A, 'select private.enqueue_nearby()')));
+ok('perto: rotina roda', typeof (await one(null, 'select private.enqueue_nearby() n')).n === 'number');
+ok('cutucada: rotina com preferências roda', typeof (await one(null, 'select enqueue_nudges() n')).n === 'number');
+ok('estilo: reconhece funk em "Baile da Lua"', (await one(null, "select private.matches_prefs(array[]::text[], array['funk'], 'shows', 'Baile da Lua') m")).m === true);
+ok('métricas: só moderação', !!(await fails(A, 'select beta_metrics(4)')));
+await db.query('update profiles set is_moderator = true where id=$1', [C]);
+const bm = (await one(C, 'select beta_metrics(3) m')).m;
+ok('métricas: 3 semanas com as colunas', bm.length === 3 && 'checkinsConfirmados' in bm[0] && 'voltaramNa2aSemana' in bm[0]);
+await db.query('update profiles set is_moderator = false where id=$1', [C]);
+// ── Resposta ao convite
+const evInv = (await one(null, "select id from events where status='approved' limit 1")).id;
+const aUser = (await one(null, 'select username from profiles where id=$1', [A])).username;
+const nBefore = (await one(null, "select count(*)::int n from notifications where user_id=$1 and type in ('invite_going','invite_declined')", [A])).n;
+await as(C, 'select answer_invite($1, $2, true)', [evInv, aUser]);
+ok('convite: "Eu vou" salva em Quero ir', (await one(null, 'select count(*)::int n from saved_events where user_id=$1 and event_id=$2', [C, evInv])).n === 1);
+ok('convite: quem chamou é avisado', (await one(null, "select count(*)::int n from notifications where user_id=$1 and type='invite_going'", [A])).n === nBefore + 1);
+await as(C, 'select answer_invite($1, $2, true)', [evInv, aUser]);
+ok('convite: repetir a mesma resposta não avisa de novo', (await one(null, "select count(*)::int n from notifications where user_id=$1 and type in ('invite_going','invite_declined')", [A])).n === nBefore + 1);
+await as(C, 'select answer_invite($1, $2, false)', [evInv, aUser]);
+ok('convite: "Não vou" tira de Quero ir e avisa', (await one(null, 'select count(*)::int n from saved_events where user_id=$1 and event_id=$2', [C, evInv])).n === 0
+  && (await one(null, "select count(*)::int n from notifications where user_id=$1 and type='invite_declined'", [A])).n >= 1);
+ok('convite: lê a própria resposta', (await one(C, 'select my_invite_answer($1) g', [evInv])).g === false);
+ok('convite: tabela não é lida pelo cliente', !!(await fails(C, 'select * from invite_answers')));
 console.log(results.join('\n'));
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

@@ -126,6 +126,9 @@ function matchesPrice(e: FomoEvent, price: string | undefined) {
   return min > 5000;
 }
 
+const mockAnswers = new Map<string, boolean>();
+const mockPrefs = { categories: [] as string[], styles: [] as string[], setAt: null as string | null, nearby: false, nearbyAt: null as string | null };
+
 export const mockRepositories: Repositories = {
   live: mockLive,
   events: {
@@ -424,6 +427,19 @@ export const mockRepositories: Repositories = {
   },
 
   growth: {
+    async answerInvite(eventId, _inviter, going) { await delay(60); mockAnswers.set(eventId, going); },
+    async myInviteAnswer(eventId) { await delay(30); return mockAnswers.get(eventId) ?? null; },
+    async myPreferences() { await delay(40); return { ...mockPrefs }; },
+    async setPreferences(categories, styles) { await delay(60); Object.assign(mockPrefs, { categories, styles, setAt: new Date().toISOString() }); },
+    async setNearby(on) { await delay(60); Object.assign(mockPrefs, { nearby: on, nearbyAt: on ? new Date().toISOString() : null }); },
+    async betaMetrics(weeks = 8) {
+      await delay(80);
+      return Array.from({ length: weeks }, (_, i) => {
+        const d = new Date(); d.setDate(d.getDate() - d.getDay() + 1 - i * 7);
+        return { semana: d.toISOString().slice(0, 10), contasNovas: Math.max(0, 9 - i * 2), contasTotal: 30 - i * 4, comNotificacao: 14 - i, checkins: 22 - i * 3, checkinsConfirmados: 15 - i * 2,
+          noitesComCheckin: 3, relatosAoVivo: 18 - i * 2, rolesComRelato: 5 - (i > 3 ? 3 : i), ativosNaSemana: 17 - i, voltaramNa2aSemana: 4, entraramNa2aSemanaBase: 7, entraramPorConvite: 3, errosDeTela: i, denuncias: 0 };
+      });
+    },
     async myStatus() {
       await delay(80);
       return { level: 3, xp: 1240, nextLevel: 4,

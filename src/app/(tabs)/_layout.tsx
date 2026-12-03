@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { FloatingTabBar } from '@/components/navigation/FloatingTabBar';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { takePendingInvite, takeReferrer } from '@/features/invite';
+import { markPrefsAsked, prefsAsked } from '@/features/prefs';
 import { repositories } from '@/repositories';
 import { useOnboardingStatus } from '@/features/onboarding/onboardingStore';
 import { colors } from '@/theme';
@@ -27,7 +28,17 @@ export default function TabLayout() {
     const ref = auth.status === 'ready' ? takeReferrer() : null;
     if (ref && ref !== auth.profile?.username) void repositories.growth.claimInvite(ref).catch(() => {});
     const inv = takePendingInvite();
-    if (inv) setTimeout(() => router.push({ pathname: '/convite/[id]', params: inv.inviter ? { id: inv.eventId, de: inv.inviter } : { id: inv.eventId } }), 300);
+    if (inv) {
+      setTimeout(() => router.push({ pathname: '/convite/[id]', params: inv.inviter ? { id: inv.eventId, de: inv.inviter } : { id: inv.eventId } }), 300);
+      return;
+    }
+    // primeira vez: pergunta os gostos (uma vez por aparelho; quem já respondeu em outro aparelho não vê de novo)
+    if (auth.status === 'ready' && !prefsAsked()) {
+      void repositories.growth.myPreferences().then((p) => {
+        if (p.setAt) markPrefsAsked();
+        else setTimeout(() => router.push({ pathname: '/preferencias', params: { primeira: '1' } }), 400);
+      }).catch(() => {});
+    }
   }, [ready]);
 
   if (loading) return null;

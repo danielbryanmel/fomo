@@ -33,12 +33,12 @@ export function LiveStatusCard({ status }: { status: LiveStatus }) {
           </View>
           <HeatMeter level={level} height={8} />
           <Text variant="caption" tone="secondary">
-            {status.reportsCount} relatos nos últimos {LIVE_RULES.reportTtlMin} min
+            {status.reportsCount} {status.reportsCount === 1 ? 'relato' : 'relatos'} nos últimos {LIVE_RULES.reportTtlMin} min{status.reportsCount < 3 ? ' · ainda pouca gente contou, pode mudar' : ''}
           </Text>
         </>
       ) : (
         <>
-          <Text variant="display" tone="secondary">Sem relatos suficientes</Text>
+          <Text variant="display" tone="secondary">Rolando agora</Text>
           <HeatMeter level={null} height={8} />
           <Text variant="caption" tone="muted">
             {status.reportsCount > 0

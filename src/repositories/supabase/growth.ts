@@ -1,6 +1,6 @@
 /** Crescimento: convite, ranking da noite, fundadores no mapa — tudo calculado no servidor. */
 import { requireSupabase } from '@/lib/supabase/client';
-import type { GrowthRepository, HallEntry, Honor, InviteStats, MyStatus, NightRankItem } from '../types';
+import type { BetaWeek, GrowthRepository, HallEntry, Preferences, Honor, InviteStats, MyStatus, NightRankItem } from '../types';
 import { friendlyError } from './mappers';
 
 const sb = () => requireSupabase();
@@ -12,6 +12,24 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
 }
 
 export const growthRepo: GrowthRepository = {
+  async answerInvite(eventId, inviter, going) {
+    await rpc('answer_invite', { p_event: eventId, p_inviter: inviter ?? '', p_going: going });
+  },
+  async myInviteAnswer(eventId) {
+    return (await rpc<boolean | null>('my_invite_answer', { p_event: eventId })) ?? null;
+  },
+  async myPreferences() {
+    return rpc<Preferences>('my_preferences');
+  },
+  async setPreferences(categories, styles) {
+    await rpc('set_preferences', { p_categories: categories, p_styles: styles });
+  },
+  async setNearby(on, lat, lng) {
+    await rpc('set_nearby', on ? { p_on: true, p_lat: lat, p_lng: lng } : { p_on: false });
+  },
+  async betaMetrics(weeks = 8) {
+    return (await rpc<BetaWeek[]>('beta_metrics', { p_weeks: weeks })) ?? [];
+  },
   async myStatus() {
     const s = await rpc<MyStatus | null>('my_status');
     return s ? { ...s, counts: { ...s.counts, credibility: Number(s.counts.credibility) }, need: { ...s.need, credibility: Number(s.need.credibility) } } : null;

@@ -88,7 +88,10 @@ function pinHtml(e: MapEvent, selected: boolean, founder = false) {
   const dot = `width:${size}px;height:${size}px;background:${now ? color : colors.background};border:${now ? (selected ? 3 : 0) : selected ? 3 : 2}px solid ${
     now ? colors.text : selected ? colors.text : color
   };`;
-  const status = level ? ` <b style="color:${heatScale[level].ink};font-weight:800">${CROWD_LABEL[level]}</b>` : '';
+  // com relato: a lotação (cor); sem relato ainda: só "rolando" para não parecer vazio
+  const status = level
+    ? ` <b style="color:${heatScale[level].ink};font-weight:800">${CROWD_LABEL[level]}</b>`
+    : now ? ` <b style="color:${colors.textSecondary};font-weight:700">rolando</b>` : '';
   // etiqueta: ao vivo sempre; futuro só de perto (zoom ≥ 15) ou selecionado
   const later = !now && !selected;
   const label = selected || level || !e.isDemo ? `<div class="fomo-pin-label${selected ? ' sel' : ''}${later ? ' later' : ''}">${esc(e.venueName ?? e.title)}${status}</div>` : '';

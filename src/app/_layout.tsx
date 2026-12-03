@@ -26,10 +26,27 @@ installTheme();
 captureReferrerFromUrl();
 
 /** Se uma tela quebrar: registra o erro e oferece tentar de novo, em vez de tela branca. */
+const STALE_CHUNK = /Loading module .* failed|Failed to fetch dynamically imported module|Loading chunk .* failed|Importing a module script failed/i;
+
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  // depois de uma atualização, o app aberto pede um pedaço de código que não existe mais:
+  // recarrega uma vez (pega a versão nova) em vez de mostrar "essa tela travou"
+  const stale = Platform.OS === 'web' && STALE_CHUNK.test(String(error?.message ?? ''));
   useEffect(() => {
+    if (stale) {
+      try {
+        const k = 'fomo.reloadedFor';
+        if (sessionStorage.getItem(k) !== location.pathname) {
+          sessionStorage.setItem(k, location.pathname);
+          location.reload();
+          return;
+        }
+      } catch {
+        /* segue para a tela de erro */
+      }
+    }
     reportError(error, 'tela quebrou');
-  }, [error]);
+  }, [error, stale]);
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
       <Text variant="headline" align="center">Opa, essa tela travou</Text>
@@ -125,6 +142,8 @@ export default function RootLayout() {
             <Stack.Screen name="convite/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="convidar" options={{ headerShown: true, title: 'Chamar amigos' }} />
             <Stack.Screen name="hall" options={{ headerShown: true, title: 'Hall da Fama' }} />
+            <Stack.Screen name="preferencias" options={{ headerShown: true, title: 'Seus gostos' }} />
+            <Stack.Screen name="metricas" options={{ headerShown: true, title: 'Métricas do beta' }} />
             <Stack.Screen name="feedback" options={{ headerShown: true, title: 'Reportar problema', presentation: 'modal' }} />
             <Stack.Screen name="checkin/[id]" options={{ headerShown: true, title: 'Check-in', presentation: 'modal' }} />
             <Stack.Screen name="story/new" options={{ headerShown: true, title: 'Novo story', presentation: 'modal' }} />

@@ -33,6 +33,8 @@ const COPY: Record<NotificationType, string> = {
   arrived_home: 'avisou que chegou bem em casa',
   story_like: 'curtiu seu story',
   night_recap: 'Sua noite tá pronta. Veja o resumo e compartilhe.',
+  invite_going: 'topou seu convite: vai no rolê',
+  invite_declined: 'não vai dessa vez no rolê que você chamou',
 };
 
 /** Versão com o nome do grupo (o nome vem em negrito logo depois). */
@@ -58,6 +60,8 @@ const ICON: Record<NotificationType, ReactNode> = {
   group_poll: <Vote size={14} color={colors.text} />,
   arrived_home: <House size={14} color={colors.text} />,
   story_like: <Heart size={14} color={colors.text} />,
+  invite_going: <CalendarCheck size={14} color={colors.text} />,
+  invite_declined: <CalendarCheck size={14} color={colors.text} />,
   night_recap: <MoonStar size={18} color={colors.textOnAccent} />,
 };
 
