@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Crown, Flame, Megaphone } from 'lucide-react-native';
+import { Compass, Crown, Flame, Megaphone } from 'lucide-react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { PressableScale } from '@/components/motion/PressableScale';
 import { Text } from '@/components/ui/Text';
@@ -8,7 +8,7 @@ import { repositories } from '@/repositories';
 import type { Honor } from '@/repositories';
 import { colors, radius, spacing } from '@/theme';
 
-const ICON = { hall_of_fame: Crown, ambassador: Megaphone, night_top: Flame } as const;
+const ICON = { hall_of_fame: Crown, ambassador: Megaphone, night_top: Flame, explorer: Compass } as const;
 
 /** Selos conquistados (Hall da Fama, Embaixador, Rolê nº1 da noite). Some se não houver nenhum. */
 export function HonorsRow({ userId }: { userId: string }) {

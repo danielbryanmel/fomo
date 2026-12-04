@@ -109,6 +109,8 @@ export interface PostsRepository {
   getById(id: string): Promise<PostView | null>;
   listByAuthor(userId: string): Promise<PostView[]>;
   listByEvent(eventId: string): Promise<PostView[]>;
+  /** Publicações com foto dos rolês destes ids (respeita quem pode ver). */
+  listByEvents(eventIds: string[]): Promise<PostView[]>;
   toggleLike(postId: string): Promise<boolean>;
   toggleSave(postId: string): Promise<boolean>;
   listSaved(): Promise<PostView[]>;
@@ -229,6 +231,10 @@ export interface VenuesRepository {
   addPlace(p: NewPlace): Promise<string>;
   /** Moderação: tira o lugar do ar (ou devolve). */
   moderate(venueId: string, active: boolean): Promise<void>;
+  /** Rolês (inclusive passados, até 180 dias) ligados a este lugar — base das fotos da galera. */
+  recentEventIds(venue: Venue): Promise<string[]>;
+  /** Quem colocou o lugar no mapa (só lugares da comunidade). */
+  credit(venueId: string): Promise<{ username: string; userId: string } | null>;
 }
 
 export type NewPlace = {
@@ -241,7 +247,7 @@ export type NightRankItem = { id: string; title: string; venueName: string | nul
 export type StatusCounts = { credibility: number; verifiedCheckins: number; reviews: number; posts: number; places: number; accountDays: number };
 export type MyStatus = { level: number; xp: number; nextLevel: number | null; counts: StatusCounts; need: StatusCounts & { xp: number } };
 export type HallEntry = { rank: number; id: string; username: string; displayName: string; avatarUrl: string | null; level: number; credibility: number; xp: number };
-export type Honor = { kind: 'hall_of_fame' | 'night_top' | 'ambassador'; year: number | null; rank: number | null; label: string; expiresAt: string | null };
+export type Honor = { kind: 'hall_of_fame' | 'night_top' | 'ambassador' | 'explorer'; year: number | null; rank: number | null; label: string; expiresAt: string | null };
 export type InviteStats = { joined: number; active: number; goal: number };
 
 export type Preferences = { categories: string[]; styles: string[]; setAt: string | null; nearby: boolean; nearbyAt: string | null };

@@ -726,6 +726,16 @@ ok('lugar: cliente não escreve direto', !!(await fails(A, "insert into venues (
 ok('lugar: só moderação tira do ar', !!(await fails(A, 'select moderate_venue($1, false)', [v1])));
 const evv = (await one(Y, 'select open_venue_night($1) e', [v1])).e;
 ok('lugar: abre a noite e dá para fazer check-in', !!evv);
+// ── Desbravador, crédito e resumo da moderação
+await one(null, "update venues set created_at = now() - interval '8 days' where id=$1", [v1]);
+await one(null, 'select private.grant_explorer_honors() n');
+ok('desbravador: lugar 7 dias no ar vira selo', (await one(null, "select count(*)::int n from profile_honors where user_id=$1 and kind='explorer'", [A])).n === 1);
+await one(null, 'select private.grant_explorer_honors() n');
+ok('desbravador: selo só uma vez', (await one(null, "select count(*)::int n from profile_honors where user_id=$1 and kind='explorer'", [A])).n === 1);
+ok('desbravador: aparece no perfil', (await one(A, 'select profile_honors($1) h', [A])).h.some((h) => h.kind === 'explorer'));
+ok('crédito: mostra o @ de quem colocou', !!(await one('anon', 'select venue_credit($1) c', [v1])).c?.username);
+ok('resumo moderação: roda sem erro', typeof (await one(null, 'select private.enqueue_mod_digest() n')).n === 'number');
+ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.enqueue_mod_digest()')));
 console.log(results.join('\n'));
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

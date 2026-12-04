@@ -39,6 +39,19 @@ export const venuesRepo: VenuesRepository = {
       .order('starts_at').limit(10)) as Row[];
     return rows.map((r) => toEventView(r, false));
   },
+  async recentEventIds(v) {
+    const d = 0.0012;
+    const rows = check(await sb().from('events').select('id')
+      .or(`venue_id.eq.${v.id},and(latitude.gte.${v.latitude - d},latitude.lte.${v.latitude + d},longitude.gte.${v.longitude - d},longitude.lte.${v.longitude + d})`)
+      .gte('starts_at', new Date(Date.now() - 180 * 86400_000).toISOString())
+      .order('starts_at', { ascending: false }).limit(60)) as Row[];
+    return rows.map((r) => r.id as string);
+  },
+  async credit(venueId) {
+    const { data, error } = await sb().rpc('venue_credit', { p_venue: venueId });
+    if (error || !data) return null;
+    return data as { username: string; userId: string };
+  },
   async addPlace(p) {
     const { data, error } = await sb().rpc('add_place', {
       p_name: p.name, p_lat: p.latitude, p_lng: p.longitude, p_address: p.address, p_kind: p.kind,

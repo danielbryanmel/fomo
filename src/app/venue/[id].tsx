@@ -1,8 +1,10 @@
+import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { CalendarPlus, ExternalLink, MapPin, Navigation, UserCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { EventCard } from '@/components/event/EventCard';
+import { PostGrid } from '@/components/post/PostGrid';
 import { Appear } from '@/components/motion';
 import { Button, Screen, Skeleton, StateView, Text, useToast } from '@/components/ui';
 import { VENUE_KIND } from '@/features/venues/labels';
@@ -19,6 +21,14 @@ export default function VenueScreen() {
   const venue = useAsync(() => repositories.venues.getById(id), [id]);
   const events = useAsync(async () => (venue.data ? repositories.venues.upcomingEvents(venue.data) : []), [venue.data?.id]);
   const v = venue.data;
+  // fotos da galera: posts com foto dos rolês deste lugar (cada um respeita quem pode ver)
+  const photos = useAsync(async () => {
+    if (!venue.data) return [];
+    const ids = await repositories.venues.recentEventIds(venue.data).catch(() => [] as string[]);
+    return repositories.posts.listByEvents(ids).catch(() => []);
+  }, [venue.data?.id]);
+  const credit = useAsync(() => repositories.venues.credit(id).catch(() => null), [id]);
+  const cover = (photos.data ?? []).find((p) => p.photos.length)?.photos[0] ?? null;
   const toast = useToast();
   const [opening, setOpening] = useState(false);
   const settings = useAsync(() => repositories.profiles.settings().catch(() => null), []);
@@ -61,6 +71,13 @@ export default function VenueScreen() {
     <Screen bleed edges={['bottom']}>
       <Stack.Screen options={{ headerShown: true, title: '' }} />
       <ScrollView contentContainerStyle={styles.pad}>
+        {cover ? (
+          <View style={styles.cover}>
+            <Image source={cover.source} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+            <View style={styles.coverShade} />
+            <Text variant="caption" style={styles.coverLabel}>Foto da galera</Text>
+          </View>
+        ) : null}
         <Appear style={{ gap: spacing.sm }}>
           <View style={styles.tag}><Text style={styles.tagText}>{VENUE_KIND[v.kind]}</Text></View>
           <Text variant="hero" accessibilityRole="header">{v.name}</Text>
@@ -69,6 +86,12 @@ export default function VenueScreen() {
             <Text tone="secondary" style={{ flex: 1 }}>{v.address}</Text>
           </View>
           {v.geoPrecision === 'rua' ? <Text variant="caption" tone="muted">Ponto no mapa aproximado (pela rua).</Text> : null}
+          {credit.data ? (
+            <Text variant="caption" tone="secondary" accessibilityRole="link"
+              onPress={() => router.push({ pathname: '/u/[username]', params: { username: credit.data!.username } })}>
+              Colocado no mapa por <Text variant="caption" style={{ fontWeight: '800' }}>@{credit.data.username}</Text>
+            </Text>
+          ) : null}
         </Appear>
 
         {isMod ? (
@@ -97,6 +120,13 @@ export default function VenueScreen() {
           {(events.data ?? []).map((e) => <EventCard key={e.id} event={e} />)}
         </View>
 
+        {(photos.data ?? []).length ? (
+          <View style={{ gap: spacing.md }}>
+            <Text variant="section">Fotos da galera aqui</Text>
+            <PostGrid posts={photos.data ?? []} />
+          </View>
+        ) : null}
+
         <View style={styles.source}>
           <Text variant="caption" tone="muted">
             Lugar conferido em {checked}. Horário e programação mudam — confira nas redes da casa antes de ir.
@@ -118,4 +148,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: spacing.sm },
   empty: { padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
   source: { gap: spacing.xs, alignItems: 'flex-start' },
+  cover: { height: 200, marginHorizontal: -spacing.lg, marginTop: -spacing.lg, backgroundColor: colors.surface, overflow: 'hidden', justifyContent: 'flex-end' },
+  coverShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.25)' },
+  coverLabel: { margin: spacing.md, color: '#fff', fontWeight: '700' },
 });

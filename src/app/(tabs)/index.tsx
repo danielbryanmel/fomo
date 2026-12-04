@@ -13,6 +13,7 @@ import { Button, Chip, IconButton, LiveDot, StateView, Text } from '@/components
 import { activeFilterCount, FilterSheet } from '@/features/explore/FilterSheet';
 import { PlacePicker } from '@/features/explore/PlacePicker';
 import { useExploreMap } from '@/features/explore/useExploreMap';
+import { NearbyCheckinCard } from '@/features/places/NearbyCheckinCard';
 import { useLocation } from '@/features/location/useLocation';
 import { useAsync } from '@/hooks/useAsync';
 import { VENUE_KIND } from '@/features/venues/labels';
@@ -248,6 +249,11 @@ export default function ExploreScreen() {
             precisão ~{(location.accuracyM ?? 0) >= 1000 ? `${((location.accuracyM ?? 0) / 1000).toFixed(1).replace('.', ',')} km` : `${location.accuracyM} m`} · ative o GPS
           </Text>
         </Appear>
+      ) : null}
+
+      {/* À noite, perto de um lugar do FOMO: check-in num toque */}
+      {!searchOpen && !location.neighborhood ? (
+        <NearbyCheckinCard position={location.position} accuracyM={location.accuracyM} bottom={sheetH + spacing.md + 64} />
       ) : null}
 
       {/* Centralizar na minha localização */}

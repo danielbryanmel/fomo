@@ -85,7 +85,7 @@ export default function HereScreen() {
     try {
       const vid = await repositories.venues.addPlace({ ...p, me });
       const ev = await repositories.venues.openNight(vid);
-      toast(`${p.name} entrou no mapa do FOMO. Valeu!`, 'success');
+      toast(`${p.name} tá no mapa. Ficando 7 dias no ar, você ganha o selo Desbravador.`, 'success');
       router.replace({ pathname: '/checkin/[id]', params: { id: ev } });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Não foi possível adicionar agora.', 'error');

@@ -285,6 +285,10 @@ export const mockRepositories: Repositories = {
       await delay(250);
       return visiblePosts().filter((p) => p.eventId === eventId).map(toPostView);
     },
+    async listByEvents(eventIds) {
+      await delay(200);
+      return visiblePosts().filter((p) => p.eventId && eventIds.includes(p.eventId)).map(toPostView).filter((p) => p.photos.length).slice(0, 12);
+    },
     async toggleLike(postId) {
       await delay(120);
       const s = db.saved.likes;
@@ -488,6 +492,14 @@ export const mockRepositories: Repositories = {
       return v ? { ...v, category: db.categories.find((c) => c.slug === v.categorySlug) ?? null } : null;
     },
     async moderate() { await delay(80); },
+    async recentEventIds(v) {
+      await delay(60);
+      return db.events.filter((e) => distanceM(v, e) <= 120).map((e) => e.id);
+    },
+    async credit(venueId) {
+      await delay(40);
+      return venueId.startsWith('v-new-') ? { username: 'voce', userId: 'me' } : null;
+    },
     async addPlace(p) {
       await delay(200);
       const id = `v-new-${VENUES.length}`;

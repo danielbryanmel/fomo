@@ -264,6 +264,11 @@ export const supabaseRepositories: Repositories = {
     async listByEvent(eventId) {
       return hydrate(check(await sb().from('posts').select(POST_SELECT).eq('event_id', eventId).order('created_at', { ascending: false }).limit(30)) as Row[]);
     },
+    async listByEvents(eventIds) {
+      if (!eventIds.length) return [];
+      return hydrate(check(await sb().from('posts').select(POST_SELECT).in('event_id', eventIds.slice(0, 60)).gt('media_count', 0)
+        .order('created_at', { ascending: false }).limit(12)) as Row[]);
+    },
     async toggleLike(postId) {
       const me = await uid();
       const del = await sb().from('likes').delete().eq('post_id', postId).eq('user_id', me).select('post_id');
