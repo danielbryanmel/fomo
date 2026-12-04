@@ -250,10 +250,10 @@ export default function StoryViewer() {
         onLoad={() => setLoaded(true)} onError={() => void onImageError()} accessibilityLabel={story.caption ?? `Story de ${group.author.displayName}`} />
       {!loaded ? <ActivityIndicator color="#fff" style={styles.spinner} /> : null}
 
-      {/* toque: esquerda volta, direita avança; segurar pausa */}
+      {/* toque: esquerda volta, direita avança; segurar pausa (e ao soltar continua, sem pular) */}
       <View style={[StyleSheet.absoluteFill, styles.taps]}>
-        <Pressable style={styles.tapLeft} onPress={prev} onPressIn={() => (paused.current = true)} onPressOut={() => (paused.current = false)} accessibilityLabel="Story anterior" />
-        <Pressable style={styles.tapRight} onPress={next} onPressIn={() => (paused.current = true)} onPressOut={() => (paused.current = false)} accessibilityLabel="Próximo story" />
+        <Pressable style={styles.tapLeft} onPress={prev} onLongPress={() => {}} delayLongPress={250} onPressIn={() => (paused.current = true)} onPressOut={() => (paused.current = false)} accessibilityLabel="Story anterior" />
+        <Pressable style={styles.tapRight} onPress={next} onLongPress={() => {}} delayLongPress={250} onPressIn={() => (paused.current = true)} onPressOut={() => (paused.current = false)} accessibilityLabel="Próximo story" />
       </View>
 
       <View style={[styles.top, { paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
