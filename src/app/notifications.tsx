@@ -51,7 +51,7 @@ const ICON: Record<NotificationType, ReactNode> = {
   follow: <UserPlus size={14} color={colors.text} />,
   follow_request: <UserPlus size={14} color={colors.text} />,
   follow_accepted: <UserCheck size={14} color={colors.text} />,
-  like: <FomoLikeIcon size={14} color={colors.text} active />,
+  like: <FomoLikeIcon size={14} color={colors.text} />,
   comment: <FomoCommentIcon size={14} color={colors.text} />,
   achievement: <Award size={14} color={colors.textOnLive} />,
   event_approved: <CalendarCheck size={14} color={colors.text} />,
@@ -76,7 +76,11 @@ const layout = LinearTransition.springify().damping(motion.spring.soft.damping).
 
 function open(n: NotificationView, meId?: string, meUsername?: string) {
   if (n.type === 'night_recap') return meUsername ? router.push({ pathname: '/recap/[username]', params: { username: meUsername } }) : undefined;
-  if (n.entityType === 'story') return meId ? router.push({ pathname: '/story/[id]', params: { id: meId } }) : undefined;
+  // story dura 24 h: depois disso ele está em Memórias (o visualizador daria "story indisponível")
+  if (n.entityType === 'story') {
+    if (Date.now() - new Date(n.createdAt).getTime() > 20 * 3600_000) return router.push('/memories');
+    return meId ? router.push({ pathname: '/story/[id]', params: { id: meId } }) : undefined;
+  }
   if (n.entityType === 'conversation' && n.entityId) return router.push({ pathname: '/messages/[id]', params: { id: n.entityId } });
   if (n.entityType === 'group' && n.entityId) return router.push({ pathname: '/group/[id]', params: { id: n.entityId } });
   if (n.entityType === 'post' && n.entityId) return router.push({ pathname: '/post/[id]', params: { id: n.entityId } });
@@ -171,7 +175,10 @@ export default function NotificationsScreen() {
                 <Pressable onPress={() => open(n, meId, meUsername)} style={({ pressed }) => [styles.row, fresh && styles.fresh, pressed && styles.pressed]} accessibilityRole="button">
                   <View>
                     {n.actor ? (
-                      <Avatar name={n.actor.displayName} url={n.actor.avatarUrl} seed={n.actor.id} size={44} />
+                      // foto e nome levam ao perfil de quem fez; o resto da linha abre o que aconteceu
+                      <Pressable onPress={() => router.push({ pathname: '/u/[username]', params: { username: n.actor!.username } })} accessibilityRole="link" accessibilityLabel={`Perfil de ${n.actor.username}`} hitSlop={6}>
+                        <Avatar name={n.actor.displayName} url={n.actor.avatarUrl} seed={n.actor.id} size={44} />
+                      </Pressable>
                     ) : (
                       <View style={[styles.sys, (n.type === 'achievement' || n.type === 'night_recap') && styles.sysLive, n.type === 'night_recap' && { backgroundColor: colors.accent }]}>{ICON[n.type]}</View>
                     )}
@@ -179,7 +186,9 @@ export default function NotificationsScreen() {
                   </View>
                   <View style={styles.flex}>
                     <Text numberOfLines={3}>
-                      {n.actor ? <Text variant="bodyStrong">{n.actor.username} </Text> : null}
+                      {n.actor ? (
+                        <Text variant="bodyStrong" onPress={() => router.push({ pathname: '/u/[username]', params: { username: n.actor!.username } })} accessibilityRole="link">{n.actor.username} </Text>
+                      ) : null}
                       {n.entityLabel && GROUP_COPY[n.type] ? <>{GROUP_COPY[n.type]}<Text variant="bodyStrong">{n.entityLabel}</Text></> : COPY[n.type]}
                       {n.times > 1 ? <Text tone="muted">{` · ${n.times}×`}</Text> : null}
                     </Text>
