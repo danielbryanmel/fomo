@@ -1,3 +1,4 @@
+import type { UserProfile } from '@/types/domain';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { coverSource } from '@/lib/demoPhotos';
 import { REVIEW_ASPECTS } from '@/config/live';
@@ -43,7 +44,16 @@ export default function EventDetailScreen() {
     seen.current = true;
   }, [refreshReviews]));
   const posts = useAsync(() => repositories.posts.listByEvent(id), [id]);
-  const friends = useAsync(() => repositories.groups.friendsGoing(id).catch(() => []), [id]);
+  // quem tá indo: amigos dos grupos + quem você segue que respondeu "Eu vou" num convite
+  const friends = useAsync(async () => {
+    const [a, b] = await Promise.all([
+      repositories.groups.friendsGoing(id).catch(() => [] as UserProfile[]),
+      repositories.growth.eventGoing(id).catch(() => ({ total: 0, people: [] })),
+    ]);
+    const seen = new Set(a.map((p) => p.id));
+    const extra = b.people.filter((p) => !seen.has(p.id)) as unknown as UserProfile[];
+    return { people: [...a, ...extra], total: b.total };
+  }, [id]);
   const presence = useAsync(() => repositories.checkins.presence(id).catch(() => null), [id]);
   // volta do check-in já atualizado
   const refreshPresence = presence.refresh;
@@ -130,7 +140,7 @@ export default function EventDetailScreen() {
           ) : null}
 
           {checkinOpen(e) ? <PresenceRow eventId={e.id} presence={presence.data ?? null} /> : null}
-          {!ended && friends.data?.length ? <FriendsGoing people={friends.data} /> : null}
+          {!ended && (friends.data?.people.length || (friends.data?.total ?? 0) > 0) ? <FriendsGoing people={friends.data!.people} total={friends.data!.total} /> : null}
 
           <View style={styles.grid}>
             {now && s?.crowd ? (

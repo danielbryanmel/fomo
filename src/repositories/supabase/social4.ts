@@ -12,7 +12,7 @@ import { friendlyError, toProfile } from './mappers';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
 const sb = () => requireSupabase();
-const STORY_URL_TTL = 60 * 60;
+const STORY_URL_TTL = 6 * 60 * 60; // 6 h
 
 async function uid(): Promise<string> {
   const { data } = await sb().auth.getSession();

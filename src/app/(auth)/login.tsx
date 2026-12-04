@@ -46,6 +46,25 @@ function Shell({ title, subtitle, children, footer }: { title: string; subtitle:
 }
 
 const HAS_ACCOUNT_KEY = 'fomo.hasAccount.v1';
+/** Erros comuns de digitação no domínio do e-mail (gmial.com, hotmal.com…). */
+const DOMAINS = ['gmail.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'yahoo.com.br', 'yahoo.com', 'live.com', 'uol.com.br', 'bol.com.br'];
+function dist(a: string, b: string) {
+  const m = a.length, n = b.length;
+  const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)] as number[]);
+  for (let j = 1; j <= n; j++) d[0]![j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[m]![n]!;
+}
+function suggestEmail(v: string): string | null {
+  const m = v.trim().toLowerCase().match(/^([^@\s]+)@([^@\s]+)$/);
+  if (!m) return null;
+  const dom = m[2]!;
+  if (DOMAINS.includes(dom)) return null;
+  const best = DOMAINS.map((d) => [d, dist(dom, d)] as const).sort((a, b) => a[1] - b[1])[0]!;
+  return best[1] > 0 && best[1] <= 2 ? `${m[1]}@${best[0]}` : null;
+}
+
 /** Quem já entrou neste aparelho volta direto para "Entrar" (antes caía em "Criar conta" e travava). */
 function hadAccount() {
   try {
@@ -130,6 +149,14 @@ function PasswordForm({ mode, setMode, auth }: { mode: 'signUp' | 'signIn'; setM
         style={styles.input}
         accessibilityLabel={mode === 'signIn' ? 'E-mail ou @' : 'E-mail'}
       />
+      {mode === 'signUp' ? (() => {
+        const fix = suggestEmail(email);
+        return fix ? (
+          <Text tone="live" onPress={() => setEmail(fix)} accessibilityRole="button">Você quis dizer <Text style={{ fontWeight: '800' }}>{fix}</Text>? Toque para corrigir.</Text>
+        ) : (
+          <Text variant="caption" tone="muted">Use um e-mail que você abre de verdade: é por ele que você recupera a senha se esquecer.</Text>
+        );
+      })() : null}
       <Text style={styles.label}>Senha</Text>
       <View>
         <TextInput

@@ -1,6 +1,6 @@
 /** Crescimento: convite, ranking da noite, fundadores no mapa — tudo calculado no servidor. */
 import { requireSupabase } from '@/lib/supabase/client';
-import type { BetaWeek, GrowthRepository, HallEntry, Preferences, Honor, InviteStats, MyStatus, NightRankItem } from '../types';
+import type { BetaWeek, GoingInfo, GrowthRepository, MyYear, HallEntry, Preferences, Honor, InviteStats, MyStatus, NightRankItem } from '../types';
 import { friendlyError } from './mappers';
 
 const sb = () => requireSupabase();
@@ -12,6 +12,16 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
 }
 
 export const growthRepo: GrowthRepository = {
+  async eventGoing(eventId) {
+    return (await rpc<GoingInfo>('event_going', { p_event: eventId })) ?? { total: 0, people: [] };
+  },
+  async hallShowcase() {
+    const r = await rpc<HallEntry[]>('hall_showcase');
+    return (r ?? []).map((x) => ({ ...x, credibility: Number(x.credibility) }));
+  },
+  async myYear(year) {
+    return rpc<MyYear>('my_year', year ? { p_year: year } : {});
+  },
   async answerInvite(eventId, inviter, going) {
     await rpc('answer_invite', { p_event: eventId, p_inviter: inviter ?? '', p_going: going });
   },

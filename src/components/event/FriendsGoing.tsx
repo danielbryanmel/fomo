@@ -7,8 +7,17 @@ import { colors, radius, spacing } from '@/theme';
 import type { UserProfile } from '@/types/domain';
 
 /** "Quem tá indo": avatares sobrepostos + nomes de quem você segue e vai ao rolê. */
-export function FriendsGoing({ people }: { people: UserProfile[] }) {
-  if (!people.length) return null;
+export function FriendsGoing({ people, total = 0 }: { people: UserProfile[]; total?: number }) {
+  if (!people.length) {
+    // ninguém que você segue, mas já tem gente confirmada pelo convite
+    return total > 0 ? (
+      <Appear>
+        <View style={styles.root}>
+          <Text variant="body"><Text style={{ fontWeight: '800' }}>{total} {total === 1 ? 'pessoa confirmou' : 'pessoas confirmaram'}</Text> presença pelo convite</Text>
+        </View>
+      </Appear>
+    ) : null;
+  }
   const shown = people.slice(0, 5);
   const names = people.slice(0, 2).map((p) => p.username).join(', ');
   const rest = people.length - 2;
@@ -26,7 +35,10 @@ export function FriendsGoing({ people }: { people: UserProfile[] }) {
           ))}
         </View>
         <View style={styles.flex}>
-          <Text variant="caption" tone="secondary">{people.length === 1 ? '1 amigo quer ir' : `${people.length} amigos querem ir`}</Text>
+          <Text variant="caption" tone="secondary">
+            {people.length === 1 ? '1 amigo quer ir' : `${people.length} amigos querem ir`}
+            {total > people.length ? ` · ${total} confirmados no convite` : ''}
+          </Text>
           <Text variant="body" numberOfLines={2}>{label}</Text>
         </View>
       </PressableScale>

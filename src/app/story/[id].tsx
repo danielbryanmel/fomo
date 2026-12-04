@@ -6,6 +6,7 @@ import { ActivityIndicator, Animated as RNAnimated, FlatList, KeyboardAvoidingVi
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PersonRow } from '@/components/profile/PersonRow';
+import { LevelBadge } from '@/components/profile/LevelBadge';
 import { ActionSheet, Avatar, Skeleton, StateView, Text, useToast } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { storyCache } from '@/features/stories';
@@ -200,6 +201,17 @@ export default function StoryViewer() {
     }
   }
 
+  /** Reação rápida: um toque manda o emoji no direct de quem postou. */
+  async function react(emoji: string) {
+    if (!story) return;
+    try {
+      await repositories.stories.reply(story.id, emoji);
+      toast(`${emoji} enviado para ${group?.author.username ?? ''}`, 'success');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Não foi possível enviar.', 'error');
+    }
+  }
+
   async function sendReply() {
     if (!story || !reply.trim()) return;
     const body = reply.trim();
@@ -268,6 +280,7 @@ export default function StoryViewer() {
           <Pressable style={styles.author} onPress={() => router.push({ pathname: '/u/[username]', params: { username: group.author.username } })} accessibilityRole="link">
             <Avatar name={group.author.displayName} url={group.author.avatarUrl} seed={group.author.id} size={34} />
             <Text variant="bodyStrong" style={styles.shadow}>{mine ? 'Seu story' : group.author.username}</Text>
+            {!mine && group.author.level >= 7 ? <LevelBadge level={group.author.level} /> : null}
             <Text variant="mono" style={[styles.dim, styles.shadow]}>{formatRelative(story.createdAt)}</Text>
           </Pressable>
           <Pressable onPress={close} style={styles.close} accessibilityRole="button" accessibilityLabel="Fechar" hitSlop={10}>
@@ -301,6 +314,16 @@ export default function StoryViewer() {
             </Pressable>
           </View>
         ) : (
+          <View>
+          {!typing ? (
+            <View style={styles.reactRow}>
+              {['🔥', '😂', '😍', '👏', '🙌', '😮'].map((em) => (
+                <Pressable key={em} onPress={() => void react(em)} style={({ pressed }) => [styles.react, pressed && { transform: [{ scale: 1.25 }] }]} accessibilityRole="button" accessibilityLabel={`Reagir com ${em}`}>
+                  <Text style={styles.reactText}>{em}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.replyRow}>
             <TextInput
               value={reply}
@@ -327,6 +350,7 @@ export default function StoryViewer() {
               </Pressable>
             )}
           </KeyboardAvoidingView>
+          </View>
         )}
       </View>
 
@@ -356,6 +380,9 @@ export default function StoryViewer() {
 }
 
 const styles = StyleSheet.create({
+  reactRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
+  react: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  reactText: { fontSize: 30, lineHeight: 36 },
   spinner: { position: 'absolute', top: '50%', alignSelf: 'center' },
   root: { flex: 1, backgroundColor: '#000' },
   pad: { padding: spacing.lg },

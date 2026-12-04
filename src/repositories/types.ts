@@ -238,7 +238,13 @@ export type InviteStats = { joined: number; active: number; goal: number };
 export type Preferences = { categories: string[]; styles: string[]; setAt: string | null; nearby: boolean; nearbyAt: string | null };
 export type BetaWeek = Record<string, number | string>;
 
+export type GoingInfo = { total: number; people: { id: string; username: string; displayName: string; avatarUrl: string | null }[] };
+export type MyYear = { year: number; checkins: number; nights: number; places: number; posts: number; stories: number; reports: number; xp: number; level: number; hallRank: number | null; topPlace: string | null; topMonth: string | null };
+
 export interface GrowthRepository {
+  eventGoing(eventId: string): Promise<GoingInfo>;
+  hallShowcase(): Promise<HallEntry[]>;
+  myYear(year?: number): Promise<MyYear | null>;
   /** Resposta ao convite de um rolê: salva/remove em "Quero ir" e avisa quem chamou. */
   answerInvite(eventId: string, inviter: string | null, going: boolean): Promise<void>;
   myInviteAnswer(eventId: string): Promise<boolean | null>;

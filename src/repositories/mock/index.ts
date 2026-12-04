@@ -427,6 +427,15 @@ export const mockRepositories: Repositories = {
   },
 
   growth: {
+    async eventGoing() { await delay(50); return { total: 4, people: db.profiles.slice(1, 3).map((u) => ({ id: u.id, username: u.username, displayName: u.displayName, avatarUrl: u.avatarUrl })) }; },
+    async hallShowcase() {
+      await delay(60);
+      return db.profiles.slice(1, 4).map((u, i) => ({ rank: i + 1, id: u.id, username: u.username, displayName: u.displayName, avatarUrl: u.avatarUrl, level: 7 - i, credibility: 90 - i * 5, xp: 9800 - i * 1200 }));
+    },
+    async myYear(year) {
+      await delay(80);
+      return { year: year ?? new Date().getFullYear(), checkins: 38, nights: 27, places: 14, posts: 22, stories: 61, reports: 45, xp: 3120, level: 4, hallRank: 7, topPlace: 'Galpão 33', topMonth: '11' };
+    },
     async answerInvite(eventId, _inviter, going) { await delay(60); mockAnswers.set(eventId, going); },
     async myInviteAnswer(eventId) { await delay(30); return mockAnswers.get(eventId) ?? null; },
     async myPreferences() { await delay(40); return { ...mockPrefs }; },

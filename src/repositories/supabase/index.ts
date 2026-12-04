@@ -20,7 +20,7 @@ type Row = Record<string, any>;
 
 const sb = () => requireSupabase();
 const PAGE = 15;
-const SIGNED_URL_TTL = 60 * 60; // 1 h
+const SIGNED_URL_TTL = 6 * 60 * 60; // 6 h (app aberto a noite toda sem foto quebrada)
 
 async function uid(): Promise<string> {
   const { data } = await sb().auth.getSession();

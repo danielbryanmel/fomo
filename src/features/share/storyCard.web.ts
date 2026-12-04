@@ -329,6 +329,73 @@ export async function renderRankingCard(d: RankingCardInput): Promise<Blob> {
   return toBlob(c);
 }
 
+export type YearCardInput = { year: number; username: string; stats: { value: string; label: string }[]; topPlace: string | null; badge: string | null; site: string };
+
+/** Retrospectiva do ano no formato de story: números grandes, tipografia da marca. */
+export async function renderYearCard(d: YearCardInput): Promise<Blob> {
+  await fontsReady();
+  const [c, ctx] = canvas();
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  const L = 80, W = CARD_W - L * 2;
+  ctx.save();
+  ctx.globalAlpha = 0.14;
+  ctx.translate(CARD_W - 60, 220);
+  ctx.scale(5.5, 5.5);
+  ctx.fillStyle = MAGENTA;
+  ctx.fill(new Path2D(FOMO_CRESCENT));
+  ctx.restore();
+  lockup(ctx, L, 96, 56, PAPER);
+  ctx.fillStyle = LIME;
+  ctx.font = `40px ${BOLD}`;
+  ctx.fillText(`@${d.username}`.toUpperCase(), L, 300);
+  ctx.fillStyle = PAPER;
+  ctx.font = `150px ${BRAND}`;
+  ctx.fillText(String(d.year), L, 460);
+  ctx.fillStyle = MAGENTA;
+  ctx.font = `78px ${BRAND}`;
+  ctx.fillText('NO ROLÊ', L, 560);
+  // grade 2x3 de números
+  const cols = 2, gw = (W - 32) / cols, gh = 230;
+  d.stats.slice(0, 6).forEach((st, i) => {
+    const x = L + (i % cols) * (gw + 32), y = 640 + Math.floor(i / cols) * (gh + 28);
+    ctx.fillStyle = '#17151B';
+    rounded(ctx, x, y, gw, gh, 40);
+    ctx.fill();
+    ctx.fillStyle = i === 0 ? LIME : PAPER;
+    ctx.font = `110px ${BRAND}`;
+    ctx.fillText(st.value, x + 40, y + 140);
+    ctx.fillStyle = '#A9A3B2';
+    ctx.font = `36px ${BOLD}`;
+    ctx.fillText(lines(ctx, st.label, gw - 80, 1)[0] ?? '', x + 40, y + 200);
+  });
+  let y = 640 + 3 * (gh + 28) + 20;
+  if (d.topPlace) {
+    ctx.fillStyle = '#A9A3B2';
+    ctx.font = `36px ${BOLD}`;
+    ctx.fillText('LUGAR DO ANO', L, y);
+    ctx.fillStyle = PAPER;
+    ctx.font = `56px ${BLACK}`;
+    ctx.fillText(lines(ctx, d.topPlace, W, 1)[0] ?? '', L, y + 66);
+    y += 110;
+  }
+  if (d.badge) {
+    ctx.font = `38px ${BLACK}`;
+    ctx.fillStyle = MAGENTA;
+    rounded(ctx, L, y, Math.min(W, ctx.measureText(d.badge).width + 120), 80, 40);
+    ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.font = `38px ${BLACK}`;
+    ctx.fillText(d.badge, L + 40, y + 54);
+  }
+  ctx.fillStyle = '#A9A3B2';
+  ctx.font = `34px ${BOLD}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`Sua retrospectiva no ${host(d.site)}`, CARD_W / 2, CARD_H - 90);
+  ctx.textAlign = 'left';
+  return toBlob(c);
+}
+
 /**
  * Abre o compartilhamento do sistema com a imagem (no iPhone/Android dá para escolher Instagram › Story).
  * Sem suporte a arquivos, baixa a imagem.

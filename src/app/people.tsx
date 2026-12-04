@@ -1,4 +1,6 @@
-import { Search, UserSearch, X } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { ChevronRight, Crown, Search, UserSearch, X } from 'lucide-react-native';
+import { Avatar } from '@/components/ui';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Appear } from '@/components/motion';
@@ -16,6 +18,7 @@ export default function PeopleScreen() {
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<UserProfile[] | null>(null);
   const suggestions = useAsync(() => repositories.profiles.suggestions(30).catch(() => []), []);
+  const hall = useAsync(() => repositories.growth.hallShowcase().catch(() => []), []);
 
   useEffect(() => {
     const term = q.trim();
@@ -70,7 +73,30 @@ export default function PeopleScreen() {
               <PersonRow person={item.profile} subtitle={item.reason} right={<FollowButton userId={item.profile.id} />} />
             </Appear>
           )}
-          ListHeaderComponent={<Text variant="mono" tone="muted" style={styles.count}>sugestões para você</Text>}
+          ListHeaderComponent={
+            <View style={{ gap: spacing.sm }}>
+              {hall.data?.length ? (
+                <Pressable onPress={() => router.push('/hall')} style={styles.hall} accessibilityRole="link" accessibilityLabel="Destaques do Hall da Fama">
+                  <View style={styles.hallHead}>
+                    <Crown size={16} color={colors.accentPink} />
+                    <Text variant="bodyStrong" style={{ flex: 1 }}>Destaques do Hall da Fama</Text>
+                    <ChevronRight size={16} color={colors.textMuted} />
+                  </View>
+                  <View style={styles.hallRow}>
+                    {hall.data.map((h) => (
+                      <Pressable key={h.id} style={styles.hallItem} onPress={() => router.push({ pathname: '/u/[username]', params: { username: h.username } })} accessibilityRole="link" accessibilityLabel={`${h.rank}º, @${h.username}`}>
+                        <View style={[styles.hallRing, h.rank === 1 && { borderColor: colors.accentPink }]}>
+                          <Avatar name={h.displayName} url={h.avatarUrl} seed={h.id} size={52} />
+                        </View>
+                        <Text variant="caption" numberOfLines={1}>{h.rank}º @{h.username}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </Pressable>
+              ) : null}
+              <Text variant="mono" tone="muted" style={styles.count}>sugestões para você</Text>
+            </View>
+          }
         />
       ) : results === null ? (
         <StateView icon={<UserSearch size={26} color={colors.textSecondary} />} title="Encontre a galera" description="Digite pelo menos 2 letras do @ ou do nome." />
@@ -94,6 +120,11 @@ export default function PeopleScreen() {
 }
 
 const styles = StyleSheet.create({
+  hall: { marginTop: spacing.md, padding: spacing.md, gap: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  hallHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  hallRow: { flexDirection: 'row', justifyContent: 'space-around' },
+  hallItem: { alignItems: 'center', gap: 6, maxWidth: 100 },
+  hallRing: { borderRadius: 32, borderWidth: 2, borderColor: colors.border, padding: 2 },
   search: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, minHeight: 48,
     borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginVertical: spacing.md,

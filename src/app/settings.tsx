@@ -144,7 +144,7 @@ export default function SettingsScreen() {
             }}
           />
           <View style={styles.card}>
-            <OptionGrid label="quem vê seu check-in (padrão) · anônimo ainda conta no rolê" options={VIS} value={form.defaultCheckinVisibility === 'followers' ? 'friends' : form.defaultCheckinVisibility} onChange={(v) => set('defaultCheckinVisibility', v)} />
+            <OptionGrid label="quem vê seu check-in (padrão) · amigos = vocês se seguem · anônimo ainda conta no rolê" options={VIS} value={form.defaultCheckinVisibility === 'followers' ? 'friends' : form.defaultCheckinVisibility} onChange={(v) => set('defaultCheckinVisibility', v)} />
             <Text variant="caption" tone="muted">Sua localização em tempo real só aparece quando você liga o compartilhamento com um grupo, e some sozinha no fim. Isto vale para check-ins novos.</Text>
           </View>
         </Appear>

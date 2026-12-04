@@ -324,7 +324,7 @@ export type CommentView = {
 export type NotificationType =
   | 'follow' | 'follow_request' | 'follow_accepted' | 'like' | 'comment' | 'achievement' | 'event_approved' | 'moderation'
   | 'message' | 'group_invite' | 'group_response' | 'event_reminder' | 'group_poll' | 'arrived_home' | 'story_like'
-  | 'night_recap' | 'invite_going' | 'invite_declined';
+  | 'night_recap' | 'invite_going' | 'invite_declined' | 'level_up' | 'honor' | 'live_ask';
 
 export type NotificationView = {
   id: UUID;

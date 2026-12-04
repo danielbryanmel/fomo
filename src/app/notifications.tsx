@@ -35,6 +35,9 @@ const COPY: Record<NotificationType, string> = {
   night_recap: 'Sua noite tá pronta. Veja o resumo e compartilhe.',
   invite_going: 'topou seu convite: vai no rolê',
   invite_declined: 'não vai dessa vez no rolê que você chamou',
+  level_up: 'Você subiu de nível. Veja o que falta para o próximo.',
+  honor: 'Você ganhou um selo novo. Ele aparece no seu perfil.',
+  live_ask: 'Como tá o rolê? Conta a lotação e ajuda a galera.',
 };
 
 /** Versão com o nome do grupo (o nome vem em negrito logo depois). */
@@ -62,6 +65,9 @@ const ICON: Record<NotificationType, ReactNode> = {
   story_like: <Heart size={14} color={colors.text} />,
   invite_going: <CalendarCheck size={14} color={colors.text} />,
   invite_declined: <CalendarCheck size={14} color={colors.text} />,
+  level_up: <Award size={14} color={colors.textOnLive} />,
+  honor: <Award size={14} color={colors.textOnLive} />,
+  live_ask: <AlarmClock size={14} color={colors.text} />,
   night_recap: <MoonStar size={18} color={colors.textOnAccent} />,
 };
 

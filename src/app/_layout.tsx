@@ -18,6 +18,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '@/components/ui';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { captureReferrerFromUrl } from '@/features/invite';
+import { InstallBanner } from '@/components/ui/InstallBanner';
+import { UpdateBanner } from '@/components/ui/UpdateBanner';
 import { colors, installTheme, useThemeMode } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -144,6 +146,7 @@ export default function RootLayout() {
             <Stack.Screen name="hall" options={{ headerShown: true, title: 'Hall da Fama' }} />
             <Stack.Screen name="preferencias" options={{ headerShown: true, title: 'Seus gostos' }} />
             <Stack.Screen name="metricas" options={{ headerShown: true, title: 'Métricas do beta' }} />
+            <Stack.Screen name="retrospectiva" options={{ headerShown: true, title: 'Retrospectiva' }} />
             <Stack.Screen name="feedback" options={{ headerShown: true, title: 'Reportar problema', presentation: 'modal' }} />
             <Stack.Screen name="checkin/[id]" options={{ headerShown: true, title: 'Check-in', presentation: 'modal' }} />
             <Stack.Screen name="story/new" options={{ headerShown: true, title: 'Novo story', presentation: 'modal' }} />
@@ -155,6 +158,8 @@ export default function RootLayout() {
             <Stack.Screen name="reputation" options={{ headerShown: true, title: 'Status e reputação', presentation: 'modal' }} />
             <Stack.Screen name="design-system" options={{ headerShown: true, title: 'Design system', presentation: 'modal' }} />
           </Stack>
+          <UpdateBanner />
+          <InstallBanner />
           <PushSync />
           <LaunchIntro />
         </ToastProvider>

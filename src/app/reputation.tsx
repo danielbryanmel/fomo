@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { BadgeCheck, ChevronRight, Crown, Flame, Users } from 'lucide-react-native';
+import { BadgeCheck, ChevronRight, Crown, Flame, Sparkles, Users } from 'lucide-react-native';
 import { PressableScale } from '@/components/motion/PressableScale';
 import { StatusPath } from '@/components/profile/StatusPath';
 import type { ReactNode } from 'react';
@@ -21,6 +21,15 @@ export default function ReputationScreen() {
   return (
     <Screen scroll edges={['bottom']} contentStyle={styles.content}>
       <StatusPath />
+
+      <PressableScale style={styles.hall} scaleTo={0.98} onPress={() => router.push('/retrospectiva')} accessibilityRole="link">
+        <Sparkles size={22} color={colors.accentPink} />
+        <View style={styles.flex}>
+          <Text variant="bodyStrong">Seu {new Date().getFullYear()} no rolê</Text>
+          <Text tone="secondary" variant="caption">Noites, lugares, posts e sua posição no Hall. Com card para o story.</Text>
+        </View>
+        <ChevronRight size={18} color={colors.textMuted} />
+      </PressableScale>
 
       <PressableScale style={styles.hall} scaleTo={0.98} onPress={() => router.push('/hall')} accessibilityRole="link">
         <Crown size={22} color={colors.accentPink} />

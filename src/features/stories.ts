@@ -6,8 +6,8 @@ import type { StoryGroup } from '@/types/domain';
  */
 let tray: StoryGroup[] = [];
 let fetchedAt = 0;
-/** As URLs das fotos valem 1 h: depois de 45 min a bandeja guardada é recarregada antes de tocar. */
-const STALE_MS = 45 * 60_000;
+/** As URLs das fotos valem 6 h: depois de 5 h a bandeja guardada é recarregada antes de tocar. */
+const STALE_MS = 5 * 60 * 60_000;
 const listeners = new Set<() => void>();
 /** Sequências avulsas (Memórias, Destaques): o visualizador toca só elas, sem avançar para outras pessoas. */
 const playlists = new Map<string, { group: StoryGroup; start: number; at: number }>();

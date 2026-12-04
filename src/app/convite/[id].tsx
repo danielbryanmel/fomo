@@ -112,6 +112,7 @@ export default function InviteScreen() {
                   </View>
                 ) : null}
               </View>
+              {signedIn ? <Text variant="caption" tone="muted" align="center">Quem te segue vê no rolê que você confirmou.</Text> : null}
               <Button label="Ver o rolê" variant="secondary" fullWidth onPress={() => router.push({ pathname: '/event/[id]', params: { id: e.id } })} />
               {!signedIn ? <Text variant="caption" tone="muted" align="center">Criar a conta leva 1 minuto. Depois você volta direto pra cá.</Text> : null}
             </View>

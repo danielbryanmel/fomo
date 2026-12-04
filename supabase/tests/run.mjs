@@ -684,6 +684,27 @@ ok('convite: "Não vou" tira de Quero ir e avisa', (await one(null, 'select coun
   && (await one(null, "select count(*)::int n from notifications where user_id=$1 and type='invite_declined'", [A])).n >= 1);
 ok('convite: lê a própria resposta', (await one(C, 'select my_invite_answer($1) g', [evInv])).g === false);
 ok('convite: tabela não é lida pelo cliente', !!(await fails(C, 'select * from invite_answers')));
+// ── Rodada: amigos, quem tá indo, relato pedido, níveis e selos, retrospectiva
+ok('check-in: padrão novo é "amigos"', (await one(null, "select column_default d from information_schema.columns where table_name='profiles' and column_name='default_checkin_visibility'")).d.includes('friends'));
+const gEv = (await one(null, "select id from events where status='approved' limit 1")).id;
+await as(B, 'select answer_invite($1, $2, true)', [gEv, (await one(null, 'select username from profiles where id=$1', [A])).username]);
+const go = (await one(A, 'select event_going($1) g', [gEv])).g;
+ok('quem tá indo: total conta e lista só quem eu sigo', go.total >= 1 && Array.isArray(go.people));
+ok('quem tá indo: anônimo não chama', !!(await fails('anon', 'select event_going($1)', [gEv])));
+const lv0 = (await one(null, "select count(*)::int n from notifications where user_id=$1 and type='level_up'", [D])).n;
+await db.query('update profiles set level = level + 1 where id=$1', [D]);
+ok('nível: subir avisa a pessoa', (await one(null, "select count(*)::int n from notifications where user_id=$1 and type='level_up'", [D])).n === lv0 + 1);
+await db.query('update profiles set level = level - 1 where id=$1', [D]);
+await db.query("insert into profile_honors (user_id, kind, label) values ($1, 'ambassador', 'Embaixador do FOMO') on conflict do nothing", [D]);
+ok('selo: ganhar avisa a pessoa', (await one(null, "select count(*)::int n from notifications where user_id=$1 and type='honor'", [D])).n >= 1);
+ok('relato pedido: rotina roda', typeof (await one(null, 'select private.enqueue_live_asks() n')).n === 'number');
+ok('relato pedido: cliente não chama', !!(await fails(A, 'select private.enqueue_live_asks()')));
+const ls = (await one(A, 'select live_status($1) s', [gEv])).s;
+ok('lotação ponderada: continua de 1 a 4 ou vazia', ls.crowd === null || (ls.crowd >= 1 && ls.crowd <= 4));
+ok('vitrine do Hall responde lista', Array.isArray((await one('anon', 'select hall_showcase() h')).h));
+const yr2 = (await one(A, 'select my_year() y', [])).y;
+ok('retrospectiva: meus números do ano', typeof yr2.checkins === 'number' && 'hallRank' in yr2);
+ok('retrospectiva: anônimo não chama', !!(await fails('anon', 'select my_year()')));
 console.log(results.join('\n'));
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

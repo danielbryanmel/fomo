@@ -7,6 +7,7 @@ import { postCreated } from '@/lib/bus';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { PostCard, PostCardSkeleton } from '@/components/post/PostCard';
 import { NightRanking } from '@/components/feed/NightRanking';
+import { YearPromo } from '@/components/feed/YearPromo';
 import { SuggestionsStrip } from '@/components/profile/Suggestions';
 import { StoriesTray } from '@/components/story/StoriesTray';
 import { NotificationBell, Screen, ScreenHeader, StateView, TextTabs } from '@/components/ui';
@@ -30,14 +31,14 @@ export default function FeedScreen() {
   }, [params.tab]);
   const feed = usePaginated((cursor) => repositories.posts.feed(tab, cursor), [tab]);
 
-  // app aberto há muito tempo (PWA fica vivo em segundo plano): as fotos usam links que vencem em 1 h.
-  // Ao voltar para o app depois de 45 min, recarrega o feed sozinho para não aparecer foto quebrada.
+  // app aberto há muito tempo (PWA fica vivo em segundo plano): as fotos usam links que vencem em 6 h.
+  // Ao voltar para o app depois de 5 h, recarrega o feed sozinho para não aparecer foto quebrada.
   useEffect(() => {
     if (typeof document === 'undefined') return;
     let loadedAt = Date.now();
     const onVis = () => {
       if (document.visibilityState !== 'visible') return;
-      if (Date.now() - loadedAt > 45 * 60_000) {
+      if (Date.now() - loadedAt > 5 * 60 * 60_000) {
         loadedAt = Date.now();
         void feed.refresh();
       }
@@ -79,6 +80,7 @@ export default function FeedScreen() {
             />
             <StoriesTray />
             <TextTabs tabs={TABS} value={tab} onChange={setTab} />
+            {new Date().getMonth() === 11 ? <YearPromo /> : null}
             <NightRanking />
             <SuggestionsStrip />
           </View>

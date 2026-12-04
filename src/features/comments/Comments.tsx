@@ -86,6 +86,7 @@ export function CommentList({ state, onEmptyPress }: { state: CommentsState; onE
           <View style={styles.bubble}>
             <Text>
               <Text variant="bodyStrong">{c.author.username} </Text>
+              {c.author.level >= 7 ? <Text variant="bodyStrong" style={{ color: colors.accentPink }}>♛ Lenda </Text> : null}
               {c.body}
             </Text>
             <Text variant="mono" tone="muted">{formatRelative(c.createdAt) === 'agora' ? 'agora' : `há ${formatRelative(c.createdAt)}`}</Text>

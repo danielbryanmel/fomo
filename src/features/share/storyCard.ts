@@ -6,6 +6,8 @@ export type PostCardInput = { username: string; displayName: string; place: stri
 
 export type RankingCardInput = { nightTitle: string; items: { title: string; venueName: string | null; people: number | null; heat: string | null }[]; site: string };
 
+export type YearCardInput = { year: number; username: string; stats: { value: string; label: string }[]; topPlace: string | null; badge: string | null; site: string };
+
 export const storyCardsSupported = () => false;
 export async function renderRecapCard(_: RecapCardInput): Promise<Blob> {
   throw new Error('Indisponível neste aparelho.');
@@ -17,5 +19,8 @@ export async function shareImage(_b: Blob, _f: string, _t: string): Promise<'sha
   return 'cancelled';
 }
 export async function renderRankingCard(_: RankingCardInput): Promise<Blob> {
+  throw new Error('Indisponível neste aparelho.');
+}
+export async function renderYearCard(_: YearCardInput): Promise<Blob> {
   throw new Error('Indisponível neste aparelho.');
 }
