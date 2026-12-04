@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { CalendarDays, Camera, ChevronRight, Image as ImageIcon } from 'lucide-react-native';
+import { CalendarDays, MapPinCheck, Camera, ChevronRight, Image as ImageIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { FOMO_CRESCENT } from '@/components/brand/paths';
-import { Screen, Text, useToast } from '@/components/ui';
+import { Screen, Text } from '@/components/ui';
 import { LIVE_RULES } from '@/config/live';
 import { lastKnownPoint } from '@/features/location/useLocation';
 import { distanceM, regionToBounds } from '@/lib/geo';
@@ -16,11 +16,18 @@ import { colors, radius, spacing, TAB_BAR_SPACE } from '@/theme';
  * Contar exige escolher o rolê no mapa (o relato é sempre de um lugar específico).
  */
 export default function PublishScreen() {
-  const toast = useToast();
   return (
     <Screen scroll contentStyle={styles.content}>
       <Text variant="display" accessibilityRole="header" style={styles.title}>O que você quer compartilhar?</Text>
 
+      <Row
+        big
+        icon={<MapPinCheck size={28} color={colors.textOnAccent} strokeWidth={2.2} />}
+        iconBg={colors.accentPink}
+        title="Tô num rolê"
+        body="Check-in onde você tá. Se o lugar não estiver no mapa, ele entra agora."
+        onPress={() => router.push('/aqui')}
+      />
       <Row
         big
         icon={<Svg width={30} height={30} viewBox="-100 -100 200 200"><Path d={FOMO_CRESCENT} fill={colors.textOnAccent} /></Svg>}
@@ -48,8 +55,8 @@ export default function PublishScreen() {
               /* sem rede: cai no fluxo pelo mapa */
             }
           }
-          router.navigate('/');
-          toast('Toca no rolê onde você tá e depois em "Contar como tá".');
+          // não achou rolê aberto perto: escolhe/cria o lugar e faz check-in (depois dá para contar como tá)
+          router.push('/aqui');
         }}
       />
       <Row

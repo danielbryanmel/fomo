@@ -56,8 +56,15 @@ export function installGlobalErrorHandlers() {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     window.addEventListener('error', (ev) => {
       // ignora falha de imagem/arquivo externo (ex.: tiles do mapa sem internet)
-      if (!(ev as ErrorEvent).message) return;
-      reportError((ev as ErrorEvent).error ?? (ev as ErrorEvent).message, 'janela');
+      const e = ev as ErrorEvent;
+      if (!e.message) return;
+      if (e.error) return reportError(e.error, 'janela');
+      // "Script error." vem sem detalhe (script de outro domínio, extensão do navegador, worker do mapa):
+      // manda de onde veio para dar para investigar
+      const where = [e.filename || 'sem arquivo', e.lineno ? `linha ${e.lineno}:${e.colno}` : '',
+        window.matchMedia?.('(display-mode: standalone)').matches ? 'app instalado' : 'navegador',
+        document.visibilityState, `há ${Math.round(performance.now() / 1000)} s na página`].filter(Boolean).join(' · ');
+      reportProblem('error', `janela: ${e.message}`, where);
     });
     window.addEventListener('unhandledrejection', (ev) => reportError(ev.reason, 'promessa'));
     return;

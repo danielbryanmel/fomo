@@ -160,7 +160,8 @@ export const profilesSuggest: Pick<ProfilesRepository, 'suggestions' | 'setDiscr
     const { data: s } = await sb().auth.getSession();
     if (!s.session) return [];
     return ((check(await sb().rpc('suggested_people', { p_limit: limit })) ?? []) as Row[])
-      .map((x): PersonSuggestion => ({ profile: toProfile(x.profile), reason: x.reason }));
+      .map((x): PersonSuggestion => ({ profile: toProfile(x.profile), reason: x.reason }))
+      .filter((x) => !x.profile.isDemo); // demonstração desligada no beta com gente real
   },
 };
 

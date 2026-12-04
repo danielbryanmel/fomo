@@ -225,7 +225,16 @@ export interface VenuesRepository {
   upcomingEvents(venue: Venue): Promise<EventView[]>;
   /** "Tô aqui": rolê aberto agora neste lugar (abre a noite dele se não houver). Retorna o id do rolê. */
   openNight(venueId: string): Promise<string>;
+  /** "Tô aqui e não tem no mapa": cria (ou reaproveita) o lugar onde a pessoa está. Retorna o id do lugar. */
+  addPlace(p: NewPlace): Promise<string>;
+  /** Moderação: tira o lugar do ar (ou devolve). */
+  moderate(venueId: string, active: boolean): Promise<void>;
 }
+
+export type NewPlace = {
+  name: string; latitude: number; longitude: number; address: string | null; kind: string | null;
+  neighborhood: string | null; osmRef: string | null; me: GeoPoint;
+};
 
 export type NightRankItem = { id: string; title: string; venueName: string | null; people: number | null; peak: number | null };
 

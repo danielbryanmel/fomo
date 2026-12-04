@@ -84,6 +84,8 @@ function open(n: NotificationView, meId?: string, meUsername?: string) {
   if (n.entityType === 'conversation' && n.entityId) return router.push({ pathname: '/messages/[id]', params: { id: n.entityId } });
   if (n.entityType === 'group' && n.entityId) return router.push({ pathname: '/group/[id]', params: { id: n.entityId } });
   if (n.entityType === 'post' && n.entityId) return router.push({ pathname: '/post/[id]', params: { id: n.entityId } });
+  if (n.type === 'moderation' && n.entityType === 'event') return router.push('/moderation');
+  if (n.entityType === 'venue' && n.entityId) return router.push({ pathname: '/venue/[id]', params: { id: n.entityId } });
   if (n.entityType === 'event' && n.entityId) return router.push({ pathname: '/event/[id]', params: { id: n.entityId } });
   if (n.type === 'achievement') return router.push('/reputation');
   if (n.actor) return router.push({ pathname: '/u/[username]', params: { username: n.actor.username } });
@@ -189,7 +191,9 @@ export default function NotificationsScreen() {
                       {n.actor ? (
                         <Text variant="bodyStrong" onPress={() => router.push({ pathname: '/u/[username]', params: { username: n.actor!.username } })} accessibilityRole="link">{n.actor.username} </Text>
                       ) : null}
-                      {n.entityLabel && GROUP_COPY[n.type] ? <>{GROUP_COPY[n.type]}<Text variant="bodyStrong">{n.entityLabel}</Text></> : COPY[n.type]}
+                      {n.type === 'moderation' && n.entityType === 'venue' ? 'adicionou um lugar novo no mapa. Toque para conferir.'
+                        : n.type === 'moderation' && n.entityType === 'event' ? 'sugeriu um rolê. Aprove ou recuse na fila.'
+                        : n.entityLabel && GROUP_COPY[n.type] ? <>{GROUP_COPY[n.type]}<Text variant="bodyStrong">{n.entityLabel}</Text></> : COPY[n.type]}
                       {n.times > 1 ? <Text tone="muted">{` · ${n.times}×`}</Text> : null}
                     </Text>
                     <Text variant="mono" tone="muted">{formatRelative(n.createdAt) === 'agora' ? 'agora' : `há ${formatRelative(n.createdAt)}`}</Text>

@@ -79,7 +79,10 @@ export default function NewStoryScreen() {
       await repositories.stories.create({ photo: final, eventId: eventId ?? null, caption: caption.trim() || null, visibility: vis, isDual: photo.dual }, setProgress);
       storyCache.changed();
       toast('Story no ar por 24 h', 'success');
-      router.canGoBack() ? router.back() : router.replace('/feed');
+      // de noite e sem rolê marcado: aproveita e pergunta onde a pessoa está (check-in em 1 toque)
+      const h = new Date().getHours();
+      if (!eventId && (h >= 18 || h < 5)) router.replace({ pathname: '/aqui', params: { de: 'story' } });
+      else router.canGoBack() ? router.back() : router.replace('/feed');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Não foi possível publicar.', 'error');
     } finally {

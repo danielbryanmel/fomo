@@ -39,6 +39,23 @@ export const venuesRepo: VenuesRepository = {
       .order('starts_at').limit(10)) as Row[];
     return rows.map((r) => toEventView(r, false));
   },
+  async addPlace(p) {
+    const { data, error } = await sb().rpc('add_place', {
+      p_name: p.name, p_lat: p.latitude, p_lng: p.longitude, p_address: p.address, p_kind: p.kind,
+      p_neighborhood: p.neighborhood, p_osm_ref: p.osmRef, p_my_lat: p.me.latitude, p_my_lng: p.me.longitude,
+    });
+    if (error) {
+      const m = String((error as { message?: string }).message ?? '');
+      if (m.includes('too_far')) throw new Error('Você precisa estar no lugar (ou bem perto) para adicionar.');
+      if (m.includes('rate_limited')) throw new Error('Você já adicionou muitos lugares hoje. Tenta amanhã.');
+      if (m.includes('invalid_name')) throw new Error('Dá um nome com pelo menos 2 letras.');
+      throw friendlyError(error);
+    }
+    return data as string;
+  },
+  async moderate(venueId, active) {
+    check(await sb().rpc('moderate_venue', { p_venue: venueId, p_active: active }));
+  },
   async openNight(venueId) {
     return check(await sb().rpc('open_venue_night', { p_venue_id: venueId })) as string;
   },

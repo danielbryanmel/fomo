@@ -21,6 +21,8 @@ export function Screen({ children, scroll, edges = ['top'], contentStyle, bleed 
         <ScrollView
           contentContainerStyle={[padding, styles.grow, contentStyle]}
           showsVerticalScrollIndicator={false}
+          // com o teclado aberto, o 1º toque num botão já funciona (antes só fechava o teclado)
+          keyboardShouldPersistTaps="handled"
         >
           {children}
         </ScrollView>

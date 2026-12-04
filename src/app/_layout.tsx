@@ -147,6 +147,7 @@ export default function RootLayout() {
             <Stack.Screen name="preferencias" options={{ headerShown: true, title: 'Seus gostos' }} />
             <Stack.Screen name="metricas" options={{ headerShown: true, title: 'Métricas do beta' }} />
             <Stack.Screen name="retrospectiva" options={{ headerShown: true, title: 'Retrospectiva' }} />
+            <Stack.Screen name="aqui" options={{ headerShown: true, title: 'Tô aqui' }} />
             <Stack.Screen name="feedback" options={{ headerShown: true, title: 'Reportar problema', presentation: 'modal' }} />
             <Stack.Screen name="checkin/[id]" options={{ headerShown: true, title: 'Check-in', presentation: 'modal' }} />
             <Stack.Screen name="story/new" options={{ headerShown: true, title: 'Novo story', presentation: 'modal' }} />

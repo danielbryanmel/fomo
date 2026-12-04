@@ -487,6 +487,14 @@ export const mockRepositories: Repositories = {
       const v = VENUES.find((x) => x.id === id);
       return v ? { ...v, category: db.categories.find((c) => c.slug === v.categorySlug) ?? null } : null;
     },
+    async moderate() { await delay(80); },
+    async addPlace(p) {
+      await delay(200);
+      const id = `v-new-${VENUES.length}`;
+      VENUES.push({ id, name: p.name, kind: (p.kind ?? 'ponto') as never, categorySlug: 'bares', neighborhood: p.neighborhood, address: p.address ?? 'Endereço aproximado',
+        latitude: p.latitude, longitude: p.longitude, geoPrecision: p.osmRef ? 'numero' : 'rua', sourceUrl: null, checkedAt: new Date().toISOString().slice(0, 10) });
+      return id;
+    },
     async openNight() {
       await delay(150);
       const now = Date.now();

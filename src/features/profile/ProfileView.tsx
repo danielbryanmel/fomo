@@ -8,6 +8,7 @@ import { PostCard, PostCardSkeleton } from '@/components/post/PostCard';
 import { PostGrid } from '@/components/post/PostGrid';
 import { postCreated } from '@/lib/bus';
 import { RatingStars } from '@/components/post/RatingStars';
+import { FirstSteps } from '@/components/profile/FirstSteps';
 import { HighlightsRow } from '@/components/profile/HighlightsRow';
 import { ProfileHeader } from '@/components/profile/ProfileHeader';
 import { Card, SegmentedTabs, StateView, Text } from '@/components/ui';
@@ -71,6 +72,7 @@ export function ProfileView({ data, actions, onRefresh }: Props) {
         />
       ) : (
         <>
+          {relationship.isSelf ? <FirstSteps profile={profile} /> : null}
           <HighlightsRow profile={profile} isMe={relationship.isSelf} />
           <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
           <View style={styles.list}>

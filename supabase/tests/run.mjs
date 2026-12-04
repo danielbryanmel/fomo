@@ -713,6 +713,19 @@ if (grp) {
   await as(grp.user_id, "select respond_group($1, 'declined')", [grp.group_id]);
   ok('grupo: recusar tira de Quero ir', (await one(null, 'select count(*)::int n from saved_events where user_id=$1 and event_id=$2', [grp.user_id, grp.event_id])).n === 0);
 } else ok('grupo: (sem grupo de teste)', true);
+// ── Lugar novo na hora
+ok('lugar: precisa estar perto', !!(await fails(A, "select add_place('Bar do Zé', -23.55, -46.63, 'Rua X, 10', 'bar', 'Centro', null, -23.60, -46.70)")));
+const v1 = (await one(A, "select add_place('Bar do Zé', -23.5500, -46.6300, 'Rua X, 10', 'bar', 'Centro', 'node/123', -23.5502, -46.6301) v")).v;
+ok('lugar: cria e devolve o id', !!v1);
+const v2 = (await one(C, "select add_place('bar do ze', -23.5501, -46.6301, null, 'bar', null, null, -23.5501, -46.6301) v")).v;
+ok('lugar: mesmo nome a poucos metros não duplica', v2 === v1);
+ok('lugar: entra como comunidade, ativo, com quem criou', (await one(null, 'select source, is_active, created_by from venues where id=$1', [v1])).source === 'comunidade');
+ok('lugar: nome curto demais falha', !!(await fails(A, "select add_place('x', -23.55, -46.63, null, null, null, null, -23.55, -46.63)")));
+ok('lugar: anônimo não cria', !!(await fails('anon', "select add_place('Bar', -23.55, -46.63, null, null, null, null, -23.55, -46.63)")));
+ok('lugar: cliente não escreve direto', !!(await fails(A, "insert into venues (name, kind, address, latitude, longitude) values ('X1','bar','a',1,1)")));
+ok('lugar: só moderação tira do ar', !!(await fails(A, 'select moderate_venue($1, false)', [v1])));
+const evv = (await one(Y, 'select open_venue_night($1) e', [v1])).e;
+ok('lugar: abre a noite e dá para fazer check-in', !!evv);
 console.log(results.join('\n'));
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

@@ -21,6 +21,18 @@ export default function VenueScreen() {
   const v = venue.data;
   const toast = useToast();
   const [opening, setOpening] = useState(false);
+  const settings = useAsync(() => repositories.profiles.settings().catch(() => null), []);
+  const isMod = !!settings.data?.isModerator;
+  async function takeDown() {
+    if (!v) return;
+    try {
+      await repositories.venues.moderate(v.id, false);
+      toast('Lugar tirado do mapa.', 'success');
+      router.canGoBack() ? router.back() : router.replace('/');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Não foi possível agora.', 'error');
+    }
+  }
   // "Tô aqui": usa o rolê de agora deste lugar (ou abre a noite dele) e vai para o check-in
   const here = async () => {
     if (!v || opening) return;
@@ -59,6 +71,11 @@ export default function VenueScreen() {
           {v.geoPrecision === 'rua' ? <Text variant="caption" tone="muted">Ponto no mapa aproximado (pela rua).</Text> : null}
         </Appear>
 
+        {isMod ? (
+          <Text variant="caption" tone="muted" onPress={() => void takeDown()} accessibilityRole="button" style={{ textDecorationLine: 'underline' }}>
+            Moderação: tirar este lugar do mapa (lugar errado, duplicado ou bobagem)
+          </Text>
+        ) : null}
         <Button label={opening ? 'Abrindo…' : 'Tô aqui · fazer check-in'} loading={opening} icon={<UserCheck size={18} color={colors.background} />} fullWidth onPress={() => void here()} />
 
         <View style={styles.actions}>
