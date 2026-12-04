@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Check, CircleHelp, X } from 'lucide-react-native';
+import { Check, CircleHelp, MessageCircle, X } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { PressableScale } from '@/components/motion/PressableScale';
@@ -55,6 +55,7 @@ export function RespondButtons({ group, onChange }: { group: GroupView; onChange
 /** Card do grupo: nome, rolê, quando, confirmados (com rostos) e respostas. */
 export function GroupCard({ group, onChange }: { group: GroupView; onChange: (g: GroupView) => void }) {
   const going = group.members.filter((m) => m.status === 'going');
+  const [changing, setChanging] = useState(false);
   return (
     <View style={styles.card}>
       <PressableScale onPress={() => router.push({ pathname: '/group/[id]', params: { id: group.id } })} scaleTo={0.98} style={styles.top} accessibilityRole="link">
@@ -75,7 +76,26 @@ export function GroupCard({ group, onChange }: { group: GroupView; onChange: (g:
           </Text>
         ) : null}
       </PressableScale>
-      <RespondButtons group={group} onChange={onChange} />
+      {group.myStatus === 'invited' || changing ? (
+        <RespondButtons group={group} onChange={(g) => { setChanging(false); onChange(g); }} />
+      ) : (
+        // já respondeu: mostra a resposta e o próximo passo, em vez dos três botões de novo
+        <View style={styles.answered}>
+          <View style={[styles.pill, group.myStatus === 'going' ? styles.pillGo : group.myStatus === 'declined' ? styles.pillNo : null]}>
+            {group.myStatus === 'going' ? <Check size={15} color={colors.textOnAccent} /> : group.myStatus === 'maybe' ? <CircleHelp size={15} color={colors.text} /> : <X size={15} color={colors.textSecondary} />}
+            <Text style={[styles.pillText, group.myStatus === 'going' && { color: colors.textOnAccent }]}>
+              {group.myStatus === 'going' ? 'Você vai' : group.myStatus === 'maybe' ? 'Talvez' : 'Você recusou'}
+            </Text>
+          </View>
+          {group.myStatus !== 'declined' ? (
+            <View style={styles.flex}>
+              <Button label="Ver grupo" variant="secondary" icon={<MessageCircle size={16} color={colors.text} />} fullWidth
+                onPress={() => router.push({ pathname: '/group/[id]', params: { id: group.id } })} />
+            </View>
+          ) : <View style={styles.flex} />}
+          <Text variant="caption" tone="secondary" onPress={() => setChanging(true)} accessibilityRole="button" style={styles.change}>Mudar</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -88,4 +108,10 @@ const styles = StyleSheet.create({
   count: { marginLeft: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
+  answered: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: colors.surfaceRaised },
+  pillGo: { backgroundColor: colors.accentPink },
+  pillNo: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
+  pillText: { fontWeight: '800', fontSize: 15, color: colors.text },
+  change: { textDecorationLine: 'underline', paddingHorizontal: 4 },
 });

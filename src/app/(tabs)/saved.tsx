@@ -49,7 +49,7 @@ export default function SavedScreen() {
             <Text variant="section">Convites e grupos</Text>
             {groups.data!.map((g, i) => (
               <Appear key={g.id} index={i}>
-                <GroupCard group={g} onChange={(ng) => groups.setData((l) => l?.map((x) => (x.id === ng.id ? ng : x)))} />
+                <GroupCard group={g} onChange={(ng) => { groups.setData((l) => l?.map((x) => (x.id === ng.id ? ng : x))); void events.refresh(); }} />
               </Appear>
             ))}
           </View>

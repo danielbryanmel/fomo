@@ -705,6 +705,14 @@ ok('vitrine do Hall responde lista', Array.isArray((await one('anon', 'select ha
 const yr2 = (await one(A, 'select my_year() y', [])).y;
 ok('retrospectiva: meus números do ano', typeof yr2.checkins === 'number' && 'hallRank' in yr2);
 ok('retrospectiva: anônimo não chama', !!(await fails('anon', 'select my_year()')));
+// ── Aceitar grupo salva o rolê
+const grp = await one(null, "select gm.group_id, gm.user_id, g.event_id from group_members gm join groups g on g.id = gm.group_id where gm.user_id <> g.owner_id and g.event_id is not null limit 1");
+if (grp) {
+  await as(grp.user_id, "select respond_group($1, 'going')", [grp.group_id]);
+  ok('grupo: aceitar põe o rolê em Quero ir', (await one(null, 'select count(*)::int n from saved_events where user_id=$1 and event_id=$2', [grp.user_id, grp.event_id])).n === 1);
+  await as(grp.user_id, "select respond_group($1, 'declined')", [grp.group_id]);
+  ok('grupo: recusar tira de Quero ir', (await one(null, 'select count(*)::int n from saved_events where user_id=$1 and event_id=$2', [grp.user_id, grp.event_id])).n === 0);
+} else ok('grupo: (sem grupo de teste)', true);
 console.log(results.join('\n'));
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);
