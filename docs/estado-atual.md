@@ -20,7 +20,7 @@ O FOMO mostra **onde a noite está acontecendo agora** e ajuda a galera a decidi
 - **Vercel API:** `api/og.js` gera prévias (Open Graph) para links de convite compartilhados no WhatsApp.
 - **Lugares fora da curadoria:** Photon/OpenStreetMap (grátis) para achar bares e baladas por perto.
 - **Arquitetura do cliente:** camada de repositórios com duas implementações, Supabase (produção) e Mock (desenvolvimento e testes offline), com a mesma interface.
-- **Qualidade:** 36 migrações SQL; 346 testes automatizados do banco (PGlite) cobrindo regras e privacidade, também validados em PostgreSQL 17.12 (versão de produção); CI no GitHub Actions com `tsc` + testes do banco a cada push; comparador de schema migrações × produção (`scripts/schema-diff.mjs`); registro de erros do cliente na tabela `client_errors`. Lint ainda não configurado (entrega 0.2 do FOMO 2.0).
+- **Qualidade:** 36 migrações SQL; 347 testes automatizados do banco (PGlite) cobrindo regras e privacidade, também validados em PostgreSQL 17.12 (versão de produção); CI no GitHub Actions com `tsc` + testes do banco a cada push; comparador de schema migrações × produção (`scripts/schema-diff.mjs`); registro de erros do cliente na tabela `client_errors`. Lint ainda não configurado (entrega 0.2 do FOMO 2.0).
 
 ## 3. Telas (rotas)
 

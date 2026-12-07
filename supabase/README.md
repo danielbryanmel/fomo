@@ -4,7 +4,7 @@
 migrations/                        36 migrações, aplicadas em ordem de versão (prefixo numérico ÚNICO)
 seed.sql                           categorias, níveis, regras de XP, config ao vivo, conquistas
 jobs.sql                           agendamentos (pg_cron) — rodar depois de habilitar a extensão
-tests/run.mjs                      346 testes de segurança/regras (Postgres em memória, PGlite)
+tests/run.mjs                      347 testes de segurança/regras (Postgres em memória, PGlite)
 ../scripts/schema-diff.mjs         comparador migrações × produção (somente leitura)
 ```
 

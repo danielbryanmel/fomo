@@ -598,6 +598,12 @@ ok('excluir conta: anônimo não exclui', !!(await fails('anon', 'select delete_
 await as(Z, 'select delete_my_account()');
 ok('excluir conta: login, perfil e posts somem', (await one(null, `select (select count(*) from auth.users where id='${Z}')::int + (select count(*) from profiles where id='${Z}')::int + (select count(*) from posts where author_id='${Z}')::int n`)).n === 0);
 ok('excluir conta: os outros continuam', (await one(null, `select count(*)::int n from profiles where id in ('${A}','${C}')`)).n === 2);
+const hard = await one(null, `select bool_and(p.prosecdef and p.proconfig = array['search_path=""']
+    and not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('public', p.oid, 'execute')
+    and has_function_privilege('authenticated', p.oid, 'execute')) ok, count(*)::int n
+  from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+  where s.nspname = 'public' and p.proname in ('accept_terms', 'delete_my_account')`);
+ok('termos e exclusão: só existem na versão endurecida (search_path vazio, sem anon/public)', hard.ok === true && hard.n === 2, JSON.stringify(hard));
 ok('termos: versão vazia recusada', /invalid_version/.test((await fails(A, "select accept_terms('  ')")) ?? ''));
 // moderador que criou e moderou rolês também consegue sair, sem levar junto o que é da comunidade
 const M = '00000000-0000-0000-0000-0000000000dd';

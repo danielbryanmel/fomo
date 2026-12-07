@@ -1,4 +1,6 @@
--- Exclusão de conta segura (pré-requisito para aplicar 20261202000150_beta em produção).
+-- Exclusão de conta segura. É aqui que accept_terms() e delete_my_account() são criadas pela primeira vez,
+-- já endurecidas (search_path vazio, identidade só pelo token, validações) e com EXECUTE revogado de
+-- public/anon logo após o create, na mesma migração. 20261202000150_beta só cria as colunas dos termos.
 --
 -- Problemas encontrados na auditoria de 07/12/2026:
 --  1) events.moderated_by, reports.handled_by e user_xp_transactions.reviewed_by não tinham ON DELETE:

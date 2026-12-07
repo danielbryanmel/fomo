@@ -16,7 +16,7 @@ Leia também `AGENTS.md` (regras de Expo).
 
 ## Comandos
 - Tipos: `npx tsc --noEmit` (rotas tipadas: `CI=1 timeout 60 npx expo start --port 8099` para regenerar)
-- Testes do banco (PGlite): `cd supabase/tests && npm ci && node run.mjs` (346 passando em 07/12/2026)
+- Testes do banco (PGlite): `cd supabase/tests && npm ci && node run.mjs` (347 passando em 07/12/2026)
 - CI: `.github/workflows/ci.yml` roda `tsc` + testes do banco a cada push (não faz deploy).
 - Schema × produção (só leitura): `node scripts/schema-diff.mjs` gera um SELECT para rodar em produção que devolve só as diferenças.
 - Build mock: `EXPO_PUBLIC_SUPABASE_URL= EXPO_PUBLIC_SUPABASE_ANON_KEY= EXPO_OFFLINE=1 npx expo export -p web --output-dir /tmp/dist-mock`
