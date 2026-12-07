@@ -1,0 +1,37 @@
+# FOMO — contexto para o Claude (leia antes de qualquer tarefa)
+
+Leia também `AGENTS.md` (regras de Expo).
+
+## Quem e como
+- Dono: Richard Daniel (@dank). Claude atua como engenheiro sênior, designer e "CEO" do produto.
+- Responder em português, direto, e **sempre terminar com ideias novas**.
+- Ser proativo e analítico: testar fluxos reais (conteúdo expirado, 2ª conta, app aberto por horas, toque longo) e olhar dados reais de produção, não só o caminho feliz do mock.
+
+## Stack
+- Expo SDK 58 + Expo Router + TypeScript, PWA na Vercel: https://fomo-ten-tau.vercel.app
+- GitHub `danielbryanmel/fomo`, push na `main` = deploy. Conferir: `curl -s https://api.github.com/repos/danielbryanmel/fomo/commits/main/status`
+- Supabase projeto `eecdustglctcjirfbsrr` (RLS em tudo, regras em RPCs SECURITY DEFINER, helpers no schema `private`).
+- Edge Functions: `push-dispatch`, `login-username`. `api/og.js` = prévias de convite.
+- Repositórios no cliente: `src/repositories/{supabase,mock}` com a mesma interface (`types.ts`).
+
+## Comandos
+- Tipos: `npx tsc --noEmit` (rotas tipadas: `CI=1 timeout 60 npx expo start --port 8099` para regenerar)
+- Testes do banco (PGlite): `node supabase/tests/run.mjs` (340 passando em 06/12/2026)
+- Build mock: `EXPO_PUBLIC_SUPABASE_URL= EXPO_PUBLIC_SUPABASE_ANON_KEY= EXPO_OFFLINE=1 npx expo export -p web --output-dir /tmp/dist-mock`
+- Migrações: arquivo novo em `supabase/migrations/`, testar no PGlite, aplicar com o MCP do Supabase (`apply_migration`).
+- Commits terminam com as linhas de atribuição do Claude.
+
+## Regras que não mudam
+- Nunca service_role, chave VAPID privada ou segredo de cron no cliente ou em resposta.
+- Não confiar em XP, nota, check-in ou pontuação vindos do cliente.
+- Custo zero (planos grátis). Privacidade: check-in padrão "amigos".
+- Não declarar pronto sem teste real. Não digitar senhas nem revelar senha/e-mail de usuários.
+- Ações destrutivas no banco só com pedido explícito do dono.
+
+## Estado em 06/12/2026
+- 8 usuários reais, 6 moderadores, 69 lugares curados, 1 check-in real no total, 0 relatos de lotação.
+- Conteúdo demo desligado em produção (`private.set_demo(false)`, reversível).
+- Últimas entregas: "Tô aqui" (check-in em qualquer lugar + criar lugar com OpenStreetMap), cartão "Tá no X?" perto de lugar à noite, pergunta após story, Primeiros passos, selo Desbravador, fotos da galera/crédito na página do lugar, resumo semanal da moderação.
+- Pendente: sugestão "Casa do richa" na fila de moderação (decisão humana).
+- Fila de ideias: Top 5 da semana; lugar "Confirmado pela galera" após 3 check-ins; "Quem tá aqui agora" na página do lugar; push de relato 40 min após check-in.
+- Retrato completo do app: `docs/estado-atual.md`.
