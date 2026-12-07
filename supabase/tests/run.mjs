@@ -589,16 +589,51 @@ ok('demo_purge remove tudo', (await one(null, 'select (select count(*) from prof
 const Z = '00000000-0000-0000-0000-0000000000ff';
 await db.exec(`insert into auth.users (id, email) values ('${Z}', 'z@x')`);
 await as(Z, "select claim_profile('zeca_z', 'Zeca')");
-ok('termos: novo perfil começa sem aceite', (await one(Z, 'select terms_accepted_at from profiles where id=auth.uid()')).terms_accepted_at === null);
+ok('termos: novo perfil começa sem aceite', (await one(Z, "select my_preferences()->>'termsAcceptedAt' v")).v === null);
 await as(Z, "select accept_terms('2026-12')");
-ok('termos: aceite gravado com versão', (await one(Z, 'select terms_version v from profiles where id=auth.uid()')).v === '2026-12');
+ok('termos: aceite gravado com versão', (await one(Z, "select my_preferences()->>'termsVersion' v")).v === '2026-12');
+ok('termos: aceite não fica em profiles (que é legível por todos)', (await one(null, "select count(*)::int n from information_schema.columns where table_schema='public' and table_name='profiles' and column_name like 'terms%'")).n === 0);
+ok('termos: outra pessoa não lê o aceite (user_prefs fechado)', !!(await fails(A, `select terms_accepted_at from user_prefs where user_id='${Z}'`)));
+ok('termos: anônimo não lê o aceite', !!(await fails('anon', `select terms_accepted_at from user_prefs where user_id='${Z}'`)));
+ok('termos: my_preferences só devolve o próprio aceite', (await one(A, "select my_preferences()->>'termsVersion' v")).v === null);
+ok('termos: anônimo não chama my_preferences', !!(await fails('anon', 'select my_preferences()')));
 ok('termos: anônimo não aceita', !!(await fails('anon', "select accept_terms('x')")));
 await as(Z, "select create_post(gen_random_uuid(), 'tchau', '[]'::jsonb, null, 'Bar X', null, null, null, 'public', false)").catch(() => {});
 ok('excluir conta: anônimo não exclui', !!(await fails('anon', 'select delete_my_account()')));
 await as(Z, 'select delete_my_account()');
 ok('excluir conta: login, perfil e posts somem', (await one(null, `select (select count(*) from auth.users where id='${Z}')::int + (select count(*) from profiles where id='${Z}')::int + (select count(*) from posts where author_id='${Z}')::int n`)).n === 0);
 ok('excluir conta: os outros continuam', (await one(null, `select count(*)::int n from profiles where id in ('${A}','${C}')`)).n === 2);
-// ── Crescimento: níveis difíceis, teto semanal, convite, ranking, fundadores
+const hard = await one(null, `select bool_and(p.prosecdef and p.proconfig = array['search_path=""']
+    and not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('public', p.oid, 'execute')
+    and has_function_privilege('authenticated', p.oid, 'execute')) ok, count(*)::int n
+  from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+  where s.nspname = 'public' and p.proname in ('accept_terms', 'delete_my_account')`);
+ok('termos e exclusão: só existem na versão endurecida (search_path vazio, sem anon/public)', hard.ok === true && hard.n === 2, JSON.stringify(hard));
+ok('termos: versão vazia recusada', /invalid_version/.test((await fails(A, "select accept_terms('  ')")) ?? ''));
+// moderador que criou e moderou rolês também consegue sair, sem levar junto o que é da comunidade
+const M = '00000000-0000-0000-0000-0000000000dd';
+await db.exec(`insert into auth.users (id, email) values ('${M}', 'm@x')`);
+await as(M, "select claim_profile('mod_m', 'Mod')");
+await db.exec(`update profiles set is_moderator = true where id = '${M}'`);
+const evM = (await one(null, `insert into events (title, category_id, status, starts_at, ends_at, latitude, longitude, created_by, moderated_by, moderated_at)
+  values ('Rolê do mod', '${cat}', 'approved', now() - interval '1 hour', now() + interval '5 hours', -23.561, -46.691, '${M}', '${M}', now()) returning id`)).id;
+const evA = (await one(null, `insert into events (title, category_id, status, starts_at, latitude, longitude, created_by, moderated_by, moderated_at)
+  values ('Rolê da Ana moderado pelo mod', '${cat}', 'approved', now() + interval '1 day', -23.562, -46.692, '${A}', '${M}', now()) returning id`)).id;
+await as(M, `insert into events (title, category_id, starts_at, latitude, longitude, created_by) values ('Sugestão do mod', '${cat}', now() + interval '1 day', -23.55, -46.65, auth.uid())`);
+await as(A, "select check_in($1, 'friends', 0)", [evM]);
+await as(M, "select report_client_error('error', 'erro do mod', '/x')");
+await db.exec("insert into login_attempts (username) values ('mod_m'), ('MOD_M')");
+ok('excluir conta: moderador consegue excluir', !(await fails(M, 'select delete_my_account()')));
+const left = await one(null, `select
+  (select count(*) from profiles where id='${M}')::int perfil,
+  (select count(*) from events where title='Sugestão do mod')::int pendente,
+  (select count(*) from client_errors where message='erro do mod')::int erros,
+  (select count(*) from login_attempts where lower(username)='mod_m')::int tentativas`);
+ok('excluir conta: perfil, sugestão pendente, erros e tentativas de login somem', left.perfil + left.pendente + left.erros + left.tentativas === 0, JSON.stringify(left));
+const kept = await one(null, 'select created_by, moderated_by, status from events where id=$1', [evM]);
+ok('excluir conta: rolê aprovado fica no mapa, sem autor nem moderador', kept?.status === 'approved' && kept.created_by === null && kept.moderated_by === null);
+ok('excluir conta: rolê de outra pessoa moderado por quem saiu continua, sem moderador', (await one(null, 'select moderated_by, created_by from events where id=$1', [evA]))?.moderated_by === null);
+ok('excluir conta: check-in de outra pessoa no rolê continua', (await one(null, 'select count(*)::int n from check_ins where event_id=$1 and user_id=$2', [evM, A])).n === 1);// ── Crescimento: níveis difíceis, teto semanal, convite, ranking, fundadores
 ok('níveis: Lenda do FOMO pede 20 mil XP', (await one(null, 'select level_for_xp(19999) a, level_for_xp(20000) b')).a === 6 && (await one(null, 'select level_for_xp(20000) b')).b === 7);
 const Y = '00000000-0000-0000-0000-0000000000ee';
 await db.exec(`insert into auth.users (id, email) values ('${Y}', 'y@x')`);

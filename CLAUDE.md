@@ -16,9 +16,12 @@ Leia também `AGENTS.md` (regras de Expo).
 
 ## Comandos
 - Tipos: `npx tsc --noEmit` (rotas tipadas: `CI=1 timeout 60 npx expo start --port 8099` para regenerar)
-- Testes do banco (PGlite): `node supabase/tests/run.mjs` (340 passando em 06/12/2026)
+- Testes do banco (PGlite): `cd supabase/tests && npm ci && node run.mjs` (352 passando em 07/12/2026)
+- CI: `.github/workflows/ci.yml` roda `tsc` + testes do banco a cada push (não faz deploy).
+- Schema × produção (só leitura): `node scripts/schema-diff.mjs` gera um SELECT para rodar em produção que devolve só as diferenças.
+- Antes/depois de cada migração: `--expect`, `--snapshot-sql`, `--verify antes.json depois.json <arquivo>` (falha se mudar algo fora do escopo). Histórico: `supabase/migration-history.json` (arquivo → versão em produção, null = pendente), conferido por `--check-manifest` (CI) e `--check-history`. Testes: `node --test scripts/schema-diff.test.mjs`.
 - Build mock: `EXPO_PUBLIC_SUPABASE_URL= EXPO_PUBLIC_SUPABASE_ANON_KEY= EXPO_OFFLINE=1 npx expo export -p web --output-dir /tmp/dist-mock`
-- Migrações: arquivo novo em `supabase/migrations/`, testar no PGlite, aplicar com o MCP do Supabase (`apply_migration`).
+- Migrações: arquivo novo em `supabase/migrations/` com versão ÚNICA, testar no PGlite, conferir com `scripts/schema-diff.mjs`, aplicar com o MCP do Supabase (`apply_migration`) só com aprovação do dono, verificar com `--verify` e registrar a versão em `supabase/migration-history.json`. Nunca `supabase db push`. Nunca editar migração já aplicada. Produção é PostgreSQL 17 (PGlite é 18).
 - Commits terminam com as linhas de atribuição do Claude.
 
 ## Regras que não mudam

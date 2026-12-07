@@ -56,7 +56,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const { data } = await supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle();
     setProfile(data ? toProfile(data) : null);
-    setTermsAt((data as { terms_accepted_at?: string | null } | null)?.terms_accepted_at ?? null);
+    // o aceite dos termos é privado (user_prefs, sem acesso direto): cada pessoa lê só o próprio pelo servidor
+    let accepted: string | null = null;
+    if (data) {
+      const { data: prefs } = await supabase.rpc('my_preferences');
+      accepted = (prefs as { termsAcceptedAt?: string | null } | null)?.termsAcceptedAt ?? null;
+    }
+    setTermsAt(accepted);
     setStatus(data ? 'ready' : 'needsProfile');
   }, []);
 

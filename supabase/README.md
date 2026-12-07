@@ -1,21 +1,59 @@
 # Banco do FOMO (Supabase)
 
 ```
-migrations/
-  20261122000100_core_schema.sql   tabelas, constraints, índices
-  20261122000200_functions.sql     helpers de visibilidade, triggers, XP, RPCs (mapa, feed, relato, post)
-  20261122000300_rls.sql           RLS em todas as tabelas + privilégios por coluna
-  20261122000400_storage.sql       buckets de fotos + políticas
+migrations/                        36 migrações, aplicadas em ordem de versão (prefixo numérico ÚNICO)
 seed.sql                           categorias, níveis, regras de XP, config ao vivo, conquistas
 jobs.sql                           agendamentos (pg_cron) — rodar depois de habilitar a extensão
-tests/run.mjs                      76 testes de segurança/regras (Postgres em memória)
+tests/run.mjs                      352 testes de segurança/regras (Postgres em memória, PGlite)
+../scripts/schema-diff.mjs         comparador migrações × produção e antes/depois (somente leitura)
+migration-history.json             arquivo → versão aplicada em produção (null = pendente)
 ```
 
 ## Testar localmente (sem conta)
 
 ```bash
-cd supabase/tests && npm install && npm test
+cd supabase/tests && npm ci && npm test
 ```
+
+O CI (`.github/workflows/ci.yml`) roda os mesmos testes e o `tsc` a cada push.
+
+## Regras para migrações
+
+1. **Versão única.** O prefixo do arquivo é a versão; dois arquivos com o mesmo prefixo fazem um deles não ser aplicado
+   (foi o que aconteceu com `beta` e `growth`: a `beta` nunca chegou a produção e foi substituída em 07/12/2026).
+   O comparador e o CI recusam versões repetidas.
+2. **Não editar migração já aplicada.** Para mudar algo, crie uma migração nova.
+3. **Compatível com PostgreSQL 17** (produção). Os testes rodam em PGlite com PostgreSQL 18: evite recursos novos do 18.
+4. **Dado privado não vai para `profiles`.** A tabela tem SELECT na tabela inteira para `anon` e `authenticated` e a
+   política deixa ler qualquer perfil: toda coluna nova fica pública. Dado só da pessoa vai para `user_prefs`
+   (sem acesso direto) e é lido por RPC, como `my_preferences()`.
+5. **Antes de aplicar em produção**, rode o comparador e confira que só aparece o que a migração nova vai mudar:
+
+```bash
+cd supabase/tests && npm ci && cd ../..
+node scripts/schema-diff.mjs > /tmp/schema-diff.sql   # cole no SQL Editor de produção (só lê)
+# resultado esperado depois de aplicar tudo: {"changed_or_only_in_prod": null, "missing_in_prod": null}
+```
+
+`node scripts/schema-diff.mjs --compact` gera um SQL menor (por códigos) e `--decode <códigos>` traduz o resultado.
+
+6. **Aplicar uma migração com prova de escopo** (sempre uma por vez, com aprovação do dono):
+
+```bash
+node scripts/schema-diff.mjs --expect supabase/migrations/<arquivo>.sql   # o que ela deve mudar (simulado)
+node scripts/schema-diff.mjs --snapshot-sql > /tmp/snap.sql               # rode em produção e salve como antes.json
+# aplique SÓ esse arquivo (apply_migration), rode /tmp/snap.sql de novo e salve como depois.json
+node scripts/schema-diff.mjs --verify antes.json depois.json supabase/migrations/<arquivo>.sql
+```
+
+   O `--verify` sai com código 4 se mudou qualquer objeto fora do esperado, se um objeto esperado ficou diferente do
+   que a migração produz ou se nada mudou. Nada é silenciado: tudo o que mudou aparece no relatório.
+
+7. **Registrar no histórico.** Produção grava a data e hora da aplicação como versão; o arquivo mantém a versão do
+   repositório. Depois de aplicar, preencha `prod` (e `sha`, o md5 do SQL aplicado) em `supabase/migration-history.json`.
+   Arquivo com `"prod": null` é pendente. O CI (`--check-manifest`) recusa arquivo sem registro e migração aplicada editada;
+   `--history-sql` + `--check-history historico.json` confere o mapa contra produção.
+   **Não use `supabase db push`**: com versões diferentes ele trataria tudo como pendente.
 
 ## Colocar no ar
 
@@ -23,7 +61,7 @@ cd supabase/tests && npm install && npm test
 
 **Opção B — manual (≈10 min):**
 1. Crie um projeto em supabase.com (região São Paulo).
-2. SQL Editor → cole e rode, na ordem, os 4 arquivos de `migrations/` e depois `seed.sql`.
+2. SQL Editor → cole e rode, na ordem, os arquivos de `migrations/` e depois `seed.sql`.
 3. Database → Extensions → habilite `pg_cron` → rode `jobs.sql`.
 4. Authentication → Providers → Email: ligado. Em *Email Templates → Magic Link*, inclua o código: `Seu código FOMO: {{ .Token }}` (o app entra com código de 6 dígitos, sem senha).
 5. Project Settings → API Keys → copie a **URL** e a **Publishable key** para `.env.local`:

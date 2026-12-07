@@ -250,7 +250,11 @@ export type HallEntry = { rank: number; id: string; username: string; displayNam
 export type Honor = { kind: 'hall_of_fame' | 'night_top' | 'ambassador' | 'explorer'; year: number | null; rank: number | null; label: string; expiresAt: string | null };
 export type InviteStats = { joined: number; active: number; goal: number };
 
-export type Preferences = { categories: string[]; styles: string[]; setAt: string | null; nearby: boolean; nearbyAt: string | null };
+export type Preferences = {
+  categories: string[]; styles: string[]; setAt: string | null; nearby: boolean; nearbyAt: string | null;
+  /** Aceite dos Termos (privado; só a própria pessoa vê). Ausente antes da migração 20261207000100. */
+  termsAcceptedAt?: string | null; termsVersion?: string | null;
+};
 export type BetaWeek = Record<string, number | string>;
 
 export type GoingInfo = { total: number; people: { id: string; username: string; displayName: string; avatarUrl: string | null }[] };
