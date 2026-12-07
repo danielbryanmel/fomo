@@ -10,13 +10,26 @@
  *   node scripts/schema-diff.mjs > /tmp/schema-diff.sql     # SQL para rodar em produção
  *   node scripts/schema-diff.mjs --local                     # lista o que o repositório define
  *
+ * Antes/depois de UMA migração (nada é aplicado por este script):
+ *   node scripts/schema-diff.mjs --expect <arquivo.sql>        # objetos que a migração deve mudar (simulado no PGlite)
+ *   node scripts/schema-diff.mjs --snapshot-sql                # SELECT para tirar o retrato de produção (antes e depois)
+ *   node scripts/schema-diff.mjs --verify antes.json depois.json <arquivo.sql>
+ *     falha (código 4) se mudou algo fora do esperado, se um objeto esperado não ficou igual ao da migração
+ *     ou se a migração não mudou nada. Nunca ignora diferença: tudo o que mudou aparece no relatório.
+ *
+ * Histórico (supabase/migration-history.json liga cada arquivo à versão gravada em produção):
+ *   node scripts/schema-diff.mjs --check-manifest              # offline (CI): todo arquivo mapeado, SQL aplicado intacto
+ *   node scripts/schema-diff.mjs --history-sql                 # SELECT do histórico de produção
+ *   node scripts/schema-diff.mjs --check-history historico.json
+ *
  * Resultado esperado em produção: {"changed_or_only_in_prod": null, "missing_in_prod": null}.
  * Comparado: tabelas e colunas, RLS, constraints (inclui ON DELETE), índices, triggers, políticas
  * (public e storage), permissões de tabela, e funções de public/private (código sem comentários,
  * SECURITY DEFINER, search_path e quem pode executar). Funções de extensões ficam de fora.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -63,17 +76,125 @@ with items as (
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
 )`;
 
-async function localItems() {
+const migrationsDir = join(root, 'supabase/migrations');
+const SNAPSHOT_SELECT = `select k, left(md5(k), 8) || left(md5(v), 8) as code, v from items order by k`;
+
+async function loadPGlite() {
   const { PGlite } = await import(pathToFileURL(pgliteEntry).href).catch(() => {
     console.error('PGlite não encontrado. Rode antes: cd supabase/tests && npm ci');
     process.exit(2);
   });
+  return PGlite;
+}
+
+export function migrationFiles() {
+  return readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
+}
+
+/** Banco em memória com o shim do Supabase e as migrações (todas, ou só as anteriores a `before`). */
+export async function buildDb({ before } = {}) {
+  const PGlite = await loadPGlite();
   const db = new PGlite();
   await db.exec(readFileSync(join(root, 'supabase/tests/supabase_shim.sql'), 'utf8'));
-  const dir = join(root, 'supabase/migrations');
-  for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(join(dir, f), 'utf8'));
+  for (const f of migrationFiles()) {
+    if (before && f >= before) break;
+    await db.exec(readFileSync(join(migrationsDir, f), 'utf8'));
+  }
+  return db;
+}
+
+/** Retrato do schema: { chave legível -> código (hash da definição) }. */
+export async function snapshotDb(db) {
+  const r = await db.query(`${ITEMS_SQL} ${SNAPSHOT_SELECT}`);
+  return Object.fromEntries(r.rows.map((x) => [x.k, x.code]));
+}
+
+/** Chaves cujo código difere entre dois retratos (inclui objeto criado ou removido). */
+export function changedKeys(a, b) {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].filter((k) => a[k] !== b[k]).sort();
+}
+
+/** O que a migração muda, simulado no PGlite: { keys, after } (after[k] = código esperado, ausente = removido). */
+export async function expectedChanges(file, { db: given } = {}) {
+  const name = basename(file);
+  const db = given ?? (await buildDb({ before: name }));
+  const before = await snapshotDb(db);
+  await db.exec(readFileSync(join(migrationsDir, name), 'utf8'));
+  const after = await snapshotDb(db);
+  if (!given) await db.close();
+  const keys = changedKeys(before, after);
+  return { keys, after: Object.fromEntries(keys.map((k) => [k, after[k] ?? null])) };
+}
+
+/**
+ * Compara retratos de produção antes/depois com o esperado. Nada é ignorado:
+ * - unexpected: mudou e não estava previsto (alteração não autorizada)
+ * - mismatched: previsto, mas ficou diferente do que a migração produz (ou não mudou)
+ */
+export function verifyChange(before, after, expected) {
+  const actual = changedKeys(before, after);
+  const exp = new Set(expected.keys);
+  const unexpected = actual.filter((k) => !exp.has(k))
+    .map((k) => ({ k, before: before[k] ?? null, after: after[k] ?? null }));
+  const mismatched = expected.keys.filter((k) => (after[k] ?? null) !== expected.after[k])
+    .map((k) => ({ k, before: before[k] ?? null, after: after[k] ?? null, expected: expected.after[k] }));
+  const nothingChanged = actual.length === 0;
+  return { ok: !unexpected.length && !mismatched.length && !nothingChanged, actual, unexpected, mismatched, nothingChanged };
+}
+
+/** Aceita o JSON como veio do SQL Editor/MCP: objeto puro, {snapshot: …} ou [{snapshot: …}]. */
+export function unwrap(json, key) {
+  let x = json;
+  if (Array.isArray(x) && x.length === 1 && x[0] && typeof x[0] === 'object' && key in x[0]) x = x[0];
+  if (x && !Array.isArray(x) && typeof x === 'object' && key in x) x = x[key];
+  if (typeof x === 'string') x = JSON.parse(x);
+  return x;
+}
+
+export const sqlChecksum = (text) => createHash('md5').update(text.replace(/\n+$/, '')).digest('hex');
+
+export function loadManifest() {
+  return JSON.parse(readFileSync(join(root, 'supabase/migration-history.json'), 'utf8'));
+}
+
+/** Offline: todo arquivo está no mapa, nada sobra no mapa e o SQL já aplicado (sha) não foi editado. */
+export function checkManifest(manifest = loadManifest(), files = migrationFiles(), read = (f) => readFileSync(join(migrationsDir, f), 'utf8')) {
+  const problems = [];
+  for (const f of files) {
+    const e = manifest.files[f];
+    if (!e) problems.push(`${f}: fora de supabase/migration-history.json (diga se está aplicada ou pendente)`);
+    else if (e.sha && sqlChecksum(read(f)) !== e.sha) problems.push(`${f}: SQL diferente do aplicado em produção (migração aplicada não pode ser editada)`);
+  }
+  for (const f of Object.keys(manifest.files)) if (!files.includes(f)) problems.push(`${f}: está no mapa mas o arquivo não existe`);
+  const pending = files.filter((f) => manifest.files[f] && manifest.files[f].prod === null);
+  return { ok: !problems.length, problems, pending };
+}
+
+/** Produção × mapa: cada versão aplicada é conhecida, cada arquivo aplicado existe lá, pendente não está lá. */
+export function checkHistory(history, manifest = loadManifest(), read = (f) => readFileSync(join(migrationsDir, f), 'utf8')) {
+  const problems = [];
+  const prod = new Map(history.map((h) => [String(h.version), h]));
+  const mapped = new Map();
+  for (const [f, e] of Object.entries(manifest.files)) if (e.prod) mapped.set(e.prod, [...(mapped.get(e.prod) ?? []), f]);
+  for (const v of prod.keys())
+    if (!mapped.has(v) && !(v in (manifest.prodOnly ?? {}))) problems.push(`produção tem ${v} (${prod.get(v).name}) sem arquivo no mapa`);
+  for (const [v, fs] of mapped) if (!prod.has(v)) problems.push(`${fs.join(', ')}: marcada como aplicada (${v}), mas não está em produção`);
+  for (const v of Object.keys(manifest.prodOnly ?? {})) if (!prod.has(v)) problems.push(`prodOnly ${v} não está em produção`);
+  for (const [f, e] of Object.entries(manifest.files)) {
+    if (e.sha && prod.has(e.prod) && prod.get(e.prod).md5 && prod.get(e.prod).md5 !== e.sha)
+      problems.push(`${f}: SQL em produção (${prod.get(e.prod).md5}) diferente do registrado (${e.sha})`);
+    if (e.sha && sqlChecksum(read(f)) !== e.sha) problems.push(`${f}: arquivo editado depois de aplicado`);
+  }
+  const pending = Object.entries(manifest.files).filter(([, e]) => e.prod === null).map(([f]) => f).sort();
+  return { ok: !problems.length, problems, pending, applied: mapped.size, prodVersions: prod.size };
+}
+
+async function localItems() {
+  const db = await buildDb();
   await db.exec(readFileSync(join(root, 'supabase/seed.sql'), 'utf8'));
-  const r = await db.query(`${ITEMS_SQL} select k, left(md5(k), 8) || left(md5(v), 8) as code, v from items order by k`);
+  const r = await db.query(`${ITEMS_SQL} ${SNAPSHOT_SELECT}`);
+  await db.close();
   return r.rows;
 }
 
@@ -92,6 +213,42 @@ function checkUniqueVersions() {
 // só roda quando chamado direto (pode ser importado para reaproveitar ITEMS_SQL)
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   checkUniqueVersions();
+  const arg = (flag, n = 1) => { const i = process.argv.indexOf(flag); return i > -1 ? process.argv.slice(i + 1, i + 1 + n) : null; };
+  const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'));
+  const done = (text, code = 0) => { process.stdout.write(text + '\n'); process.exit(code); };
+
+  if (process.argv.includes('--check-manifest')) {
+    const r = checkManifest();
+    done(r.ok ? `ok: ${migrationFiles().length} migrações mapeadas; pendentes: ${r.pending.join(', ') || 'nenhuma'}`
+              : `PROBLEMAS NO MAPA DE MIGRAÇÕES:\n- ${r.problems.join('\n- ')}`, r.ok ? 0 : 3);
+  }
+  if (process.argv.includes('--history-sql')) {
+    done(`-- Somente leitura. Histórico de migrações de produção para --check-history.
+select json_agg(json_build_object('version', version, 'name', name,
+  'md5', md5(coalesce(array_to_string(statements, E'\\n'), ''))) order by version) as history
+from supabase_migrations.schema_migrations;`);
+  }
+  if (arg('--check-history')) {
+    const r = checkHistory(unwrap(readJson(arg('--check-history')[0]), 'history'));
+    done(JSON.stringify(r, null, 2), r.ok ? 0 : 3);
+  }
+  if (process.argv.includes('--snapshot-sql')) {
+    done(`-- Somente leitura. Retrato do schema para --verify (rode antes e depois da migração e salve cada resultado).
+${ITEMS_SQL.trim()}
+select json_object_agg(k, left(md5(k), 8) || left(md5(v), 8) order by k) as snapshot from items;`);
+  }
+  if (arg('--expect')) {
+    const e = await expectedChanges(arg('--expect')[0]);
+    done(JSON.stringify(e, null, 2));
+  }
+  if (arg('--verify', 3)) {
+    const [b, a, f] = arg('--verify', 3);
+    if (!f) done('uso: --verify antes.json depois.json <arquivo.sql>', 2);
+    const expected = await expectedChanges(f);
+    const r = verifyChange(unwrap(readJson(b), 'snapshot'), unwrap(readJson(a), 'snapshot'), expected);
+    done(JSON.stringify({ migration: basename(f), expected: expected.keys, ...r }, null, 2), r.ok ? 0 : 4);
+  }
+
   const items = await localItems();
   const lit = (s) => `'${String(s).replace(/'/g, "''")}'`;
   const dec = process.argv.indexOf('--decode');

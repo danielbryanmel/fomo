@@ -39,6 +39,10 @@ jobs:
         working-directory: supabase/tests
       # versões de migração únicas + todas as migrações sobem do zero
       - run: node scripts/schema-diff.mjs --local > /dev/null
+      # todo arquivo de migração está em supabase/migration-history.json e nenhuma migração aplicada foi editada
+      - run: node scripts/schema-diff.mjs --check-manifest
+      # o comparador antes/depois detecta alterações fora do escopo
+      - run: node --test scripts/schema-diff.test.mjs
       # regras, RLS e privacidade (sai com erro se algum teste falhar)
       - run: node run.mjs
         working-directory: supabase/tests

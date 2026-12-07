@@ -5,7 +5,8 @@ migrations/                        36 migrações, aplicadas em ordem de versão
 seed.sql                           categorias, níveis, regras de XP, config ao vivo, conquistas
 jobs.sql                           agendamentos (pg_cron) — rodar depois de habilitar a extensão
 tests/run.mjs                      352 testes de segurança/regras (Postgres em memória, PGlite)
-../scripts/schema-diff.mjs         comparador migrações × produção (somente leitura)
+../scripts/schema-diff.mjs         comparador migrações × produção e antes/depois (somente leitura)
+migration-history.json             arquivo → versão aplicada em produção (null = pendente)
 ```
 
 ## Testar localmente (sem conta)
@@ -35,6 +36,24 @@ node scripts/schema-diff.mjs > /tmp/schema-diff.sql   # cole no SQL Editor de pr
 ```
 
 `node scripts/schema-diff.mjs --compact` gera um SQL menor (por códigos) e `--decode <códigos>` traduz o resultado.
+
+6. **Aplicar uma migração com prova de escopo** (sempre uma por vez, com aprovação do dono):
+
+```bash
+node scripts/schema-diff.mjs --expect supabase/migrations/<arquivo>.sql   # o que ela deve mudar (simulado)
+node scripts/schema-diff.mjs --snapshot-sql > /tmp/snap.sql               # rode em produção e salve como antes.json
+# aplique SÓ esse arquivo (apply_migration), rode /tmp/snap.sql de novo e salve como depois.json
+node scripts/schema-diff.mjs --verify antes.json depois.json supabase/migrations/<arquivo>.sql
+```
+
+   O `--verify` sai com código 4 se mudou qualquer objeto fora do esperado, se um objeto esperado ficou diferente do
+   que a migração produz ou se nada mudou. Nada é silenciado: tudo o que mudou aparece no relatório.
+
+7. **Registrar no histórico.** Produção grava a data e hora da aplicação como versão; o arquivo mantém a versão do
+   repositório. Depois de aplicar, preencha `prod` (e `sha`, o md5 do SQL aplicado) em `supabase/migration-history.json`.
+   Arquivo com `"prod": null` é pendente. O CI (`--check-manifest`) recusa arquivo sem registro e migração aplicada editada;
+   `--history-sql` + `--check-history historico.json` confere o mapa contra produção.
+   **Não use `supabase db push`**: com versões diferentes ele trataria tudo como pendente.
 
 ## Colocar no ar
 
