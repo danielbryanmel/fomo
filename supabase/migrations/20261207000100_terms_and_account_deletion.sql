@@ -1,6 +1,7 @@
--- Exclusão de conta segura. É aqui que accept_terms() e delete_my_account() são criadas pela primeira vez,
--- já endurecidas (search_path vazio, identidade só pelo token, validações) e com EXECUTE revogado de
--- public/anon logo após o create, na mesma migração. 20261202000150_beta só cria as colunas dos termos.
+-- Termos e exclusão de conta seguros. É aqui que accept_terms() e delete_my_account() são criadas pela
+-- primeira vez, já endurecidas (search_path vazio, identidade só pelo token, validações) e com EXECUTE
+-- revogado de public/anon logo após o create, na mesma migração. O aceite dos termos fica em user_prefs
+-- (sem acesso direto do app; colunas criadas em 20261207000050) e cada pessoa lê o próprio por my_preferences().
 --
 -- Problemas encontrados na auditoria de 07/12/2026:
 --  1) events.moderated_by, reports.handled_by e user_xp_transactions.reviewed_by não tinham ON DELETE:
@@ -33,7 +34,7 @@ alter table public.events drop constraint if exists events_created_by_fkey;
 alter table public.events add constraint events_created_by_fkey
   foreign key (created_by) references public.profiles (id) on delete set null;
 
--- 3) aceite dos termos: versão obrigatória e perfil precisa existir
+-- 3) aceite dos termos: versão obrigatória, perfil precisa existir, gravado em user_prefs (privado)
 create or replace function public.accept_terms(p_version text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare uid uuid := (select auth.uid());
@@ -42,11 +43,27 @@ begin
   if p_version is null or char_length(btrim(p_version)) not between 1 and 20 then
     raise exception 'invalid_version' using errcode = '22023';
   end if;
-  update public.profiles set terms_accepted_at = now(), terms_version = btrim(p_version) where id = uid;
-  if not found then raise exception 'profile_required' using errcode = '42501'; end if;
+  if not exists (select 1 from public.profiles where id = uid) then
+    raise exception 'profile_required' using errcode = '42501';
+  end if;
+  insert into public.user_prefs (user_id, terms_accepted_at, terms_version)
+  values (uid, now(), btrim(p_version))
+  on conflict (user_id) do update set terms_accepted_at = excluded.terms_accepted_at, terms_version = excluded.terms_version;
 end $$;
 revoke execute on function public.accept_terms(text) from public, anon;
 grant execute on function public.accept_terms(text) to authenticated;
+
+-- 3b) cada pessoa lê só as próprias preferências, agora com o aceite dos termos (mesmas chaves de antes + 2 novas)
+create or replace function public.my_preferences()
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce((select jsonb_build_object('categories', up.pref_categories, 'styles', up.pref_styles, 'setAt', up.prefs_set_at,
+    'nearby', up.push_nearby, 'nearbyAt', up.near_at, 'termsAcceptedAt', up.terms_accepted_at, 'termsVersion', up.terms_version)
+  from public.user_prefs up where up.user_id = (select auth.uid())),
+  jsonb_build_object('categories', '{}'::text[], 'styles', '{}'::text[], 'setAt', null, 'nearby', false, 'nearbyAt', null,
+    'termsAcceptedAt', null, 'termsVersion', null));
+$$;
+revoke execute on function public.my_preferences() from public, anon;
+grant execute on function public.my_preferences() to authenticated;
 
 -- 4) exclusão da própria conta: só quem está logado, só a própria conta
 create or replace function public.delete_my_account()

@@ -4,7 +4,7 @@
 migrations/                        36 migrações, aplicadas em ordem de versão (prefixo numérico ÚNICO)
 seed.sql                           categorias, níveis, regras de XP, config ao vivo, conquistas
 jobs.sql                           agendamentos (pg_cron) — rodar depois de habilitar a extensão
-tests/run.mjs                      347 testes de segurança/regras (Postgres em memória, PGlite)
+tests/run.mjs                      352 testes de segurança/regras (Postgres em memória, PGlite)
 ../scripts/schema-diff.mjs         comparador migrações × produção (somente leitura)
 ```
 
@@ -19,10 +19,14 @@ O CI (`.github/workflows/ci.yml`) roda os mesmos testes e o `tsc` a cada push.
 ## Regras para migrações
 
 1. **Versão única.** O prefixo do arquivo é a versão; dois arquivos com o mesmo prefixo fazem um deles não ser aplicado
-   (foi o que aconteceu com `beta` e `growth`, corrigido em 07/12/2026). O comparador e o CI recusam versões repetidas.
+   (foi o que aconteceu com `beta` e `growth`: a `beta` nunca chegou a produção e foi substituída em 07/12/2026).
+   O comparador e o CI recusam versões repetidas.
 2. **Não editar migração já aplicada.** Para mudar algo, crie uma migração nova.
 3. **Compatível com PostgreSQL 17** (produção). Os testes rodam em PGlite com PostgreSQL 18: evite recursos novos do 18.
-4. **Antes de aplicar em produção**, rode o comparador e confira que só aparece o que a migração nova vai mudar:
+4. **Dado privado não vai para `profiles`.** A tabela tem SELECT na tabela inteira para `anon` e `authenticated` e a
+   política deixa ler qualquer perfil: toda coluna nova fica pública. Dado só da pessoa vai para `user_prefs`
+   (sem acesso direto) e é lido por RPC, como `my_preferences()`.
+5. **Antes de aplicar em produção**, rode o comparador e confira que só aparece o que a migração nova vai mudar:
 
 ```bash
 cd supabase/tests && npm ci && cd ../..

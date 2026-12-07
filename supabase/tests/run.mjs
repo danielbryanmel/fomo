@@ -589,9 +589,14 @@ ok('demo_purge remove tudo', (await one(null, 'select (select count(*) from prof
 const Z = '00000000-0000-0000-0000-0000000000ff';
 await db.exec(`insert into auth.users (id, email) values ('${Z}', 'z@x')`);
 await as(Z, "select claim_profile('zeca_z', 'Zeca')");
-ok('termos: novo perfil começa sem aceite', (await one(Z, 'select terms_accepted_at from profiles where id=auth.uid()')).terms_accepted_at === null);
+ok('termos: novo perfil começa sem aceite', (await one(Z, "select my_preferences()->>'termsAcceptedAt' v")).v === null);
 await as(Z, "select accept_terms('2026-12')");
-ok('termos: aceite gravado com versão', (await one(Z, 'select terms_version v from profiles where id=auth.uid()')).v === '2026-12');
+ok('termos: aceite gravado com versão', (await one(Z, "select my_preferences()->>'termsVersion' v")).v === '2026-12');
+ok('termos: aceite não fica em profiles (que é legível por todos)', (await one(null, "select count(*)::int n from information_schema.columns where table_schema='public' and table_name='profiles' and column_name like 'terms%'")).n === 0);
+ok('termos: outra pessoa não lê o aceite (user_prefs fechado)', !!(await fails(A, `select terms_accepted_at from user_prefs where user_id='${Z}'`)));
+ok('termos: anônimo não lê o aceite', !!(await fails('anon', `select terms_accepted_at from user_prefs where user_id='${Z}'`)));
+ok('termos: my_preferences só devolve o próprio aceite', (await one(A, "select my_preferences()->>'termsVersion' v")).v === null);
+ok('termos: anônimo não chama my_preferences', !!(await fails('anon', 'select my_preferences()')));
 ok('termos: anônimo não aceita', !!(await fails('anon', "select accept_terms('x')")));
 await as(Z, "select create_post(gen_random_uuid(), 'tchau', '[]'::jsonb, null, 'Bar X', null, null, null, 'public', false)").catch(() => {});
 ok('excluir conta: anônimo não exclui', !!(await fails('anon', 'select delete_my_account()')));
