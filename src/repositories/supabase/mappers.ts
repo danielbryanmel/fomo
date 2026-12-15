@@ -1,4 +1,5 @@
 import { reportError } from '@/lib/errorReporter';
+import { TermsRequiredError } from '@/features/legal/consent';
 /**
  * Mapeamento snake_case (Postgres) → camelCase (domínio). Única camada que conhece nomes de coluna.
  */
@@ -101,6 +102,7 @@ export const presenceOf = (status: CheckInStatus | null | undefined) => (status 
 /** Mensagens amigáveis para erros lançados pelas funções do banco. */
 export function friendlyError(e: unknown): Error {
   const msg = (e as { message?: string })?.message ?? String(e);
+  if (msg.includes('terms_required')) return new TermsRequiredError();
   const far = /too_far:(\d+)/.exec(msg);
   if (far) return new Error(`Você parece estar a ${far[1]} m do local. O relato só vale para quem está lá.`);
   const map: Record<string, string> = {
@@ -112,6 +114,7 @@ export function friendlyError(e: unknown): Error {
     reserved_username: 'Esse @ é reservado.',
     blocked: 'Não é possível interagir com este perfil.',
     profile_required: 'Complete seu perfil antes de publicar.',
+    invalid_version: 'Os Termos foram atualizados. Atualize o app e tente de novo.',
     too_many_media: 'Máximo de 10 fotos por publicação.',
     not_authenticated: 'Entre na sua conta para continuar.',
     username_change_paid: 'Você já usou sua troca grátis de @. Novas trocas custarão R$ 9,90 (em breve).',

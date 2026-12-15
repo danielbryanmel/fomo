@@ -3,6 +3,7 @@
  * visibilidade previstas nas políticas RLS (docs/DATA_MODEL.md), para que a UI já seja
  * construída contra o comportamento real. Não é segurança — é simulação.
  */
+import { TERMS_VERSION } from '@/features/legal/consent';
 import { VENUES } from './venuesData';
 import * as db from '@/mocks/data';
 import type {
@@ -127,7 +128,9 @@ function matchesPrice(e: FomoEvent, price: string | undefined) {
 }
 
 const mockAnswers = new Map<string, boolean>();
-const mockPrefs = { categories: [] as string[], styles: [] as string[], setAt: null as string | null, nearby: false, nearbyAt: null as string | null };
+const mockPrefs = { categories: [] as string[], styles: [] as string[], setAt: null as string | null, nearby: false, nearbyAt: null as string | null,
+  // como no servidor: começa sem aceite; a folha de Termos aparece na 1ª ação que publica algo
+  termsAcceptedAt: null as string | null, termsVersion: null as string | null, termsRequiredVersion: TERMS_VERSION, termsCurrent: false };
 
 export const mockRepositories: Repositories = {
   live: mockLive,
@@ -443,6 +446,11 @@ export const mockRepositories: Repositories = {
     async answerInvite(eventId, _inviter, going) { await delay(60); mockAnswers.set(eventId, going); },
     async myInviteAnswer(eventId) { await delay(30); return mockAnswers.get(eventId) ?? null; },
     async myPreferences() { await delay(40); return { ...mockPrefs }; },
+    async acceptTerms(version) {
+      await delay(60);
+      if (version !== TERMS_VERSION) throw new Error('Versão dos termos desatualizada. Atualize o app.');
+      Object.assign(mockPrefs, { termsAcceptedAt: new Date().toISOString(), termsVersion: version, termsCurrent: true });
+    },
     async setPreferences(categories, styles) { await delay(60); Object.assign(mockPrefs, { categories, styles, setAt: new Date().toISOString() }); },
     async setNearby(on) { await delay(60); Object.assign(mockPrefs, { nearby: on, nearbyAt: on ? new Date().toISOString() : null }); },
     async betaMetrics(weeks = 8) {

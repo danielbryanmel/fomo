@@ -31,6 +31,9 @@ export const growthRepo: GrowthRepository = {
   async myPreferences() {
     return rpc<Preferences>('my_preferences');
   },
+  async acceptTerms(version) {
+    await rpc('accept_terms', { p_version: version });
+  },
   async setPreferences(categories, styles) {
     await rpc('set_preferences', { p_categories: categories, p_styles: styles });
   },

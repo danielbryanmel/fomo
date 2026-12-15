@@ -4,7 +4,7 @@
 migrations/                        36 migrações, aplicadas em ordem de versão (prefixo numérico ÚNICO)
 seed.sql                           categorias, níveis, regras de XP, config ao vivo, conquistas
 jobs.sql                           agendamentos (pg_cron) — rodar depois de habilitar a extensão
-tests/run.mjs                      352 testes de segurança/regras (Postgres em memória, PGlite)
+tests/run.mjs                      382 testes de segurança/regras (Postgres em memória, PGlite)
 ../scripts/schema-diff.mjs         comparador migrações × produção e antes/depois (somente leitura)
 migration-history.json             arquivo → versão aplicada em produção (null = pendente)
 ```
@@ -27,6 +27,11 @@ O CI (`.github/workflows/ci.yml`) roda os mesmos testes e o `tsc` a cada push.
 4. **Dado privado não vai para `profiles`.** A tabela tem SELECT na tabela inteira para `anon` e `authenticated` e a
    política deixa ler qualquer perfil: toda coluna nova fica pública. Dado só da pessoa vai para `user_prefs`
    (sem acesso direto) e é lido por RPC, como `my_preferences()`.
+4b. **Ação nova que publica algo ou registra presença exige os Termos no servidor.** RPC: chame
+   `private.require_terms()` (ou crie como porteiro, igual à migração `terms_gate`). Inserção direta: a tabela
+   precisa da política RESTRICTIVE `terms_required`. Classifique a função/tabela em `supabase/tests/run.mjs`
+   (o teste "toda função liberada para usuários está classificada" falha se esquecer) e o método em
+   `CONSENT_GATED` (`src/repositories/index.ts`). Denunciar, bloquear, excluir conta e "cheguei bem" nunca exigem.
 5. **Antes de aplicar em produção**, rode o comparador e confira que só aparece o que a migração nova vai mudar:
 
 ```bash

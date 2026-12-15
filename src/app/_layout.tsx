@@ -17,6 +17,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '@/components/ui';
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { ConsentHost } from '@/features/legal/ConsentSheet';
 import { captureReferrerFromUrl } from '@/features/invite';
 import { InstallBanner } from '@/components/ui/InstallBanner';
 import { UpdateBanner } from '@/components/ui/UpdateBanner';
@@ -162,6 +163,7 @@ export default function RootLayout() {
           <UpdateBanner />
           <InstallBanner />
           <PushSync />
+          <ConsentHost />
           <LaunchIntro />
         </ToastProvider>
         </AuthProvider>

@@ -5,6 +5,7 @@ import { Screen, Text } from '@/components/ui';
 import { TextTabs } from '@/components/ui/TextTabs';
 import { spacing } from '@/theme';
 import { LEGAL_OWNER } from '@/config/beta';
+import { TERMS_VERSION } from '@/features/legal/consent';
 
 const UPDATED = '2 de dezembro de 2026';
 
@@ -59,7 +60,7 @@ export default function LegalScreen() {
         <TextTabs tabs={[{ key: 'termos', label: 'Termos de uso' }, { key: 'privacidade', label: 'Privacidade' }]} value={tab} onChange={(k) => setTab(k as typeof tab)} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="caption" tone="muted">Versão de testes · atualizado em {UPDATED}</Text>
+        <Text variant="caption" tone="muted">Versão {TERMS_VERSION} (testes) · atualizado em {UPDATED}</Text>
         {blocks.map((b) => (
           <View key={b.h} style={styles.block}>
             <Text variant="headline">{b.h}</Text>

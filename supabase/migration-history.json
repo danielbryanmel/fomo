@@ -44,7 +44,8 @@
     "20261203000900_explorer_digest.sql": { "prod": "20261204013234" },
     "20261207000050_terms_consent_private.sql": { "prod": "20261207045436", "sha": "489fb6edec63970570ccb571abf856d4" },
     "20261207000100_terms_and_account_deletion.sql": { "prod": null },
-    "20261207000200_sync_with_production.sql": { "prod": null }
+    "20261207000200_sync_with_production.sql": { "prod": null },
+    "20261216000100_terms_gate.sql": { "prod": null }
   },
   "prodOnly": {
     "20261122220436": "seed_config: dados de configuração, hoje em supabase/seed.sql",

@@ -10,13 +10,15 @@ Leia também `AGENTS.md` (regras de Expo).
 ## Stack
 - Expo SDK 58 + Expo Router + TypeScript, PWA na Vercel: https://fomo-ten-tau.vercel.app
 - GitHub `danielbryanmel/fomo`, push na `main` = deploy. Conferir: `curl -s https://api.github.com/repos/danielbryanmel/fomo/commits/main/status`
-- Supabase projeto `eecdustglctcjirfbsrr` (RLS em tudo, regras em RPCs SECURITY DEFINER, helpers no schema `private`).
+- Supabase projeto `eecdustglctcjirfbsrr` = PRODUÇÃO (RLS em tudo, regras em RPCs SECURITY DEFINER, helpers no schema `private`).
+- Supabase `wxgedfotamcfqvewbfxh` (`fomo-dev`) = desenvolvimento e Preview da Vercel. Sem dados reais; schema igual ao de produção (conferido por impressão digital em 15/12/2026). Teste funcional só aqui. Preview da Vercel precisa apontar para ele (variáveis só em Preview/Development).
+- Termos: ações que publicam ou registram presença exigem o aceite NO SERVIDOR (migração `terms_gate`, `private.require_terms`). Lista única: `CONSENT_GATED` em `src/repositories/index.ts` + `GATED_RPC`/`GATED_TABLES` em `supabase/tests/run.mjs`. Função ou tabela nova de escrita sem classificação quebra o CI.
 - Edge Functions: `push-dispatch`, `login-username`. `api/og.js` = prévias de convite.
 - Repositórios no cliente: `src/repositories/{supabase,mock}` com a mesma interface (`types.ts`).
 
 ## Comandos
 - Tipos: `npx tsc --noEmit` (rotas tipadas: `CI=1 timeout 60 npx expo start --port 8099` para regenerar)
-- Testes do banco (PGlite): `cd supabase/tests && npm ci && node run.mjs` (352 passando em 07/12/2026)
+- Testes do banco (PGlite): `cd supabase/tests && npm ci && node run.mjs` (382 passando em 15/12/2026; também em PostgreSQL 17.12)
 - CI: `.github/workflows/ci.yml` roda `tsc` + testes do banco a cada push (não faz deploy).
 - Schema × produção (só leitura): `node scripts/schema-diff.mjs` gera um SELECT para rodar em produção que devolve só as diferenças.
 - Antes/depois de cada migração: `--expect`, `--snapshot-sql`, `--verify antes.json depois.json <arquivo>` (falha se mudar algo fora do escopo). Histórico: `supabase/migration-history.json` (arquivo → versão em produção, null = pendente), conferido por `--check-manifest` (CI) e `--check-history`. Testes: `node --test scripts/schema-diff.test.mjs`.

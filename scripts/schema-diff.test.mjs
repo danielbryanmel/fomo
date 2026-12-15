@@ -129,7 +129,7 @@ test('lê o JSON como o MCP devolve', () => {
 test('mapa: repositório atual está completo e o SQL aplicado da M1 está intacto', () => {
   const r = checkManifest();
   assert.equal(r.ok, true, r.problems.join('\n'));
-  assert.deepEqual(r.pending, [M2, '20261207000200_sync_with_production.sql']);
+  assert.deepEqual(r.pending, [M2, '20261207000200_sync_with_production.sql', '20261216000100_terms_gate.sql']);
   assert.equal(sqlChecksum(sql(M1)), loadManifest().files[M1].sha);
 });
 
