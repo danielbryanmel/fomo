@@ -11,7 +11,7 @@ Leia também `AGENTS.md` (regras de Expo).
 - Expo SDK 58 + Expo Router + TypeScript, PWA na Vercel: https://fomo-ten-tau.vercel.app
 - GitHub `danielbryanmel/fomo`, push na `main` = deploy. Conferir: `curl -s https://api.github.com/repos/danielbryanmel/fomo/commits/main/status`
 - Supabase projeto `eecdustglctcjirfbsrr` = PRODUÇÃO (RLS em tudo, regras em RPCs SECURITY DEFINER, helpers no schema `private`).
-- Supabase `wxgedfotamcfqvewbfxh` (`fomo-dev`) = desenvolvimento e Preview da Vercel. Sem dados reais; schema igual ao de produção (conferido por impressão digital em 15/12/2026). Teste funcional só aqui. Preview da Vercel precisa apontar para ele (variáveis só em Preview/Development).
+- Supabase `wxgedfotamcfqvewbfxh` (`fomo-dev`) = desenvolvimento e Preview. Sem dados reais; schema = repositório (774 objetos, 16/12/2026), 69 lugares iguais aos de produção, 3 contas de teste (sem aceite, aceite antigo, em dia). Preview/development SEMPRE usam o fomo-dev pelo código (`scripts/supabase-target.mjs`, build `scripts/build-web.mjs`), e `check-env.mjs` barra Preview com o banco de produção. Roadmap e estado: `docs/roadmap-fomo-2.md`.
 - Termos: ações que publicam ou registram presença exigem o aceite NO SERVIDOR (migração `terms_gate`, `private.require_terms`). Lista única: `CONSENT_GATED` em `src/repositories/index.ts` + `GATED_RPC`/`GATED_TABLES` em `supabase/tests/run.mjs`. Função ou tabela nova de escrita sem classificação quebra o CI.
 - Edge Functions: `push-dispatch`, `login-username`. `api/og.js` = prévias de convite.
 - Repositórios no cliente: `src/repositories/{supabase,mock}` com a mesma interface (`types.ts`).

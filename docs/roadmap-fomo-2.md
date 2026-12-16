@@ -1,0 +1,66 @@
+# FOMO 2.0 — Roadmap e estado real (16/12/2026)
+
+## Decisões que valem para todo o roadmap
+
+- **Estratégia híbrida**, **reconstrução incremental** e **direção visual: evoluir, não reconstruir tudo**.
+- **Público:** descoberta de lugares e vida noturna. **Tela inicial e Explore: o mapa.**
+- **Conteúdo social: misto** (lugares + o que a galera conta). **Base aberta** de estabelecimentos.
+- **Diferencial central:** informação dinâmica e confiável sobre o que acontece nos lugares **agora**
+  (recência, quantidade de relatos visível, "Seja o primeiro a contar como está"). Não virar catálogo.
+- Ordem das fases: 0 Fundação → 1 Mapa vivo (+ ao vivo por lugar logo em seguida) → 2 Fichas e base
+  aberta → 3 Social, listas, avaliações → 4 Expansão e inteligência.
+
+## Fase 0 — Fundação técnica confiável
+
+Critérios de aceite (cada um só conta com evidência verificável):
+
+| # | Critério | Estado | Evidência |
+|---|---|---|---|
+| 1 | CI roda `tsc` + testes do banco a cada push | ✅ | GitHub Actions verde no PR #1 |
+| 2 | Comparador schema × produção, histórico mapeado, `--verify` antes/depois | ✅ | `scripts/schema-diff.mjs`, 14+6 testes |
+| 3 | Aceite dos termos privado (`user_prefs`) em produção | ✅ | migração 1 aplicada e verificada (07/12) |
+| 4 | Migrações 2 e 3 (exclusão de conta segura, sync) em produção | ⏳ | aplicadas e verificadas só no fomo-dev |
+| 5 | Termos exigidos no servidor (`terms_gate`) em produção | ⏳ | 382 testes PGlite/PG17 + fomo-dev; falta produção |
+| 6 | App com aceite por ação publicado em produção | ⏳ | no PR #1; depende de merge + deploy aprovados |
+| 7 | Preview nunca usa o banco de produção (trava + escolha pelo código) | ✅ | build 28fb8f5 barrado; 0282672 verde; build local de Preview com vars de produção embute só o fomo-dev |
+| 8 | Evidência no Preview publicado (selo DEV, acessos chegando ao fomo-dev) | ⏳ | Preview atrás do login da Vercel; falta abrir uma vez |
+| 9 | fomo-dev funcional: schema = repositório, 69 lugares, 3 contas, login por @ | ✅ | impressão digital 774 = repo; hash dos 69 = produção; função v2 |
+| 10 | Testes A–H no ambiente de Preview | ⏳ | A e bloqueio dos termos já passaram pela API; rodada completa pendente |
+| 11 | Conferência semanal de divergências (só leitura) | ✅ | tarefa agendada, segundas 7h52 |
+
+**Fase 0: 6 de 11 critérios (55%).** Entregas restantes para fechar: **2**
+1. **0.2b — Validação do Preview** (critérios 8 e 10): ~0,5 dia + abrir o Preview uma vez.
+2. **0.2c — Release de produção** (critérios 4, 5 e 6), na ordem obrigatória:
+   migração 2 → migração 3 → merge + deploy do app → `terms_gate`, cada passo com aprovação e `--verify`.
+   ~0,5 dia de execução acompanhada.
+
+Instrumentação mínima e limpeza de variáveis antigas da Vercel saíram da Fase 0 (a primeira entra na 1.0;
+a segunda é defesa extra, porque o build já ignora as variáveis fora de produção).
+
+## Fase 1 — Mapa vivo
+
+### 1.0 Mapa Vivo (próxima entrega de produto) — 0%
+Especificação: `docs/plano-1.0-mapa-vivo.md`. Critérios de aceite:
+1. Mapa abre em lugares com estado ao vivo em até 2 s em 4G.
+2. Relato fora da validade nunca aparece como "agora"; idade do dado sempre visível.
+3. Chips: Bares, Baladas, Samba, Shows, Música ao vivo, Rooftops.
+4. Busca de lugares com e sem acento (hoje a busca do mapa usa `ilike` puro e diferencia acento).
+5. Nenhuma identidade de quem relatou ou fez check-in exposta.
+6. Instrumentação mínima (`app_events`, sem coordenadas, 90 dias).
+Dependências: Fase 0 fechada (termos em produção, porque "Contar como está" exige o aceite);
+tags dos 69 lugares revisadas pelo dono. Esforço: 3–4 dias.
+
+### 1.1 Ao vivo por lugar — 0%
+Bloco "Agora" na página do lugar, relatar sem rolê marcado, aviso "pode ter mudado" após 90 min, grau de
+confiança, "Pergunta pra galera". Esforço: ~3 dias.
+
+## Fases 2–4 — não iniciadas
+Fichas completas e base aberta (importação OpenStreetMap, horário verificado / "Aberto agora"),
+social/listas/avaliações, expansão e inteligência. Critérios a detalhar quando chegarem.
+
+## Percentual por critérios definidos
+- Fase 0: 6/11 (55%) · 1.0: 0/6 · 1.1: 0/5 (a detalhar).
+- Geral sobre os critérios já definidos: 6/22 (27%). Fases 2–4 ainda sem critérios, fora da conta.
+
+## Tempo restante estimado
+Fase 0: ~1 dia de trabalho + janelas de aprovação. 1.0: 3–4 dias. 1.1: ~3 dias.
