@@ -7,8 +7,13 @@ const admin = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { a
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 
 const ORIGINS = ['https://fomo-ten-tau.vercel.app', 'http://localhost:8081', 'http://localhost:8123'];
+// Só no projeto de desenvolvimento (fomo-dev): libera os endereços de Preview da Vercel.
+// Em produção a variável não existe e nada muda. Ex.: ^https://fomo-[a-z0-9-]+-fomo-7d70\.vercel\.app$
+const EXTRA = Deno.env.get('ALLOWED_ORIGIN_PATTERN');
+const extraRe = EXTRA ? new RegExp(EXTRA) : null;
+const allowed = (origin: string | null) => !!origin && (ORIGINS.includes(origin) || !!extraRe?.test(origin));
 const cors = (origin: string | null) => ({
-  'Access-Control-Allow-Origin': origin && ORIGINS.includes(origin) ? origin : ORIGINS[0]!,
+  'Access-Control-Allow-Origin': allowed(origin) ? origin! : ORIGINS[0]!,
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   Vary: 'Origin',
