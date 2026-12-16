@@ -43,6 +43,8 @@ jobs:
       - run: node scripts/schema-diff.mjs --check-manifest
       # o comparador antes/depois detecta alterações fora do escopo
       - run: node --test scripts/schema-diff.test.mjs
+      # Preview/development sempre no fomo-dev; trava contra Preview em produção
+      - run: node --test scripts/supabase-target.test.mjs
       # regras, RLS e privacidade (sai com erro se algum teste falhar)
       - run: node run.mjs
         working-directory: supabase/tests

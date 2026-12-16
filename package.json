@@ -48,7 +48,7 @@
     "typecheck": "tsc --noEmit",
     "export:web": "expo export --platform web",
     "preview:build": "node scripts/build-preview.mjs",
-    "build:web": "node scripts/check-env.mjs && expo export --platform web"
+    "build:web": "node scripts/build-web.mjs"
   },
   "private": true,
   "engines": {
