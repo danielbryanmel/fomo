@@ -409,6 +409,16 @@ export const supabaseRepositories: Repositories = {
   },
 
   venues: venuesRepo,
+  analytics: {
+    log(name, props) {
+      // fire-and-forget: instrumentação nunca atrasa nem quebra a tela
+      try {
+        void sb().rpc('log_app_event', { p_name: name, p_props: props ?? {} }).then(() => undefined, () => undefined);
+      } catch {
+        /* sem sessão ou sem rede: ignora */
+      }
+    },
+  },
   growth: growthRepo,
   messages: messagesRepo,
   groups: { ...groupsRepo, ...groupsSafety },

@@ -1,0 +1,80 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
+import { compareLive, venueLiveView, type LiveLimits, type VenueLiveView } from '@/features/live/freshness';
+import { regionToBounds, type Region } from '@/lib/geo';
+import { repositories } from '@/repositories';
+import type { GeoPoint, LiveVenue } from '@/types/domain';
+
+export type LiveVenueItem = { v: LiveVenue; view: VenueLiveView };
+
+const REFRESH_MS = 60_000; // nova consulta (só com a tela visível)
+const TICK_MS = 30_000; // recalcula "há X min" e vencimento sem ir ao servidor
+
+const visible = () => (Platform.OS === 'web' ? typeof document === 'undefined' || document.visibilityState === 'visible' : AppState.currentState === 'active');
+
+/**
+ * Mapa vivo: lugares da área visível com estado ao vivo.
+ * O servidor agrega e ordena; o app só reaplica a validade ao relógio de agora (app aberto por horas)
+ * usando os limites e o relógio do próprio servidor.
+ */
+export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: string | null, query: string) {
+  const [venues, setVenues] = useState<LiveVenue[]>([]);
+  const [limits, setLimits] = useState<LiveLimits>({ ttlMin: 90, freshMin: 30 });
+  const [offsetMs, setOffsetMs] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+  const [loadedAt, setLoadedAt] = useState<number | null>(null);
+  const req = useRef(0);
+
+  const load = useCallback(async () => {
+    const id = ++req.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const pad = { ...region, latitudeDelta: region.latitudeDelta * 1.2, longitudeDelta: region.longitudeDelta * 1.2 };
+      const r = await repositories.venues.liveInBounds({ bounds: regionToBounds(pad), origin, chip, query });
+      if (id !== req.current) return;
+      const t = Date.now();
+      const server = Date.parse(r.serverTime);
+      setOffsetMs(Number.isNaN(server) ? 0 : server - t);
+      setLimits({ ttlMin: r.ttlMin, freshMin: r.freshMin });
+      setVenues(r.venues);
+      setNow(t);
+      setLoadedAt(t);
+    } catch (e) {
+      if (id === req.current) setError(e instanceof Error ? e : new Error(String(e)));
+    } finally {
+      if (id === req.current) setLoading(false);
+    }
+  }, [region, origin, chip, query]);
+
+  useEffect(() => {
+    const t = setTimeout(() => void load(), 250);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  // relógio local para idade e vencimento; consulta nova a cada minuto se a tela estiver à vista
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), TICK_MS);
+    const refresh = setInterval(() => { if (visible()) void load(); }, REFRESH_MS);
+    const onVisible = () => { if (visible()) { setNow(Date.now()); void load(); } };
+    let sub: { remove: () => void } | null = null;
+    if (Platform.OS === 'web' && typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
+    else sub = AppState.addEventListener('change', onVisible);
+    return () => {
+      clearInterval(tick);
+      clearInterval(refresh);
+      if (Platform.OS === 'web' && typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
+      sub?.remove();
+    };
+  }, [load]);
+
+  const items = useMemo<LiveVenueItem[]>(
+    () => venues.map((v) => ({ v, view: venueLiveView(v, now, limits, offsetMs) })).sort(compareLive),
+    [venues, now, limits, offsetMs],
+  );
+  const liveCount = items.filter((i) => i.view.freshness !== 'none').length;
+
+  return { items, liveCount, loading, error, retry: load, loadedAt, now, offsetMs, limits };
+}

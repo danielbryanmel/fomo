@@ -70,6 +70,7 @@ export default function ReportScreen() {
     try {
       const r = await repositories.live.submit({ eventId: event.data.id, crowd, vibe, queue, music, location: point });
       if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      repositories.analytics.log('report_sent', { event_id: event.data.id });
       setDone({ xp: r.xpPending, verified: r.presenceVerified, presenceXp: r.presenceXp });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Não foi possível enviar agora.');

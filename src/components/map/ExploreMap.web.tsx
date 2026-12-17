@@ -16,6 +16,9 @@ import { useEffect, useImperativeHandle, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { Region } from '@/lib/geo';
 import { CROWD_LABEL } from '@/config/live';
+import type { LiveVenueItem } from '@/features/explore/useLiveVenues';
+import { ageLabel } from '@/features/live/freshness';
+import { liveA11y, liveTitle } from '@/features/live/liveText';
 import { colors, heatScale, radius, spacing, themeMode, useThemeMode } from '@/theme';
 import type { GeoPoint, MapEvent, Venue } from '@/types/domain';
 import type { ExploreMapProps } from './ExploreMap.types';
@@ -64,6 +67,16 @@ function injectCss() {
     .fomo-map.z15 .fomo-pin-dot.later { transform: scale(1.3); opacity: 1; }
     .fomo-pin-label.later { display: none; }
     .fomo-map.z15 .fomo-pin-label.later { display: block; }
+    /* Mapa vivo: lugar é o protagonista. Ao vivo = ponto cheio na cor da lotação; envelhecendo = apagado;
+       sem relato = anel vazio pequeno (nome só de perto). */
+    .fomo-live { display: flex; align-items: center; gap: 5px; cursor: pointer; -webkit-tap-highlight-color: transparent; padding: 6px; margin: -6px; }
+    .fomo-live .d { position: relative; flex: none; border-radius: 999px; box-sizing: border-box; transition: transform .2s; }
+    .fomo-live:hover .d { transform: scale(1.2); }
+    .fomo-live.aging .d, .fomo-live.aging .fomo-pin-label { opacity: .62; }
+    .fomo-live.none .fomo-pin-label { display: none; font-weight: 600; color: ${colors.textSecondary}; }
+    .fomo-map.z15 .fomo-live.none .fomo-pin-label, .fomo-live.none.sel .fomo-pin-label { display: block; }
+    .fomo-live .fomo-pin-label b { font-weight: 800; }
+    .fomo-live .fomo-pin-label i { font-style: normal; font-weight: 600; color: ${colors.textMuted}; }
     .fomo-user { position: relative; width: 18px; height: 18px; }
     .fomo-user::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; background: ${colors.text}; opacity: .16; animation: fomoPulse 2.2s ease-out infinite; }
     .fomo-user::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: ${colors.text}; border: 5px solid ${colors.background}; box-sizing: border-box; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
@@ -100,6 +113,20 @@ function pinHtml(e: MapEvent, selected: boolean, founder = false) {
   }${founder ? `<div class="fomo-pin-founder" title="Tem fundador aqui" style="width:${size + 10}px;height:${size + 10}px"></div>` : ''}<div class="fomo-pin-dot${later ? ' later' : ''}" style="${dot}"></div></div>${label}`;
 }
 
+function liveVenueHtml({ v, view }: LiveVenueItem, selected: boolean) {
+  const live = view.freshness !== 'none';
+  const color = view.crowd ? heatScale[view.crowd].dot : live ? colors.text : colors.textMuted;
+  const size = selected ? 20 : live ? 16 : 9;
+  const dot = live
+    ? `width:${size}px;height:${size}px;background:${color};border:${selected ? 3 : 0}px solid ${colors.text};`
+    : `width:${size}px;height:${size}px;background:${colors.background};border:${selected ? 3 : 2}px solid ${selected ? colors.text : color};`;
+  const halo = view.crowd === 4 && view.freshness === 'fresh'
+    ? `<div class="fomo-pin-halo" style="left:-7px;top:-7px;width:${size + 14}px;height:${size + 14}px;background:${color}"></div>` : '';
+  const state = live
+    ? ` <b style="color:${view.crowd ? heatScale[view.crowd].ink : colors.text}">${esc(liveTitle(view))}</b> <i>${esc(ageLabel(view.ageMin))}</i>` : '';
+  return `<div class="d" style="${dot}">${halo}</div><div class="fomo-pin-label${selected ? ' sel' : ''}">${esc(v.name)}${state}</div>`;
+}
+
 function regionOf(map: MLMap): Region {
   const b = map.getBounds();
   const c = b.getCenter();
@@ -129,16 +156,16 @@ function circle(p: GeoPoint, meters: number): GeoJSON.FeatureCollection {
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, onRegionChangeComplete, userLocation, userAccuracyM, bottomInset, topInset, venues = [], onVenuePress, founderIds }: ExploreMapProps) {
+export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, onRegionChangeComplete, userLocation, userAccuracyM, bottomInset, topInset, venues = [], onVenuePress, founderIds, liveVenues, selectedVenueId = null, onVenueSelect }: ExploreMapProps) {
   const host = useRef<HTMLElement | null>(null);
   const mapRef = useRef<MLMap | null>(null);
   const ready = useRef(false);
   const markers = useRef(new Map<string, { m: Marker; key: string }>());
   const userMarker = useRef<Marker | null>(null);
-  const latest = useRef({ events, selectedId, userLocation, userAccuracyM, founderIds });
-  latest.current = { events, selectedId, userLocation, userAccuracyM, founderIds };
-  const cb = useRef({ onSelect, onRegionChangeComplete, onVenuePress });
-  cb.current = { onSelect, onRegionChangeComplete, onVenuePress };
+  const latest = useRef({ events, selectedId, userLocation, userAccuracyM, founderIds, liveVenues, selectedVenueId });
+  latest.current = { events, selectedId, userLocation, userAccuracyM, founderIds, liveVenues, selectedVenueId };
+  const cb = useRef({ onSelect, onRegionChangeComplete, onVenuePress, onVenueSelect });
+  cb.current = { onSelect, onRegionChangeComplete, onVenuePress, onVenueSelect };
   const venueMarkers = useRef(new Map<string, Marker>());
   const insets = useRef({ top: topInset, bottom: bottomInset });
   insets.current = { top: topInset, bottom: bottomInset };
@@ -211,12 +238,66 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
     }
     setTimeout(declutter, 450); // espera a animação de entrada (as caixas mudam de lugar)
     for (const [id, v] of markers.current) {
-      if (!seen.has(id)) {
+      if (!id.startsWith('v:') && !seen.has(id)) {
         v.m.remove();
         markers.current.delete(id);
       }
     }
     if (ready.current) (map.getSource('heat') as GeoJSONSource | undefined)?.setData(heatData(evs));
+  };
+
+  /** Pins de lugar do mapa vivo (chaves "v:<id>" no mesmo mapa de marcadores, para o declutter valer para todos). */
+  const syncLive = () => {
+    const map = mapRef.current;
+    const items = latest.current.liveVenues;
+    if (!map || !items) return;
+    const sel = latest.current.selectedVenueId;
+    const seen = new Set<string>();
+    items.forEach((it, i) => {
+      const id = `v:${it.v.id}`;
+      seen.add(id);
+      const isSel = it.v.id === sel;
+      const { view } = it;
+      const key = `${isSel}|${view.freshness}|${view.crowd ?? 0}|${view.reports}|${view.ageMin ?? ''}|${it.v.name}`;
+      // prioridade do rótulo: selecionado > recente (por lotação) > envelhecendo > sem relato
+      const z = isSel ? '50' : view.freshness === 'fresh' ? String(10 + (view.crowd ?? 0)) : view.freshness === 'aging' ? '5' : '1';
+      const cls = `fomo-live ${view.freshness}${isSel ? ' sel' : ''}`;
+      const cur = markers.current.get(id);
+      if (cur) {
+        cur.m.setLngLat([it.v.longitude, it.v.latitude]);
+        const el = cur.m.getElement().firstElementChild as HTMLElement;
+        if (cur.key !== key) {
+          el.className = cls;
+          el.innerHTML = liveVenueHtml(it, isSel);
+          el.setAttribute('aria-label', liveA11y(it.v.name, view));
+          cur.key = key;
+        }
+        cur.m.getElement().style.zIndex = z;
+        return;
+      }
+      const el = document.createElement('div');
+      const inner = document.createElement('div');
+      inner.className = cls;
+      inner.innerHTML = liveVenueHtml(it, isSel);
+      inner.setAttribute('role', 'button');
+      inner.setAttribute('aria-label', liveA11y(it.v.name, view));
+      inner.style.animation = `fomoPinIn .45s cubic-bezier(.2,1.4,.4,1) ${Math.min(i, 14) * 25}ms both`;
+      el.appendChild(inner);
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        cb.current.onVenueSelect?.(it.v.id);
+      });
+      const m = new maplibregl.Marker({ element: el, anchor: 'left', offset: [-12, 0] }).setLngLat([it.v.longitude, it.v.latitude]).addTo(map);
+      el.style.zIndex = z;
+      markers.current.set(id, { m, key });
+    });
+    for (const [id, v] of markers.current) {
+      if (id.startsWith('v:') && !seen.has(id)) {
+        v.m.remove();
+        markers.current.delete(id);
+      }
+    }
+    setTimeout(declutter, 450);
   };
 
   const syncUser = () => {
@@ -300,6 +381,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       applyMapTheme(map, themeMode());
       ready.current = true;
       syncPins();
+      syncLive();
       syncUser();
       // o "calor da noite" respira devagar — a cidade parece viva sem distrair
       if (!reduceMotion()) {
@@ -327,7 +409,10 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
     zoomClass();
     map.on('idle', () => requestAnimationFrame(declutter));
     setTimeout(declutter, 900); // depois da animação de entrada das etiquetas
-    map.on('click', () => cb.current.onSelect(null));
+    map.on('click', () => {
+      cb.current.onSelect(null);
+      cb.current.onVenueSelect?.(null);
+    });
     const ro = new ResizeObserver(() => map.resize());
     ro.observe(el);
     syncPins();
@@ -346,6 +431,20 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(syncPins, [events, selectedId, founderIds]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(syncLive, [liveVenues, selectedVenueId]);
+  // lugar selecionado entra na área visível
+  useEffect(() => {
+    const map = mapRef.current;
+    const it = liveVenues?.find((x) => x.v.id === selectedVenueId);
+    if (!map || !it) return;
+    const pt = map.project([it.v.longitude, it.v.latitude]);
+    const { height } = map.getContainer().getBoundingClientRect();
+    if (pt.y < insets.current.top + 40 || pt.y > height - insets.current.bottom - 40) {
+      map.easeTo({ center: [it.v.longitude, it.v.latitude], padding: pad(), duration: reduceMotion() ? 0 : 600 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedVenueId]);
   // tema claro/escuro: só as cores das camadas
   const mode = useThemeMode();
   useEffect(() => {
@@ -400,7 +499,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <View ref={host as never} style={StyleSheet.absoluteFill} accessibilityLabel="Mapa dos rolês" />
+      <View ref={host as never} style={StyleSheet.absoluteFill} accessibilityLabel="Mapa dos lugares" />
       <View style={[styles.zoom, { top: topInset + spacing.md }]}>
         <Pressable onPress={() => mapRef.current?.zoomIn({ duration: reduceMotion() ? 0 : 300 })} style={styles.zoomBtn} accessibilityRole="button" accessibilityLabel="Aproximar">
           <Plus size={18} color={colors.text} />

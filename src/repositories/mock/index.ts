@@ -5,6 +5,27 @@
  */
 import { TERMS_VERSION } from '@/features/legal/consent';
 import { VENUES } from './venuesData';
+import { LIVE_RULES } from '@/config/live';
+
+/** Demonstração: mesma taxonomia da tabela venue_tags (o servidor é a fonte de verdade). */
+const MOCK_TAGS = [
+  { slug: 'bares', label: 'Bares', kinds: ['bar', 'pub'] },
+  { slug: 'baladas', label: 'Baladas', kinds: ['balada'] },
+  { slug: 'samba', label: 'Samba', kinds: ['samba'] },
+  { slug: 'shows', label: 'Shows', kinds: ['casa_de_show'] },
+  { slug: 'musica_ao_vivo', label: 'Música ao vivo', kinds: [] as string[] },
+  { slug: 'rooftops', label: 'Rooftops', kinds: [] as string[] },
+];
+/** Mesmas tags extras propostas em supabase/data/venue-tags-1.0.sql. */
+const MOCK_EXTRA: Record<string, string[]> = {
+  'Domi Rooftop': ['rooftops'], 'Esther Rooftop': ['rooftops'], 'High Line Bar': ['rooftops'], 'Rooftop Augusta': ['rooftops'],
+  'Terraço Itália': ['rooftops'], 'Tetto Rooftop Lounge': ['rooftops'], 'A Balsa': ['rooftops'],
+  'Blue Note São Paulo': ['musica_ao_vivo'], 'Bourbon Street Music Club': ['musica_ao_vivo'], 'Casa de Francisca': ['musica_ao_vivo', 'samba'],
+  'Casa Natura Musical': ['musica_ao_vivo'], 'Mundo Pensante': ['musica_ao_vivo'], 'Bar Brahma': ['musica_ao_vivo'], 'Bar Templo': ['musica_ao_vivo'],
+  'Ó do Borogodó': ['musica_ao_vivo'],
+};
+const mockChips = (kind: string, name = '') => MOCK_TAGS.filter((t) => t.kinds.includes(kind) || (MOCK_EXTRA[name] ?? []).includes(t.slug)).map((t) => t.slug);
+const foldText = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 import * as db from '@/mocks/data';
 import type {
   ContentVisibility,
@@ -487,7 +508,40 @@ export const mockRepositories: Repositories = {
     },
     async founderSpots() { await delay(60); return db.events.slice(0, 2).map((e) => e.id); },
   },
+  analytics: { log() { /* demonstração: não registra nada */ } },
   venues: {
+    async liveInBounds(q) {
+      await delay(90);
+      const term = foldText(q.query.trim());
+      const now = Date.now();
+      // demonstração: cada rolê fictício acontecendo agora "empresta" seus relatos ao lugar real mais próximo (até 800 m)
+      const liveEvents = db.events.filter((e) => isHappeningNow(e, now));
+      const nearestVenue = new Map<string, string>();
+      for (const e of liveEvents) {
+        const best = VENUES.map((v) => ({ v, d: distanceM(v, e) })).filter((x) => x.d <= 800).sort((a, z) => a.d - z.d)[0];
+        if (best && !nearestVenue.has(best.v.id)) nearestVenue.set(best.v.id, e.id);
+      }
+      const venues = VENUES.filter((v) => v.latitude >= q.bounds.south && v.latitude <= q.bounds.north && v.longitude >= q.bounds.west && v.longitude <= q.bounds.east)
+        .map((v) => {
+          const chips = mockChips(v.kind, v.name);
+          const evId = nearestVenue.get(v.id);
+          const ev = evId ? db.events.find((e) => e.id === evId) : undefined;
+          const st = ev ? computeLiveStatus(ev.id, now) : null;
+          return {
+            id: v.id, name: v.name, kind: v.kind, neighborhood: v.neighborhood, address: v.address, latitude: v.latitude, longitude: v.longitude,
+            geoPrecision: v.geoPrecision, chips, distanceM: q.origin ? Math.round(distanceM(q.origin, v)) : null, checkinsNow: null,
+            live: { reportsCount: st?.reportsCount ?? 0, minReports: LIVE_RULES.minReportsToShow, lastReportAt: st?.lastReportAt ?? null,
+              crowd: st?.crowd ?? null, vibe: st?.vibe ?? null, queue: st?.queue ?? null, music: st?.music ?? null },
+          };
+        })
+        .filter((v) => (!q.chip || v.chips.includes(q.chip)) && (!term || foldText(v.name).includes(term) || foldText(v.neighborhood ?? '').includes(term)))
+        .sort((a, z) => Number(z.live.reportsCount > 0) - Number(a.live.reportsCount > 0) || (a.distanceM ?? 0) - (z.distanceM ?? 0));
+      return { serverTime: new Date(now).toISOString(), ttlMin: LIVE_RULES.reportTtlMin, freshMin: 30, venues };
+    },
+    async tags() {
+      await delay(30);
+      return MOCK_TAGS.map(({ slug, label }) => ({ slug, label }));
+    },
     async inBounds(b, origin) {
       await delay(80);
       return VENUES.filter((v) => v.latitude >= b.south && v.latitude <= b.north && v.longitude >= b.west && v.longitude <= b.east)
