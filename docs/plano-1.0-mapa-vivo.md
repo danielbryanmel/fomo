@@ -1,6 +1,6 @@
 # FOMO 2.0 · Entrega 1.0 — Mapa vivo (preparação)
 
-Status: **especificação** (15/12/2026). Nada implementado nem aplicado. Começa depois do fechamento da 0.2.
+Status: **implementada no fomo-dev** (17/12/2026), branch `fomo2/1.0-mapa-vivo`. Produção: nada aplicado.
 
 ## Objetivo (do documento mestre)
 
