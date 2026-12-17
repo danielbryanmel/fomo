@@ -18,7 +18,7 @@ Leia também `AGENTS.md` (regras de Expo).
 
 ## Comandos
 - Tipos: `npx tsc --noEmit` (rotas tipadas: `CI=1 timeout 60 npx expo start --port 8099` para regenerar)
-- Testes do banco (PGlite): `cd supabase/tests && npm ci && node run.mjs` (382 passando em 15/12/2026; também em PostgreSQL 17.12)
+- Testes do banco (PGlite): `cd supabase/tests && npm ci && node run.mjs` (398 passando em 17/12/2026; também em PostgreSQL 17.12)
 - CI: `.github/workflows/ci.yml` roda `tsc` + testes do banco a cada push (não faz deploy).
 - Schema × produção (só leitura): `node scripts/schema-diff.mjs` gera um SELECT para rodar em produção que devolve só as diferenças.
 - Antes/depois de cada migração: `--expect`, `--snapshot-sql`, `--verify antes.json depois.json <arquivo>` (falha se mudar algo fora do escopo). Histórico: `supabase/migration-history.json` (arquivo → versão em produção, null = pendente), conferido por `--check-manifest` (CI) e `--check-history`. Testes: `node --test scripts/schema-diff.test.mjs`.

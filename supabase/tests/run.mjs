@@ -506,8 +506,10 @@ ok('lugares 3: seed reexecutável', (await one(null, "select count(*)::int n fro
 ok('noite no lugar: precisa de login', !!(await fails(null, `select open_venue_night('${domi}')`)));
 const night1 = (await one(B, `select open_venue_night('${domi}') id`)).id;
 const night2 = (await one(A, `select open_venue_night('${domi}') id`)).id;
-const nightEv = await one(null, `select status, venue_id, opened_by, title from events where id = '${night1}'`);
-ok('noite no lugar: abre rolê aprovado ligado ao lugar e reaproveita', night1 === night2 && nightEv.status === 'approved' && nightEv.venue_id === domi && nightEv.opened_by === B && nightEv.title === 'Noite no Domi Rooftop');
+const nightEv = await one(null, `select status, venue_id, created_by, moderated_by, title from events where id = '${night1}'`);
+const nightOpener = await one(null, `select user_id from private.venue_night_openers where event_id = '${night1}'`);
+ok('noite no lugar: abre rolê aprovado ligado ao lugar e reaproveita', night1 === night2 && nightEv.status === 'approved' && nightEv.venue_id === domi && nightOpener?.user_id === B && nightEv.title === 'Noite no Domi Rooftop');
+ok('noite no lugar: sem autor nem moderador públicos', nightEv.created_by === null && nightEv.moderated_by === null);
 ok('noite no lugar: dá check-in no rolê aberto', !!(await one(B, `select check_in('${night1}', 'public', 0) p`)).p);
 const netao = (await one(null, "select id from venues where name = 'Bar do Netão'")).id;
 ok('noite no lugar: lugar inexistente é recusado', !!(await fails(B, "select open_venue_night('00000000-0000-0000-0000-000000000000')")));
@@ -780,6 +782,50 @@ ok('desbravador: aparece no perfil', (await one(A, 'select profile_honors($1) h'
 ok('crédito: mostra o @ de quem colocou', !!(await one('anon', 'select venue_credit($1) c', [v1])).c?.username);
 ok('resumo moderação: roda sem erro', typeof (await one(null, 'select private.enqueue_mod_digest() n')).n === 'number');
 ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.enqueue_mod_digest()')));
+
+// ── Privacidade da "noite do lugar": ninguém descobre quem abriu (anônimo ou terceiro logado)
+{
+  const venuesNight = (await db.query(`select id from venues where is_active and source = 'curadoria' order by name limit 7`)).rows.map((r) => r.id);
+  // pessoa nova (C já criou vários rolês hoje e cairia no limite de sugestões do events_submit_guard)
+  const R = '00000000-0000-0000-0000-0000000000cc';
+  await db.exec(`insert into auth.users (id, email) values ('${R}', 'r@x')`);
+  await as(R, "select claim_profile('rita_r', 'Rita')");
+  await as(R, 'select accept_terms($1)', [TERMS]);
+  const C = R; // nos testes abaixo, "C" é quem abre a noite
+  const nv = (await one(C, 'select open_venue_night($1) id', [venuesNight[0]])).id;
+  const opener = (await one(null, 'select user_id from private.venue_night_openers where event_id = $1', [nv]))?.user_id;
+  ok('privacidade noite: quem abriu fica só no registro privado', opener === C);
+  const leak = async (who, sql, params) => {
+    const r = await as(who, sql, params);
+    return JSON.stringify(r.rows).includes(C);
+  };
+  for (const who of ['anon', D]) {
+    const label = who === 'anon' ? 'anônimo' : 'terceiro logado';
+    ok(`privacidade noite: ${label} não vê quem abriu no rolê (select *)`, !(await leak(who, 'select * from events where id = $1', [nv])));
+    ok(`privacidade noite: ${label} não acha a coluna opened_by`, /opened_by/.test((await fails(who, 'select opened_by from events where id = $1', [nv])) ?? ''));
+    ok(`privacidade noite: ${label} não lê o registro privado`, !!(await fails(who, 'select * from private.venue_night_openers')));
+    ok(`privacidade noite: ${label} não vê quem abriu na presença`, !(await leak(who, 'select event_presence($1) p', [nv])));
+  }
+  ok('privacidade noite: mapa (events_in_bounds) não traz quem abriu', !(await leak(D, 'select events_in_bounds(90, -90, 180, -180) j')));
+  ok('privacidade noite: ao vivo não traz quem abriu', !(await leak(D, 'select live_status($1) s', [nv])));
+  ok('privacidade noite: nenhuma coluna pública de events guarda quem abriu',
+    (await one(null, `select count(*)::int n from information_schema.columns where table_schema = 'public' and table_name = 'events' and column_name = 'opened_by'`)).n === 0);
+  ok('privacidade noite: tabela privada sem acesso direto para app', (await one(null, `select (has_table_privilege('anon', 'private.venue_night_openers', 'select')
+     or has_table_privilege('authenticated', 'private.venue_night_openers', 'select')) x`)).x === false);
+  // limite de 5 noites por pessoa em 24 h continua valendo (agora pelo registro privado)
+  for (let i = 1; i <= 4; i++) await one(C, 'select open_venue_night($1) id', [venuesNight[i]]);
+  ok('privacidade noite: limite de 5 noites/24 h continua', /rate_limited/.test((await fails(C, 'select open_venue_night($1)', [venuesNight[5]])) ?? ''));
+  // excluir a conta apaga o vínculo, mas a noite (conteúdo da comunidade) fica
+  const Q = '00000000-0000-0000-0000-0000000000bb';
+  await db.exec(`insert into auth.users (id, email) values ('${Q}', 'q@x')`);
+  await as(Q, "select claim_profile('quinn_q', 'Quinn')");
+  await as(Q, 'select accept_terms($1)', [TERMS]);
+  const nq = (await one(Q, 'select open_venue_night($1) id', [venuesNight[6]])).id;
+  await as(Q, 'select delete_my_account()');
+  ok('privacidade noite: excluir a conta apaga o vínculo e mantém a noite',
+    (await one(null, 'select count(*)::int n from private.venue_night_openers where event_id = $1', [nq])).n === 0
+    && (await one(null, 'select count(*)::int n from events where id = $1', [nq])).n === 1);
+}
 
 // ── Termos exigidos no servidor (sem atalho pelo app)
 const GATED_RPC = ['add_place', 'add_to_group_chat', 'check_in', 'create_group', 'create_group_chat', 'create_poll', 'create_post',

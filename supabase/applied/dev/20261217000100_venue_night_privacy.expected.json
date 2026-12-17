@@ -1,0 +1,14 @@
+{
+  "keys": [
+    "c:events",
+    "f:private.open_venue_night__impl(p_venue_id uuid)",
+    "i:events_opened_by_idx",
+    "k:events.events_opened_by_fkey"
+  ],
+  "after": {
+    "c:events": "f8e132aacde6f050",
+    "f:private.open_venue_night__impl(p_venue_id uuid)": "bcb6f4d5887f92f1",
+    "i:events_opened_by_idx": null,
+    "k:events.events_opened_by_fkey": null
+  }
+}
