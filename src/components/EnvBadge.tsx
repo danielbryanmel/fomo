@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { isProductionBackend, supabaseRef } from '@/config/env';
+import { buildCommit, isProductionBackend, supabaseRef } from '@/config/env';
 
 /**
  * Selo de ambiente: aparece em qualquer build que NÃO usa o Supabase de produção (Preview, local).
@@ -9,7 +9,7 @@ export function EnvBadge() {
   if (isProductionBackend) return null;
   return (
     <View pointerEvents="none" style={styles.wrap} accessibilityLabel={`Ambiente de desenvolvimento ${supabaseRef || 'mock'}`}>
-      <Text style={styles.text}>DEV · {supabaseRef || 'mock'}</Text>
+      <Text style={styles.text}>DEV · {supabaseRef || 'mock'}{buildCommit ? ` · ${buildCommit}` : ''}</Text>
     </View>
   );
 }

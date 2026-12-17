@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { DEV, PROD_REF, refOf, resolveSupabaseEnv } from './supabase-target.mjs';
+import { buildCommit, DEV, PROD_REF, refOf, resolveSupabaseEnv } from './supabase-target.mjs';
 
 const PROD_URL = `https://${PROD_REF}.supabase.co`;
 const vercelVars = { EXPO_PUBLIC_SUPABASE_URL: PROD_URL, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_prod', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'anon_prod' };
@@ -43,4 +43,10 @@ test('trava: Preview com URL de produção falha; Produção com outro banco fal
   assert.equal(check({ VERCEL_ENV: 'production', EXPO_PUBLIC_SUPABASE_URL: DEV.url, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'k' }).status, 1);
   assert.equal(check({ VERCEL_ENV: 'preview', EXPO_PUBLIC_SUPABASE_URL: DEV.url, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'k' }).status, 0);
   assert.equal(check({ VERCEL_ENV: 'production', EXPO_PUBLIC_SUPABASE_URL: PROD_URL, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'k' }).status, 0);
+});
+
+test('commit do build: 7 caracteres do SHA da Vercel, vazio se ausente ou estranho', () => {
+  assert.equal(buildCommit({ VERCEL_GIT_COMMIT_SHA: '0282672abcdef0123456789abcdef0123456789a' }), '0282672');
+  assert.equal(buildCommit({}), '');
+  assert.equal(buildCommit({ VERCEL_GIT_COMMIT_SHA: '<script>' }), '');
 });

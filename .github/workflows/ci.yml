@@ -45,6 +45,8 @@ jobs:
       - run: node --test scripts/schema-diff.test.mjs
       # Preview/development sempre no fomo-dev; trava contra Preview em produção
       - run: node --test scripts/supabase-target.test.mjs
+      # cada rollback de migração pendente devolve o schema ao estado anterior
+      - run: node --test scripts/rollback.test.mjs
       # regras, RLS e privacidade (sai com erro se algum teste falhar)
       - run: node run.mjs
         working-directory: supabase/tests

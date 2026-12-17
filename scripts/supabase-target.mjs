@@ -21,6 +21,11 @@ export function refOf(url) {
   return /^https:\/\/([a-z0-9]+)\.supabase\.co/.exec(url ?? '')?.[1] ?? '';
 }
 
+/** Commit curto do build (a Vercel informa VERCEL_GIT_COMMIT_SHA); vazio fora da Vercel. */
+export function buildCommit(env = process.env) {
+  return /^[0-9a-f]{7,40}$/.test(env.VERCEL_GIT_COMMIT_SHA ?? '') ? env.VERCEL_GIT_COMMIT_SHA.slice(0, 7) : '';
+}
+
 /** Variáveis do Supabase que o build/função devem usar neste ambiente. */
 export function resolveSupabaseEnv(env = process.env) {
   const vercelEnv = env.VERCEL_ENV;
