@@ -158,3 +158,24 @@ test('histórico: confere produção e acusa versão desconhecida, aplicada que 
   // pendente aplicada "por fora" sem atualizar o mapa aparece como versão desconhecida
   assert.equal(checkHistory([...hist, { version: '20261207999999', name: 'terms_and_account_deletion' }], m, sql).ok, false);
 });
+
+test('verify compacto: aprova o passo certo, barra mudança fora do escopo e aceita no-op só com --allow-noop', async () => {
+  const { compactSnapshotSql, verifyCompact, expectedChanges, buildDb } = await import('./schema-diff.mjs');
+  const f = '20261207000100_terms_and_account_deletion.sql';
+  const exp = await expectedChanges(f);
+  const sql = compactSnapshotSql(exp.keys);
+  const snap = async (db) => (await db.query(sql)).rows[0].compact;
+  const db = await buildDb({ before: f });
+  const antes = await snap(db);
+  await db.exec(readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), 'utf8'));
+  const depois = await snap(db);
+  assert.equal(verifyCompact(antes, depois, exp).ok, true);
+  assert.equal(verifyCompact(antes, antes, exp).ok, false, 'nada mudou não pode passar');
+  assert.equal(verifyCompact(depois, depois, exp, { allowNoop: true }).ok, true, 'já aplicado + allow-noop');
+  await db.exec('create table public.intrusa (id int)');
+  const mexida = await snap(db);
+  const r = verifyCompact(antes, mexida, exp);
+  assert.equal(r.ok, false);
+  assert.equal(r.restChanged, true, 'mudança fora do escopo tem que aparecer');
+  await db.close();
+});

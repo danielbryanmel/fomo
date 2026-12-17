@@ -152,6 +152,37 @@ export function unwrap(json, key) {
   return x;
 }
 
+/**
+ * Retrato COMPACTO para --verify em produção (poucos bytes em vez do schema inteiro):
+ * códigos só das chaves esperadas + hash de TODO o resto. "Resto igual antes e depois" prova que nada fora
+ * do escopo mudou; os códigos das chaves esperadas provam que a migração produziu exatamente o previsto.
+ */
+export function compactSnapshotSql(keys) {
+  const lit = (x) => `'${String(x).replace(/'/g, "''")}'`;
+  const arr = keys.length ? `array[${keys.map(lit).join(', ')}]::text[]` : `'{}'::text[]`;
+  return `-- Somente leitura. Retrato compacto para --verify-compact (rode antes e depois; salve cada resultado).
+${ITEMS_SQL.trim()},
+  coded as (select k, left(md5(k), 8) || left(md5(v), 8) as code from items),
+  watch(k) as (select unnest(${arr}))
+select json_build_object(
+  'n', (select count(*) from coded),
+  'rest', (select md5(coalesce(string_agg(k || '=' || code, '|' order by k), '')) from coded where k not in (select k from watch)),
+  'codes', (select coalesce(json_object_agg(w.k, c.code), '{}'::json) from watch w left join coded c on c.k = w.k)
+) as compact;`;
+}
+
+/** Confere dois retratos compactos contra o esperado ({keys, after}). allowNoop: aceita "nada mudou" (passo 2). */
+export function verifyCompact(before, after, expected, { allowNoop = false } = {}) {
+  const restChanged = before.rest !== after.rest;
+  const changed = expected.keys.filter((k) => (before.codes[k] ?? null) !== (after.codes[k] ?? null));
+  const mismatched = expected.keys.filter((k) => (after.codes[k] ?? null) !== expected.after[k])
+    .map((k) => ({ k, before: before.codes[k] ?? null, after: after.codes[k] ?? null, expected: expected.after[k] }));
+  const nothingChanged = changed.length === 0 && !restChanged;
+  const alreadyThere = allowNoop && nothingChanged && mismatched.length === 0;
+  const ok = !restChanged && (alreadyThere || (mismatched.length === 0 && !nothingChanged));
+  return { ok, restChanged, changed, mismatched, nothingChanged, objects: { before: before.n, after: after.n } };
+}
+
 export const sqlChecksum = (text) => createHash('md5').update(text.replace(/\n+$/, '')).digest('hex');
 
 export function loadManifest() {
@@ -231,6 +262,16 @@ from supabase_migrations.schema_migrations;`);
   if (arg('--check-history')) {
     const r = checkHistory(unwrap(readJson(arg('--check-history')[0]), 'history'));
     done(JSON.stringify(r, null, 2), r.ok ? 0 : 3);
+  }
+  if (arg('--compact-sql')) {
+    // --compact-sql <esperado.json>: SQL de leitura com o retrato compacto das chaves daquele passo
+    done(compactSnapshotSql(unwrap(readJson(arg('--compact-sql')[0]), 'expected').keys));
+  }
+  if (arg('--verify-compact', 3)) {
+    const [b, a, f] = arg('--verify-compact', 3);
+    const expected = unwrap(readJson(f), 'expected');
+    const r = verifyCompact(unwrap(readJson(b), 'compact'), unwrap(readJson(a), 'compact'), expected, { allowNoop: process.argv.includes('--allow-noop') });
+    done(JSON.stringify({ migration: expected.migration ?? basename(f), expected: expected.keys.length, ...r }, null, 2), r.ok ? 0 : 4);
   }
   if (process.argv.includes('--snapshot-sql')) {
     done(`-- Somente leitura. Retrato do schema para --verify (rode antes e depois da migração e salve cada resultado).
