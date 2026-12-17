@@ -5,7 +5,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEV, PROD_REF } from './supabase-target.mjs';
 
-const [, , dir = 'dist', target = 'dev'] = process.argv;
+/** Analisa a pasta do build e diz se ela bate com o alvo ('dev' ou 'prod'). Sem efeitos colaterais. */
+export function verifyDist(dir = 'dist', target = 'dev') {
 const files = [];
 const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : /\.(js|html|json)$/.test(f) && files.push(p); } };
 walk(dir);
@@ -22,5 +23,12 @@ const r = {
 const ok = target === 'dev'
   ? r.urlProducao === 0 && r.urlDev > 0 && urls.length === 1 && keys.length === 1 && keys[0] === DEV.publishableKey && r.segredos === 0
   : r.urlDev === 0 && r.urlProducao > 0 && urls.length === 1 && !keys.includes(DEV.publishableKey) && r.segredos === 0;
-console.log(JSON.stringify({ ...r, chavesPublicaveis: keys.map((k) => k.slice(0, 18) + '…'), ok }, null, 2));
-process.exit(ok ? 0 : 1);
+return { ...r, chavesPublicaveis: keys.map((k) => k.slice(0, 18) + '…'), ok };
+}
+
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  const [, , dir = 'dist', target = 'dev'] = process.argv;
+  const r = verifyDist(dir, target);
+  console.log(JSON.stringify(r, null, 2));
+  process.exit(r.ok ? 0 : 1);
+}
