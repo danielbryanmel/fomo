@@ -16,6 +16,30 @@ Cada passo só começa com **aprovação explícita do dono para aquele passo**.
 A `venue_night_privacy` funciona antes e depois da `terms_gate` (teste em `scripts/rollback.test.mjs`), e a
 `terms_gate` aplicada depois dela move a versão nova da função normalmente.
 
+## Auditoria final (17/12)
+
+| Item | Resultado |
+|---|---|
+| Ordem | 1 → 2 → 3 → 4 → 5 confirmada. A privacidade (3) roda antes e depois da `terms_gate`; a `terms_gate` (5) só depois do app novo |
+| Hashes (`sqlChecksum`, o mesmo do histórico) | passo 1 `2cea7494…` · passo 2 `242292b7…` · passo 3 `5f215bfa…` · passo 5 `3bb2663c…`; `--check-manifest` no CI barra qualquer edição |
+| Rollbacks | passo 1 `84bf22ac…`, passo 3 `21c760c5…`, passo 5 `be9d7c69…`; `scripts/rollback.test.mjs` (5 testes): voltam o schema exato e não perdem dados |
+| Esperados | `supabase/release/0.2c/passo-{1,2,3,5}-*.expected.json`, gerados na ordem real (8 / 8 no-op / 4 / 41) |
+| Produção × repositório | 49 diferenças, **0 fora dos 4 passos pendentes** (as 7 policies de Storage que "faltam" são do passo 2) |
+| Passo 2 é no-op mesmo | `add_place` e as 7 policies de produção já têm exatamente o código esperado após o passo 2 |
+| Impacto em quem usa | app de produção chama `accept_terms`/`delete_my_account`, mas **nenhuma tela usa** (nem na `main`, nem no PR); lê `profiles.terms_accepted_at`, que não existe (inofensivo, já é assim hoje). Não há botão de excluir conta na UI (achado separado) |
+| Dependências app × banco | passo 5 exige o app do passo 4; passos 1–3 não mudam nada que o app atual use (`opened_by` e `created_by` de noites: 0 leituras) |
+| `venue_night_privacy` | revisada: idempotente (só age se `opened_by` existir), detecta se a função já foi movida pela `terms_gate`, tabela privada sem acesso de anon/authenticated, limite de 5 noites/24 h conta na tabela privada, exclusão de conta remove o vínculo e mantém a noite. Rollback reexpõe quem abriu (só emergência) |
+| Alvo errado | trava abaixo, obrigatória antes de cada passo |
+
+### Trava contra projeto errado (antes de cada passo)
+
+1. `get_project` deve devolver **nome `fomo`, ref `eecdustglctcjirfbsrr`, PostgreSQL 17.12, ACTIVE_HEALTHY**.
+2. `node scripts/schema-diff.mjs --history-sql` em produção → `--check-history` deve dar `ok` e a lista de
+   pendentes deve começar exatamente pelo arquivo do passo (no fomo-dev os 4 passos já constam
+   aplicados, com outras versões: rodar no projeto errado falha aqui).
+3. O comparador não pode mostrar nada fora dos passos pendentes.
+4. `apply_migration` sempre com `project_id` escrito por extenso, conferido com o item 1.
+
 ## Rotina de cada passo de banco
 
 1. Comparador (só leitura): `node scripts/schema-diff.mjs --compact` → rodar em produção. Só podem aparecer as
@@ -39,6 +63,12 @@ A `venue_night_privacy` funciona antes e depois da `terms_gate` (teste em `scrip
 - **Rollback:** `supabase/rollback/20261207000100_terms_and_account_deletion.rollback.sql` (PGlite: volta exato).
 - **Riscos:** nenhum para quem usa (o app atual não chama as funções novas). Excluir conta passa a funcionar para moderadores.
 - **Avançar quando:** `--verify` = 0 e comparador só com os passos 2–5 pendentes. **Aprovação:** sim.
+- **Pré-voo feito em 17/12 (só leitura)** — `supabase/applied/prod/preflight-passo-1-2026-12-17.json`:
+  projeto confirmado; histórico 37 (`ok`, 4 pendentes); os 6 objetos existentes do passo 1 estão em produção
+  exatamente no estado "antes" simulado e as 2 funções novas não existem; simulação PGlite: `--verify` código 0
+  (8/8), teste negativo código 4, rollback volta 748 objetos idênticos. Dados: 71 eventos, 0 relatos, 8
+  transações de XP; a migração não altera linhas (os `delete` estão dentro de `delete_my_account`); trocar 4
+  FKs trava `events`, `reports`, `user_xp_transactions` por milissegundos.
 
 ## Passo 2 — sync_with_production
 

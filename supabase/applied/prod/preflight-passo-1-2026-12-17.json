@@ -1,0 +1,56 @@
+{
+ "data": "2026-12-17",
+ "projeto": {
+  "ref": "eecdustglctcjirfbsrr",
+  "nome": "fomo",
+  "postgres": "17.12",
+  "status": "ACTIVE_HEALTHY"
+ },
+ "historico": {
+  "migracoes": 37,
+  "ultima": "20261207045436",
+  "checkHistory": "ok, 33 mapeadas, 4 pendentes"
+ },
+ "objetos": 748,
+ "comparador_vs_repo": {
+  "diferencas": 49,
+  "fora_dos_4_passos": 0
+ },
+ "comparador_vs_estado_simulado_antes_do_passo_1": {
+  "diferencas": [
+   "f:public.add_place(...)",
+   "7 policies de storage"
+  ],
+  "explicacao": "são exatamente o passo 2 (já iguais ao esperado do passo 2 em produção: no-op)",
+  "no_escopo_do_passo_1": 0
+ },
+ "passo1": {
+  "arquivo": "20261207000100_terms_and_account_deletion.sql",
+  "md5_arquivo": "8b3996d88750036d41b33e896a037b6e",
+  "sqlChecksum": "2cea7494626f1fdb2a7bf79657d740c2",
+  "esperado": 8,
+  "antes_em_producao": {
+   "c:events": "f8e132aac80e4478",
+   "f:public.accept_terms(p_version text)": null,
+   "f:public.delete_my_account()": null,
+   "f:public.my_preferences()": "23550d7f2d639e3b",
+   "k:events.events_created_by_fkey": "b9dbbeeed218234b",
+   "k:events.events_moderated_by_fkey": "346fba5bf88b392e",
+   "k:reports.reports_handled_by_fkey": "fd0eb126155e05c0",
+   "k:user_xp_transactions.user_xp_transactions_reviewed_by_fkey": "3f23a1a9e1a9d37c"
+  }
+ },
+ "simulacao_pglite": {
+  "verify": "exit 0, 8/8, unexpected 0, mismatched 0",
+  "negativo": "exit 4",
+  "rollback": "0 diferenças, 748 objetos"
+ },
+ "dados": {
+  "events": 71,
+  "reports": 0,
+  "user_xp_transactions": 8,
+  "events_sem_autor": 0,
+  "funcoes_novas_existentes": 0,
+  "conexoes_ativas": 0
+ }
+}
