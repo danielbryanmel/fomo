@@ -7,7 +7,7 @@ import { buildDb, changedKeys, snapshotDb } from './schema-diff.mjs';
 const mig = (f) => readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), 'utf8');
 const rb = (f) => readFileSync(new URL(`../supabase/rollback/${f.replace('.sql', '.rollback.sql')}`, import.meta.url), 'utf8');
 
-for (const f of ['20261207000100_terms_and_account_deletion.sql', '20261216000100_terms_gate.sql']) {
+for (const f of ['20261207000100_terms_and_account_deletion.sql', '20261216000100_terms_gate.sql', '20261218000100_mapa_vivo.sql']) {
   test(`rollback de ${f} volta ao estado anterior`, async () => {
     const db = await buildDb({ before: f });
     const antes = await snapshotDb(db);

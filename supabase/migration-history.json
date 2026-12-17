@@ -46,7 +46,8 @@
     "20261207000100_terms_and_account_deletion.sql": { "prod": null },
     "20261207000200_sync_with_production.sql": { "prod": null },
     "20261216000100_terms_gate.sql": { "prod": null },
-    "20261217000100_venue_night_privacy.sql": { "prod": null }
+    "20261217000100_venue_night_privacy.sql": { "prod": null },
+    "20261218000100_mapa_vivo.sql": { "prod": null }
   },
   "prodOnly": {
     "20261122220436": "seed_config: dados de configuração, hoje em supabase/seed.sql",
