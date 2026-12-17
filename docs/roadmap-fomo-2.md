@@ -1,4 +1,4 @@
-# FOMO 2.0 — Roadmap e estado real (17/12/2026)
+# FOMO 2.0 — Roadmap e estado real (17/12/2026, tarde)
 
 ## Decisões que valem para todo o roadmap
 
@@ -40,28 +40,41 @@ a segunda é defesa extra, porque o build já ignora as variáveis fora de produ
 
 ## Fase 1 — Mapa vivo
 
-### 1.0 Mapa Vivo (próxima entrega de produto) — 0%
-Especificação: `docs/plano-1.0-mapa-vivo.md`. Critérios de aceite:
-1. Mapa abre em lugares com estado ao vivo em até 2 s em 4G.
-2. Relato fora da validade nunca aparece como "agora"; idade do dado sempre visível.
-3. Chips: Bares, Baladas, Samba, Shows, Música ao vivo, Rooftops.
-4. Busca de lugares com e sem acento. Medido em 17/12: 16 dos 69 lugares têm acento; digitando sem acento a busca atual (`ilike`) acha 0 deles, ignorando acento acha os 16.
-5. Nenhuma identidade de quem relatou ou fez check-in exposta.
-6. Instrumentação mínima (`app_events`, sem coordenadas, 90 dias).
-Dependências: Fase 0 fechada (termos em produção, porque "Contar como está" exige o aceite);
-tags dos 69 lugares revisadas pelo dono. Esforço: 3–4 dias.
+### 1.0 Mapa Vivo — em desenvolvimento no fomo-dev (branch `fomo2/1.0-mapa-vivo`)
+Especificação: `docs/plano-1.0-mapa-vivo.md`. Estados separados (não equivalentes):
 
-### 1.1 Ao vivo por lugar — 0%
-Bloco "Agora" na página do lugar, relatar sem rolê marcado, aviso "pode ter mudado" após 90 min, grau de
-confiança, "Pergunta pra galera". Esforço: ~3 dias.
+| # | Critério | Implementado | Testado | Preview | Produção | Evidência |
+|---|---|---|---|---|---|---|
+| 1 | Mapa com estado ao vivo em até 2 s em 4G | ✅ | ⏳ | ⏳ | — | servidor 25 ms (PG17, 69 lugares), ~30 KB de JSON; falta medir ponta a ponta com rede 4G simulada |
+| 2 | Relato vencido nunca como "agora"; idade sempre visível | ✅ | ✅ | ✅ pacote | — | validade no servidor (427 testes) + frescor no relógio do servidor (5 testes, app aberto por horas e relógio errado) + capturas 390 px |
+| 3 | Chips Bares, Baladas, Samba, Shows, Música ao vivo, Rooftops | ✅ | ✅ | ✅ pacote | — | taxonomia `venue_tags` + gatilho; fomo-dev: 7 rooftops, 8 música ao vivo; tags de produção aguardam revisão do dono |
+| 4 | Busca por nome e bairro com e sem acento | ✅ | ✅ | ✅ pacote | — | testes ("ze pequeno" = "ZÉ PEQUENÓ"); fomo-dev: "sao" = "são" = 4, "terraco italia" = 1 |
+| 5 | Nenhuma identidade de quem relatou ou fez check-in | ✅ | ✅ | ✅ pacote | — | testes + fomo-dev real: 0 ids; anônimo 401; check-ins só como número a partir de 3 |
+| 6 | Instrumentação mínima (`app_events`, sem coordenadas, 90 dias) | ✅ | ✅ | ✅ pacote | — | RPC com lista fechada; coordenadas e texto livre descartados; limpeza diária agendada no fomo-dev |
+
+"Preview ✅ pacote" = o build da própria Vercel (deploy `dpl_FanMBuity…`, commit `8d2d3b3`) conferiu que o pacote
+publicado só fala com o fomo-dev. A tela no Preview não foi exercitada (protegido por login Vercel); a tela foi
+testada no build de demonstração (390 px) e o banco pela API real do fomo-dev.
+
+**1.0: 5 de 6 critérios testados com evidência (83%) · 0 de 6 em produção.** Dependências: Fase 0 publicada,
+revisão das tags (`supabase/data/venue-tags-1.0.sql`), aprovação da migração `20261218000100_mapa_vivo`.
+
+### 1.1 Ao vivo por lugar — 0% (arquitetura pronta)
+Plano: `docs/plano-1.1-ao-vivo.md` (5 critérios, ~2,5 dias). Reaproveita a agregação e o frescor da 1.0.
 
 ## Fases 2–4 — não iniciadas
 Fichas completas e base aberta (importação OpenStreetMap, horário verificado / "Aberto agora"),
 social/listas/avaliações, expansão e inteligência. Critérios a detalhar quando chegarem.
 
-## Percentual por critérios definidos
-- Fase 0: 8/12 (67%) · 1.0: 0/6 · 1.1: 0/5 (a detalhar).
-- Geral sobre os critérios já definidos: 8/23 (35%). Fases 2–4 ainda sem critérios, fora da conta.
+## Percentual por critérios definidos (denominador fixo: 12 + 6 + 5 = 23)
+- Fase 0: 8/12 (67%) — os 4 que faltam dependem só da 0.2c em produção.
+- 1.0: 5/6 testados (83%) · 0/6 em produção.
+- 1.1: 0/5 (0%).
+- FOMO 2.0: 13/23 com evidência (57%) · em produção: os critérios de infraestrutura já ativos da Fase 0; nenhum de produto novo.
+- Fases 2–4 ainda sem critérios, fora da conta.
 
-## Tempo restante estimado
-Fase 0: ~0,5 dia + janelas de aprovação (5 passos). 1.0: 3–4 dias. 1.1: ~3 dias.
+## Entregas restantes e tempo
+1. **0.2c** (Fase 0) — pronta, aguardando autorização: ~30 min de execução acompanhada.
+2. **1.0** — falta medir 4G e publicar (migração + tags + merge): ~0,5 dia depois da 0.2c.
+3. **1.1** — ~2,5 dias.
+Total estimado: ~3,5 dias de trabalho + janelas de aprovação.
