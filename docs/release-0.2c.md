@@ -40,17 +40,42 @@ A `venue_night_privacy` funciona antes e depois da `terms_gate` (teste em `scrip
 3. O comparador não pode mostrar nada fora dos passos pendentes.
 4. `apply_migration` sempre com `project_id` escrito por extenso, conferido com o item 1.
 
-## Rotina de cada passo de banco
+## Rotina de cada passo de banco (retrato compacto, 17/12)
 
-1. Comparador (só leitura): `node scripts/schema-diff.mjs --compact` → rodar em produção. Só podem aparecer as
-   diferenças das migrações ainda pendentes (conferir com `--decode`).
-2. Retrato antes: `node scripts/schema-diff.mjs --snapshot-sql` → rodar em produção, salvar `antes-N.json`.
-3. Aplicar **só** o arquivo do passo com `apply_migration` (conteúdo exato do arquivo).
-4. Retrato depois → `depois-N.json`.
-5. `node scripts/schema-diff.mjs --verify antes-N.json depois-N.json supabase/release/0.2c/passo-N-<arquivo>.expected.json`
-   (esperado calculado na ordem real de produção por `scripts/release-0.2c-expected.mjs`).
-6. Registrar a versão gravada em `supabase/migration-history.json` (+ `sha` do SQL) e salvar os retratos em
-   `supabase/applied/prod/`.
+Pré-voo (só leitura): trava contra projeto errado acima + `--check-history` com o passo como próximo pendente.
+
+1. `node scripts/schema-diff.mjs --compact-sql supabase/release/0.2c/passo-N-….expected.json` → rodar em produção,
+   salvar `supabase/applied/prod/passo-N-antes.json`. Retorna: total de objetos, hash de TODO o resto do schema e
+   o código de cada objeto do passo (poucos bytes, em vez do retrato inteiro).
+2. `apply_migration` no projeto `eecdustglctcjirfbsrr` com o conteúdo exato do arquivo (hash conferido antes).
+3. Mesmo SQL do item 1 → `passo-N-depois.json`.
+4. `node scripts/schema-diff.mjs --verify-compact passo-N-antes.json passo-N-depois.json supabase/release/0.2c/passo-N-….expected.json`
+   (passo 2: `--allow-noop`). Código 0 = o resto do schema ficou idêntico e cada objeto do passo ficou exatamente como o
+   esperado. Testado no PGlite: aprova o passo certo, barra "nada mudou" e barra qualquer mudança fora do escopo.
+5. Registrar a versão gravada (+ `sha`) em `supabase/migration-history.json`; `--check-history` de novo.
+
+**Parada automática:** qualquer código ≠ 0, divergência no comparador, projeto diferente de `fomo`/`eecdustglctcjirfbsrr`
+ou erro do `apply_migration` → paro, não sigo para o próximo passo e reporto. O rollback de cada passo só roda com
+aprovação própria.
+
+Linha de base conferida em 17/12 12h (só leitura): 748 objetos, resto `34697d71…`, os 8 objetos do passo 1 iguais ao
+estado "antes" simulado (`accept_terms` e `delete_my_account` ainda não existem).
+
+## Execução consolidada (reauditoria de 17/12)
+
+Dependências reais conferidas, sem atalho possível:
+- 1 antes de 4: o app novo chama `accept_terms`/`my_preferences` da versão nova.
+- 5 depois de 4: com o app antigo, a `terms_gate` recusaria toda ação (ele não sabe pedir o aceite).
+- 2 é no-op comprovado em produção (as 8 peças já têm o código final). Não gera trabalho: só registra o histórico.
+- 3 não depende de 4 nem de 5 (testado nas duas ordens) e fecha um vazamento real hoje: fica junto de 1 e 2.
+- A 1.0 (`mapa_vivo`) não entra na 0.2c: fica na branch `fomo2/1.0-mapa-vivo` até a 0.2c estar publicada.
+
+Agrupamento em **dois blocos**, cada um com parada automática entre os passos:
+- **Bloco A — banco, sem efeito visível para quem usa:** passos 1 → 2 → 3, ~10 min.
+- **Bloco B — publicação:** passo 4 (merge do PR #1 = deploy) → conferência do pacote publicado (só URL de produção,
+  sem fomo-dev, sem segredos, selo DEV ausente) → passo 5 (`terms_gate`) → teste da conta do dono. ~20 min.
+
+Uma única autorização pode cobrir A e B; se qualquer parada automática disparar, nada mais é executado.
 
 ## Passo 1 — terms_and_account_deletion
 
