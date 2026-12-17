@@ -1,0 +1,24 @@
+{
+  "step": "2",
+  "migration": "20261207000200_sync_with_production.sql",
+  "keys": [
+    "f:public.add_place(p_name text, p_lat double precision, p_lng double precision, p_address text, p_kind text, p_neighborhood text, p_osm_ref text, p_my_lat double precision, p_my_lng double precision)",
+    "p:storage.objects.avatars_delete_own",
+    "p:storage.objects.avatars_update_own",
+    "p:storage.objects.avatars_write_own",
+    "p:storage.objects.event_covers_write_own",
+    "p:storage.objects.post_media_delete_own",
+    "p:storage.objects.post_media_read",
+    "p:storage.objects.post_media_upload_own"
+  ],
+  "after": {
+    "f:public.add_place(p_name text, p_lat double precision, p_lng double precision, p_address text, p_kind text, p_neighborhood text, p_osm_ref text, p_my_lat double precision, p_my_lng double precision)": "04d7a2ba11342a2a",
+    "p:storage.objects.avatars_delete_own": "042b3f55fcc6609b",
+    "p:storage.objects.avatars_update_own": "7e7dd2885a46b576",
+    "p:storage.objects.avatars_write_own": "ba1ca4f00b046c57",
+    "p:storage.objects.event_covers_write_own": "b2766fc675ca364c",
+    "p:storage.objects.post_media_delete_own": "0bf780d30ad5baf2",
+    "p:storage.objects.post_media_read": "d9b7b607c1e31763",
+    "p:storage.objects.post_media_upload_own": "5ac94c3047ecf4ae"
+  }
+}

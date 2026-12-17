@@ -50,3 +50,26 @@ jobs:
       # regras, RLS e privacidade (sai com erro se algum teste falhar)
       - run: node run.mjs
         working-directory: supabase/tests
+
+  preview-build:
+    name: Build de Preview só com o fomo-dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # mesmo comando da Vercel, como Preview, com variáveis de PRODUÇÃO presentes (valores falsos de propósito):
+      # o build tem de sair só com a URL e a chave publicável do fomo-dev
+      - run: node scripts/build-web.mjs
+        env:
+          VERCEL_ENV: preview
+          VERCEL_GIT_COMMIT_SHA: ${{ github.sha }}
+          EXPO_PUBLIC_SUPABASE_URL: https://eecdustglctcjirfbsrr.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_CHAVE_FALSA_DE_PRODUCAO
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: chave_anon_falsa
+          CI: 1
+      - run: node scripts/verify-bundle.mjs dist dev

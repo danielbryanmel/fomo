@@ -1,4 +1,4 @@
-# FOMO 2.0 — Roadmap e estado real (17/12/2026)
+# FOMO 2.0 — Roadmap e estado real (17/12/2026, madrugada)
 
 ## Decisões que valem para todo o roadmap
 
@@ -23,13 +23,13 @@ Critérios de aceite (cada um só conta com evidência verificável):
 | 5 | Termos exigidos no servidor (`terms_gate`) em produção | ⏳ | 382 testes PGlite/PG17 + fomo-dev; falta produção |
 | 6 | App com aceite por ação publicado em produção | ⏳ | no PR #1; depende de merge + deploy aprovados |
 | 7 | Preview nunca usa o banco de produção (trava + escolha pelo código) | ✅ | build 28fb8f5 barrado; 0282672 verde; build local de Preview com vars de produção embute só o fomo-dev |
-| 8 | Evidência no Preview publicado (selo DEV, acessos chegando ao fomo-dev) | ⏳ | build 7ddbf92 verde pela trava; Preview atrás do login da Vercel e nunca aberto (0 acessos nos registros dos dois projetos) |
+| 8 | Evidência no Preview publicado (selo DEV, acessos chegando ao fomo-dev) | ⏳ | builds verdes pela trava; CI reproduz o build de Preview e confere o pacote (só fomo-dev); deploy publicado não lido: Vercel Authentication, sem token; Preview nunca aberto (0 acessos nos dois projetos) |
 | 9 | fomo-dev funcional: schema = repositório, 69 lugares, 3 contas, login por @ | ✅ | impressão digital 774 = repo; hash dos 69 = produção; função v2 |
-| 10 | Testes A–H contra o fomo-dev | ⏳ | 17/12, API real com origem do Preview: A, B, C, D, E, G (69 lugares) aprovados; F aprovado no servidor + interface mock; **H reprovado** (ver 12) |
+| 10 | Testes A–H contra o fomo-dev (API real) | ✅ | 17/12 madrugada, com a origem do Preview: A–H aprovados pela API (F no servidor; a tela real do Preview não foi exercitada, só o mock). G com pendência de produto (acento) registrada na 1.0 |
 | 11 | Conferência semanal de divergências (só leitura) | ✅ | tarefa agendada, segundas 7h52 |
-| 12 | "Noite do lugar" não revela quem a abriu | ⏳ | **falha encontrada em 17/12**: `events.created_by` legível por anônimos; na noite aberta pelo 1º check-in isso revela quem está no lugar, mesmo com check-in "só amigos". Produção tem 1 noite com autor (hoje inativa). Correção precisa de migração aprovada |
+| 12 | "Noite do lugar" não revela quem a abriu | ⏳ | corrigido no repositório e no fomo-dev (migração `venue_night_privacy`, 16 testes permanentes, rollback testado, teste H aprovado pela API real). Falta produção (1 noite pública revela quem abriu) |
 
-**Fase 0: 6 de 12 critérios (50%).** Entregas restantes para fechar: **2**
+**Fase 0: 7 de 12 critérios (58%).** Entregas restantes para fechar: **2** (0.2b só depende do critério 8)
 1. **0.2b — Validação do Preview** (critérios 8, 10 e 12): correção de privacidade (migração + testes, ~0,5 dia) e abrir o Preview uma vez.
 2. **0.2c — Release de produção** (critérios 4, 5 e 6), na ordem obrigatória:
    migração 2 → migração 3 → merge + deploy do app → `terms_gate`, cada passo com aprovação e `--verify`.
@@ -60,8 +60,8 @@ Fichas completas e base aberta (importação OpenStreetMap, horário verificado 
 social/listas/avaliações, expansão e inteligência. Critérios a detalhar quando chegarem.
 
 ## Percentual por critérios definidos
-- Fase 0: 6/12 (50%) · 1.0: 0/6 · 1.1: 0/5 (a detalhar).
-- Geral sobre os critérios já definidos: 6/23 (26%). Fases 2–4 ainda sem critérios, fora da conta.
+- Fase 0: 7/12 (58%) · 1.0: 0/6 · 1.1: 0/5 (a detalhar).
+- Geral sobre os critérios já definidos: 7/23 (30%). Fases 2–4 ainda sem critérios, fora da conta.
 
 ## Tempo restante estimado
 Fase 0: ~1 dia de trabalho + janelas de aprovação. 1.0: 3–4 dias. 1.1: ~3 dias.

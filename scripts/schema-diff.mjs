@@ -244,8 +244,12 @@ select json_object_agg(k, left(md5(k), 8) || left(md5(v), 8) order by k) as snap
   if (arg('--verify', 3)) {
     const [b, a, f] = arg('--verify', 3);
     if (!f) done('uso: --verify antes.json depois.json <arquivo.sql>', 2);
-    const expected = await expectedChanges(f);
+    // <arquivo>.sql → simula a migração na ordem dos arquivos; <arquivo>.json → esperado já calculado
+    // (ex.: supabase/release/0.2c/*.expected.json, gerados na ordem real de aplicação em produção)
+    const expected = f.endsWith('.json') ? unwrap(readJson(f), 'expected') : await expectedChanges(f);
     const r = verifyChange(unwrap(readJson(b), 'snapshot'), unwrap(readJson(a), 'snapshot'), expected);
+    // --allow-noop: migração que só confirma um estado que produção já tem (ex.: sync_with_production)
+    if (process.argv.includes('--allow-noop') && r.nothingChanged && !r.unexpected.length && !r.mismatched.length) r.ok = true;
     done(JSON.stringify({ migration: basename(f), expected: expected.keys, ...r }, null, 2), r.ok ? 0 : 4);
   }
 
