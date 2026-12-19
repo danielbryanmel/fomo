@@ -36,21 +36,21 @@ a segunda é defesa extra, porque o build já ignora as variáveis fora de produ
 
 ## Fase 1 — Mapa vivo
 
-### 1.0 Mapa Vivo — pronta para publicar (PR #2, branch `fomo2/1.0-mapa-vivo`; pré-voo de produção 19/12: 0 divergências)
+### 1.0 Mapa Vivo — PUBLICADA em produção em 19/12/2026 (PR #2 `840ef43` → `main` `40ad843`; evidências em `supabase/applied/prod/1.0`)
 Estados separados (não equivalentes). "Preview ✅ pacote" = o build da Vercel conferiu que o pacote só usa o fomo-dev
 (último: `77f5583`, `dpl_2xSoev4e…`); a tela no Preview não é exercitada (login Vercel), a tela é testada no build de
 demonstração em 390 px e o banco pela API real do fomo-dev.
 
 | # | Critério | Implementado | Testado | Preview | Produção | Evidência |
 |---|---|---|---|---|---|---|
-| 1 | Mapa com estado ao vivo em até 2 s em 4G | ✅ | ✅ simulado | ✅ pacote | — | 19/12: abertura do logo só na 1ª vez; abrir→pins visíveis (7 repetições, 4G típico, celular médio): mediana 1,78 s nas aberturas seguintes (CPU rápida 0,96 s; denso 2,0 s; pós-atualização 3,5 s; 1ª abertura 6,8 s com o logo de propósito). Validação final = `map_ready` real (meta p50 ≤ 2 s, p90 ≤ 3 s) |
-| 2 | Relato vencido nunca como "agora"; idade sempre visível | ✅ | ✅ | ✅ pacote | — | 451 testes + 5 de frescor + capturas |
-| 3 | Seis chips | ✅ | ✅ | ✅ pacote | — | taxonomia + gatilho; 16 tags auditadas por fonte (`docs/tags-1.0.md`) |
-| 4 | Busca por nome e bairro sem depender de acento | ✅ | ✅ | ✅ pacote | — | testes + fomo-dev real |
-| 5 | Nenhuma identidade de quem relatou ou fez check-in | ✅ | ✅ | ✅ pacote | — | testes + fomo-dev real; anônimo 401 |
-| 6 | Instrumentação mínima (90 dias) | ✅ | ✅ | ✅ pacote | — | `app_events` + `map_ready` + recusa em Configurações (apaga na hora) + só identificadores; Política atualizada sem novo aceite (fundamentação em `docs/release-1.0.md`) |
+| 1 | Mapa com estado ao vivo em até 2 s em 4G | ✅ | ✅ simulado | ✅ pacote | ✅ | 19/12: abertura do logo só na 1ª vez; abrir→pins visíveis (7 repetições, 4G típico, celular médio): mediana 1,78 s nas aberturas seguintes (CPU rápida 0,96 s; denso 2,0 s; pós-atualização 3,5 s; 1ª abertura 6,8 s com o logo de propósito). Validação final = `map_ready` real (meta p50 ≤ 2 s, p90 ≤ 3 s) |
+| 2 | Relato vencido nunca como "agora"; idade sempre visível | ✅ | ✅ | ✅ pacote | ✅ | 451 testes + 5 de frescor + capturas |
+| 3 | Seis chips | ✅ | ✅ | ✅ pacote | ✅ | taxonomia + gatilho; 16 tags auditadas por fonte (`docs/tags-1.0.md`) |
+| 4 | Busca por nome e bairro sem depender de acento | ✅ | ✅ | ✅ pacote | ✅ | testes + fomo-dev real |
+| 5 | Nenhuma identidade de quem relatou ou fez check-in | ✅ | ✅ | ✅ pacote | ✅ | testes + fomo-dev real; anônimo 401 |
+| 6 | Instrumentação mínima (90 dias) | ✅ | ✅ | ✅ pacote | ✅ | `app_events` + `map_ready` + recusa em Configurações (apaga na hora) + só identificadores; Política atualizada sem novo aceite (fundamentação em `docs/release-1.0.md`) |
 
-**1.0: 6/6 testados (100%, critério 1 na simulação) · 0/6 em produção · 0/6 validados com uso real.** Release: 4 migrações
+**1.0: 6/6 testados · 6/6 publicados em produção · 0/6 validados com uso real (critério 1 aguarda 7 dias de `map_ready`; sem acesso real desde o deploy).** Release: 4 migrações
 (26 + 1 + 1 + 4 objetos) e 1 arquivo de dados; pré-voo e ensaio completos; 438 testes PGlite e PostgreSQL 17.12.
 Uso real: `map_ready` com abertura (1ª/seguintes) e rede; relatório `scripts/perf/map-ready-report.sql` (7 dias, mínimo 30 amostras).
 
@@ -84,14 +84,14 @@ social/listas/avaliações, expansão e inteligência. Critérios a detalhar qua
 | Implementados | 12 | 6 | 5 | 23/23 (100%) |
 | Testados | 12 | 6 (critério 1 simulado) | 5 | 23/23 (100%) |
 | Comprovados no Preview (tela aberta) | — | 0 (só pacote) | 0 (só pacote) | 0/11 de tela |
-| Publicados em produção | 12 | 0 | 0 | 12/23 (52%) |
+| Publicados em produção | 12 | 6 | 0 | 18/23 (78%) |
 | Validados com uso real | 12 | 0 | 0 | 12/23 (52%) |
 
 Indicador geral de conclusão (média das 4 situações com critério de produção): implementado 100%, testado 100%,
-publicado 52%. **Indicador de publicação: 52%.**
+publicado 78%. **Indicador de publicação: 78%.**
 
 ## Entregas restantes e tempo
-1. **1.0**: publicar (≈ 1 h de execução com verificações) + 7 dias de coleta do `map_ready`.
+1. **1.0**: publicada em 19/12; coleta do `map_ready` até 26/12 (relatório diário automático).
 2. **1.2**: publicar logo depois da 1.0 (≈ 40 min).
 3. **1.1**: publicar depois da 1.2 (≈ 1 h).
 Execução total ≈ 3 h, em três janelas de autorização; validação de uso real ao fim dos 7 dias.
