@@ -58,7 +58,14 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
     }
   }, [region, origin, chip, query]);
 
+  // primeira consulta na hora; as seguintes (arrastar o mapa, digitar) esperam 250 ms para não disparar várias
+  const first = useRef(true);
   useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      void load();
+      return;
+    }
     const t = setTimeout(() => void load(), 250);
     return () => clearTimeout(t);
   }, [load]);

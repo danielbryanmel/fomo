@@ -74,7 +74,11 @@ function injectCss() {
     .fomo-live:hover .d { transform: scale(1.2); }
     .fomo-live.aging .d, .fomo-live.aging .fomo-pin-label { opacity: .62; }
     .fomo-live.none .fomo-pin-label { display: none; font-weight: 600; color: ${colors.textSecondary}; }
-    .fomo-map.z15 .fomo-live.none .fomo-pin-label, .fomo-live.none.sel .fomo-pin-label { display: block; }
+    .fomo-map.z15 .fomo-live.none .fomo-pin-label, .fomo-live.none.sel .fomo-pin-label { display: flex; }
+    /* nome encolhe com reticências; estado e idade nunca somem (o que importa é como está agora) */
+    .fomo-live .fomo-pin-label { display: flex; gap: 5px; align-items: baseline; max-width: min(250px, 64vw); }
+    .fomo-live .fomo-pin-label .n { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .fomo-live .fomo-pin-label b, .fomo-live .fomo-pin-label i { flex: none; }
     .fomo-live .fomo-pin-label b { font-weight: 800; }
     .fomo-live .fomo-pin-label i { font-style: normal; font-weight: 600; color: ${colors.textMuted}; }
     .fomo-user { position: relative; width: 18px; height: 18px; }
@@ -123,8 +127,8 @@ function liveVenueHtml({ v, view }: LiveVenueItem, selected: boolean) {
   const halo = view.crowd === 4 && view.freshness === 'fresh'
     ? `<div class="fomo-pin-halo" style="left:-7px;top:-7px;width:${size + 14}px;height:${size + 14}px;background:${color}"></div>` : '';
   const state = live
-    ? ` <b style="color:${view.crowd ? heatScale[view.crowd].ink : colors.text}">${esc(liveTitle(view))}</b> <i>${esc(ageLabel(view.ageMin))}</i>` : '';
-  return `<div class="d" style="${dot}">${halo}</div><div class="fomo-pin-label${selected ? ' sel' : ''}">${esc(v.name)}${state}</div>`;
+    ? `<b style="color:${view.crowd ? heatScale[view.crowd].ink : colors.text}">${esc(liveTitle(view))}</b><i>${esc(ageLabel(view.ageMin))}</i>` : '';
+  return `<div class="d" style="${dot}">${halo}</div><div class="fomo-pin-label${selected ? ' sel' : ''}"><span class="n">${esc(v.name)}</span>${state}</div>`;
 }
 
 function regionOf(map: MLMap): Region {
@@ -500,7 +504,8 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
   return (
     <View style={StyleSheet.absoluteFill}>
       <View ref={host as never} style={StyleSheet.absoluteFill} accessibilityLabel="Mapa dos lugares" />
-      <View style={[styles.zoom, { top: topInset + spacing.md }]}>
+      {/* toque: pinça para aproximar; botões só com mouse (e teclado), para não cobrir os rótulos em 390 px */}
+      {!coarsePointer ? <View style={[styles.zoom, { top: topInset + spacing.md }]}>
         <Pressable onPress={() => mapRef.current?.zoomIn({ duration: reduceMotion() ? 0 : 300 })} style={styles.zoomBtn} accessibilityRole="button" accessibilityLabel="Aproximar">
           <Plus size={18} color={colors.text} />
         </Pressable>
@@ -508,10 +513,12 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
         <Pressable onPress={() => mapRef.current?.zoomOut({ duration: reduceMotion() ? 0 : 300 })} style={styles.zoomBtn} accessibilityRole="button" accessibilityLabel="Afastar">
           <Minus size={18} color={colors.text} />
         </Pressable>
-      </View>
+      </View> : null}
     </View>
   );
 }
+
+const coarsePointer = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 
 const styles = StyleSheet.create({
   zoom: { position: 'absolute', right: spacing.lg, zIndex: 5, borderRadius: radius.md, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
