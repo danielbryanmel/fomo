@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isSupabaseConfigured } from '@/config/env';
 import { supabase } from '@/lib/supabase/client';
-import { friendlyError, toProfile } from '@/repositories/supabase/mappers';
+import { friendlyError, PROFILE_COLS, toProfile } from '@/repositories/supabase/mappers';
 import { repositories } from '@/repositories';
 import {
   consentFromPreferences, getConsentState, registerConsentRefresh, setConsentState, subscribeConsent, TERMS_VERSION,
@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus('signedOut');
       return;
     }
-    const { data } = await supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle();
+    const { data } = await supabase.from('profiles').select(PROFILE_COLS).eq('id', s.user.id).maybeSingle();
     setProfile(data ? toProfile(data) : null);
     // o aceite dos termos é privado (user_prefs, sem acesso direto): cada pessoa lê só o próprio pelo servidor
     if (data) {

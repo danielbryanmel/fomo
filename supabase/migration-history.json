@@ -50,7 +50,8 @@
     "20261218000100_mapa_vivo.sql": { "prod": null },
     "20261219000100_app_events_map_ready.sql": { "prod": null },
     "20261219000200_venues_live_perf.sql": { "prod": null },
-    "20261219000300_app_events_optout.sql": { "prod": null }
+    "20261219000300_app_events_optout.sql": { "prod": null },
+    "20261221000100_profile_privacy.sql": { "prod": null }
   },
   "prodOnly": {
     "20261122220436": "seed_config: dados de configuração, hoje em supabase/seed.sql",

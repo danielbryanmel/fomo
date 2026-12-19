@@ -130,7 +130,7 @@ test('mapa: repositório atual está completo e o SQL aplicado da M1 está intac
   const r = checkManifest();
   assert.equal(r.ok, true, r.problems.join('\n'));
   // pendentes = o que ainda não foi aplicado em produção (atualizar a cada passo aplicado)
-  assert.deepEqual(r.pending, ['20261218000100_mapa_vivo.sql', '20261219000100_app_events_map_ready.sql', '20261219000200_venues_live_perf.sql', '20261219000300_app_events_optout.sql']);
+  assert.deepEqual(r.pending, ['20261218000100_mapa_vivo.sql', '20261219000100_app_events_map_ready.sql', '20261219000200_venues_live_perf.sql', '20261219000300_app_events_optout.sql', '20261221000100_profile_privacy.sql']);
   assert.equal(loadManifest().files[M2].prod !== null, true, 'M2 aplicada em produção em 19/12');
   assert.equal(sqlChecksum(sql(M1)), loadManifest().files[M1].sha);
 });
