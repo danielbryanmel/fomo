@@ -1,6 +1,18 @@
 # Release 1.1 Ao vivo — plano de publicação (preparado em 19/12/2026)
 
-Branch `fomo2/1.1-ao-vivo` (contém a 1.0 e a 1.2). Ordem de produção: **1.0 → 1.2 → 1.1**. Nada aplicado em produção.
+Branch `fomo2/1.1-ao-vivo` (contém a 1.0 publicada, o registro dela e a 1.2). Ordem de produção: **1.0 (publicada) → 1.2 → 1.1**.
+
+## Auditoria de 19/12, depois da 1.0 publicada
+- **Pré-voo em produção** (só leitura, `scripts/preflight-1.1.mjs`, evidência em `supabase/applied/prod/1.1/preflight-2026-12-19.json`):
+  as 18 chaves que a 1.1 toca, **0 divergências**, 812 objetos = esperado para o estado pós-1.0. As chaves da 1.1 e as da 1.2
+  não se cruzam (conferido), então a 1.2 antes não muda este pré-voo; no dia, refazer depois da 1.2 (esperado: 814).
+- 516 testes no PGlite e no PostgreSQL 17.12, 37 de ferramentas, `tsc` limpo.
+- Itens conferidos nos testes permanentes:
+  - um voto por pessoa e confiança só no servidor;
+  - amigos lá agora: só amigos mútuos, check-in mais recente, 3 h, "Saí", modo discreto, bloqueio, contagem só a partir de 3, sem localização;
+  - anônimo fora;
+  - funções internas fechadas;
+  - RLS em todas as tabelas. Nada aplicado em produção.
 
 ## O que entra
 - Bloco "Agora" na ficha do lugar: lotação, vibe, fila e som, um voto por pessoa, confiança calculada no servidor,

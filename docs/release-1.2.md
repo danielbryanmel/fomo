@@ -1,6 +1,15 @@
 # Release 1.2 Privacidade dos perfis — plano de publicação (preparado em 19/12/2026)
 
-Branch `fomo2/1.2-perfis`, que contém a 1.0. Vai **depois da 1.0 e antes da 1.1**. Nada aplicado em produção.
+Branch `fomo2/1.2-perfis` (PR #3, base `main`), que contém a 1.0 publicada e o registro dela. Vai **antes da 1.1**. Nada aplicado em produção.
+
+## Auditoria de 19/12, depois da 1.0 publicada
+- Compatível com a nova `main`: PR #3 sem conflito; o histórico já tem as 4 migrações da 1.0 com versão e md5 de produção.
+- **Pré-voo em produção** (só leitura, `scripts/preflight-1.2.mjs`, evidência em `supabase/applied/prod/1.2/preflight-2026-12-19.json`):
+  as 12 chaves que a 1.2 toca, **0 divergências**, 812 objetos = esperado. As 8 funções e as permissões de `profiles` estão
+  exatamente como o repositório prevê.
+- Ensaio (`scripts/dryrun-1.2.mjs`): verify ok (812 → 814) e o rollback volta exatamente ao retrato inicial.
+- 467 testes no PGlite e no PostgreSQL 17.12, 34 de ferramentas (incluindo `profile-cols`), `tsc` limpo.
+- md5 do arquivo: `645a7bf15b077b9e040e099c6a543143`.
 
 ## Problema (pré-existente, encontrado na revisão de segurança da 1.1)
 - A tabela `profiles` liberava todas as colunas para anon e authenticated. Com a chave pública, qualquer pessoa, mesmo sem

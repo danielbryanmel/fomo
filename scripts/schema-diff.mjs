@@ -196,8 +196,10 @@ export function verifyCompact(before, after, expected, { allowNoop = false } = {
 }
 
 export const sqlChecksum = (text) => createHash('md5').update(text.replace(/\n+$/, '')).digest('hex');
-/** O mesmo arquivo pode ter sido aplicado com ou sem a quebra de linha final: aceita as duas formas. */
-export const sqlChecksums = (text) => [sqlChecksum(text), createHash('md5').update(text).digest('hex')];
+/** O mesmo arquivo pode ter sido aplicado com ou sem a quebra de linha final: aceita as três formas (só o fim muda). */
+export const sqlChecksums = (text) => [sqlChecksum(text), createHash('md5').update(text).digest('hex'),
+  // o envio pode normalizar linhas em branco no fim para uma só quebra de linha (visto na 1.0, passo 2)
+  createHash('md5').update(text.replace(/\n+$/, '') + '\n').digest('hex')];
 
 export function loadManifest() {
   return JSON.parse(readFileSync(join(root, 'supabase/migration-history.json'), 'utf8'));
