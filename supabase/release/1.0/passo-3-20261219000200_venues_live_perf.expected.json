@@ -1,0 +1,10 @@
+{
+  "step": "3",
+  "migration": "20261219000200_venues_live_perf.sql",
+  "keys": [
+    "f:public.venues_live_in_bounds(p_north double precision, p_south double precision, p_east double precision, p_west double precision, p_origin_lat double precision, p_origin_lng double precision, p_chip text, p_query text, p_limit integer)"
+  ],
+  "after": {
+    "f:public.venues_live_in_bounds(p_north double precision, p_south double precision, p_east double precision, p_west double precision, p_origin_lat double precision, p_origin_lng double precision, p_chip text, p_query text, p_limit integer)": "41fd3beaebb171d8"
+  }
+}

@@ -1,4 +1,4 @@
-import type { Highlight, Story,
+import type { Highlight, Story, AppEventName, LiveVenueQuery, LiveVenuesResult, VenueTag,
   ReviewAspect,
   Venue,
   CreatePostInput,
@@ -222,6 +222,10 @@ export interface SocialRepository {
 
 export interface VenuesRepository {
   inBounds(bounds: GeoBounds, origin: GeoPoint | null): Promise<Venue[]>;
+  /** Mapa vivo: lugares ativos da área com estado ao vivo (servidor agrega; ao vivo e perto primeiro). */
+  liveInBounds(q: LiveVenueQuery): Promise<LiveVenuesResult>;
+  /** Chips da taxonomia controlada, na ordem de exibição. */
+  tags(): Promise<VenueTag[]>;
   getById(id: string): Promise<Venue | null>;
   /** Rolês aprovados e não encerrados ligados a este lugar (ou a até 120 m dele). */
   upcomingEvents(venue: Venue): Promise<EventView[]>;
@@ -292,7 +296,17 @@ export interface GrowthRepository {
   founderSpots(): Promise<string[]>;
 }
 
+/** Instrumentação mínima: sem coordenadas nem texto livre; nunca bloqueia a tela (falha em silêncio). */
+export interface AnalyticsRepository {
+  log(name: AppEventName, props?: Record<string, string | number | boolean>): void;
+  /** Registros de uso ligados para esta conta? (recusa = direito de oposição, LGPD art. 18 §2) */
+  usageEnabled(): Promise<boolean>;
+  /** Liga/desliga. Desligar apaga na hora os registros de uso já feitos. */
+  setUsageEnabled(enabled: boolean): Promise<boolean>;
+}
+
 export type Repositories = {
+  analytics: AnalyticsRepository;
   growth: GrowthRepository;
   events: EventsRepository;
   venues: VenuesRepository;

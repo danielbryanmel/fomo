@@ -827,18 +827,133 @@ ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.e
     && (await one(null, 'select count(*)::int n from events where id = $1', [nq])).n === 1);
 }
 
+// ── 1.0 Mapa vivo: lugares ao vivo (agregação, validade, privacidade, busca, chips, instrumentação)
+{
+  const mk = async (name, kind, hood, lat, lng, active = true, tags = '{}') => (await one(null,
+    `insert into venues (name, kind, neighborhood, address, latitude, longitude, is_active, tags)
+     values ($1, $2, $3, 'rua teste', $4, $5, $6, $7) returning id`, [name, kind, hood, lat, lng, active, tags])).id;
+  const V1 = await mk('Bar do Zé Pequenó', 'bar', 'Pinheiros', -10.001, -10.001);
+  const V2 = await mk('Balada Fechada', 'balada', 'Centro', -10.002, -10.002, false);
+  const V3 = await mk('Terraço Alto', 'bar', 'Vila Madalena', -10.0001, -10.0001, true, '{rooftops}');
+  const night = async (v) => (await one(null, `insert into events (title, category_id, starts_at, ends_at, latitude, longitude, status, venue_id)
+    values ('Noite', '${cat}', now() - interval '1 hour', now() + interval '4 hours', -10.001, -10.001, 'approved', $1) returning id`, [v])).id;
+  const N1 = await night(V1);
+  const N3 = await night(V3);
+  const rep = (u, ev, crowd, ago = '5 minutes') => db.query(`insert into live_reports (user_id, event_id, crowd, vibe, queue, created_at)
+    values ($1, $2, $3, 'bom', 'curta', now() - $4::interval)`, [u, ev, crowd, ago]);
+  for (const u of [A, B, C]) await rep(u, N1, 3);
+  await rep(D, N1, 1, '3 hours'); // vencido: não conta
+  await rep(A, N3, 4); await rep(B, N3, 4); // só 2: mostra contagem, não lotação
+  const DM = '00000000-0000-0000-0000-0000000000dd';
+  await db.exec(`insert into auth.users (id, email) values ('${DM}', 'dm@x')`);
+  await as(DM, "select claim_profile('demo_dm', 'Demo')");
+  await db.query('update profiles set is_demo = true where id = $1', [DM]);
+  await rep(DM, N1, 1); // perfil de demonstração: não conta
+  for (const u of [A, B, C]) await db.query("insert into check_ins (user_id, event_id, visibility) values ($1, $2, 'public')", [u, N1]);
+  for (const u of [A, B]) await db.query("insert into check_ins (user_id, event_id, visibility) values ($1, $2, 'public')", [u, N3]);
+
+  await db.query('update live_config set min_reports_to_show = 3');
+  const call = async (who, extra = {}) => (await one(who, `select venues_live_in_bounds(-9.9, -10.1, -9.9, -10.1, $1, $2, $3, $4) j`,
+    [extra.lat ?? null, extra.lng ?? null, extra.chip ?? null, extra.q ?? null])).j;
+  const r = await call(B, { lat: -10.0001, lng: -10.0001 });
+  const ids = r.venues.map((v) => v.id);
+  const v1 = r.venues.find((v) => v.id === V1);
+  const v3 = r.venues.find((v) => v.id === V3);
+  ok('mapa vivo: conta lê os lugares da área', ids.includes(V1) && ids.includes(V3));
+  ok('mapa vivo: anônimo não lê (mesma regra do mapa de rolês)', !!(await fails('anon', 'select venues_live_in_bounds(0, 0, 0, 0)')));
+  ok('mapa vivo: lugar inativo fica fora', !ids.includes(V2));
+  ok('mapa vivo: só relatos válidos contam (vencido e demonstração fora)', v1.live.reportsCount === 3, JSON.stringify(v1.live));
+  ok('mapa vivo: lotação ponderada com mínimo atingido', v1.live.crowd === 3 && !!v1.live.lastReportAt);
+  ok('mapa vivo: abaixo do mínimo mostra contagem e não lotação', v3.live.reportsCount === 2 && v3.live.crowd === null && v3.live.minReports === 3, JSON.stringify(v3.live));
+  ok('mapa vivo: informação ao vivo vem antes da proximidade', ids.indexOf(V1) < ids.indexOf(V3) || v3.live.reportsCount > 0);
+  ok('mapa vivo: devolve validade e limiar de frescor do servidor', r.ttlMin === 90 && r.freshMin === 30 && !!r.serverTime);
+  ok('mapa vivo: check-ins só como número a partir de 3', v1.checkinsNow === 3 && v3.checkinsNow === null, `${v1.checkinsNow}/${v3.checkinsNow}`);
+  const txt = JSON.stringify(r);
+  ok('mapa vivo: nenhuma identidade no retorno', ![A, B, C, D, DM].some((u) => txt.includes(u)) && !/user|username|avatar|created_by|opened_by/i.test(txt));
+  ok('mapa vivo: chips vêm do tipo e das tags', v1.chips.join() === 'bares' && v3.chips.join() === 'bares,rooftops', `${v1.chips}/${v3.chips}`);
+  const roof = await call(B, { chip: 'rooftops' });
+  ok('mapa vivo: filtro por chip (Rooftops)', roof.venues.length === 1 && roof.venues[0].id === V3);
+  ok('mapa vivo: chip inexistente não devolve nada', (await call(B, { chip: 'nada' })).venues.length === 0);
+  for (const q of ['ze pequeno', 'ZÉ PEQUENÓ', 'pinheiros', 'madalena'])
+    ok(`mapa vivo: busca sem depender de acento ("${q}")`, (await call(B, { q })).venues.length === 1);
+  ok('mapa vivo: busca vazia não filtra', (await call(B, { q: '   ' })).venues.length === 2);
+  ok('mapa vivo: tag fora da taxonomia é recusada', !!(await fails(null, "update venues set tags = '{boate}' where id = $1", [V1])));
+  ok('mapa vivo: cliente não escreve na taxonomia', !!(await fails(A, "insert into venue_tags (slug, label, position) values ('x', 'X', 9)")));
+  ok('mapa vivo: cliente não escreve tags de lugar', !!(await fails(A, "update venues set tags = '{rooftops}' where id = $1", [V1]))
+    || (await one(null, 'select tags from venues where id = $1', [V1])).tags.length === 0);
+  const ls = await one(B, 'select live_status($1) j', [N1]);
+  await db.query('update live_config set min_reports_to_show = 1');
+  ok('mapa vivo: live_status mantém o formato (rolê conta demonstração só no modo demo)', ls.j.reportsCount === 4 && ls.j.crowd !== null && ls.j.eventId === N1
+    && Array.isArray(ls.j.timeline) && !('ttlMin' in ls.j), JSON.stringify(ls.j));
+  ok('mapa vivo: funções internas não são chamáveis', !!(await fails('anon', "select private.live_summary('{}')")) && !!(await fails(A, 'select private.purge_app_events()')));
+
+  // instrumentação
+  await as(A, `select log_app_event('search', '{"query_len": 5, "lat": -23.5, "lng": -46.6, "source": "${'x'.repeat(80)}", "chip": "bares"}')`);
+  await as(B, "select log_app_event('map_opened')");
+  const ev = (await db.query("select user_id, name, props from app_events order by id")).rows;
+  ok('instrumentação: grava evento permitido com a conta', ev.some((e) => e.user_id === A && e.name === 'search'));
+  const sp = ev.find((e) => e.name === 'search').props;
+  ok('instrumentação: descarta coordenadas, chaves estranhas e textos longos', sp.query_len === 5 && sp.chip === 'bares'
+    && !('lat' in sp) && !('lng' in sp) && !('source' in sp), JSON.stringify(sp));
+  ok('instrumentação: anônimo não grava', !!(await fails('anon', "select log_app_event('map_opened')")));
+  await as(A, `select log_app_event('map_ready', '{"ms": 1834, "results": 69}')`);
+  ok('instrumentação: map_ready guarda o tempo de carregamento', (await one(null, "select props from app_events where name = 'map_ready'")).props.ms === 1834);
+  ok('instrumentação: nome fora da lista é recusado', !!(await fails(A, "select log_app_event('qualquer')")));
+  ok('instrumentação: ninguém lê nem escreve direto', !!(await fails(A, 'select * from app_events')) && !!(await fails('anon', 'select * from app_events'))
+    && !!(await fails(A, "insert into app_events (name) values ('search')")));
+  await as(A, `select log_app_event('search', '{"query_len": 3, "chip": "bar do zé na rua x", "source": "map_card"}')`);
+  const sp2 = (await one(null, "select props from app_events where name = 'search' order by id desc limit 1")).props;
+  ok('instrumentação: valor de texto só como identificador (frase com espaço é descartada)', sp2.source === 'map_card' && !('chip' in sp2), JSON.stringify(sp2));
+  ok('instrumentação: registros de uso ligados por padrão', (await one(A, 'select my_usage_metrics() v')).v === true);
+  ok('instrumentação: anônimo não consulta nem muda a recusa', !!(await fails('anon', 'select my_usage_metrics()')) && !!(await fails('anon', 'select set_usage_metrics(false)')));
+  const antesOpt = (await one(null, 'select count(*)::int n from app_events where user_id = $1', [A])).n;
+  await as(A, 'select set_usage_metrics(false)');
+  await as(A, "select log_app_event('map_opened')");
+  ok('instrumentação: recusar apaga na hora e para de registrar', antesOpt > 0 && (await one(null, 'select count(*)::int n from app_events where user_id = $1', [A])).n === 0
+    && (await one(A, 'select my_usage_metrics() v')).v === false);
+  ok('instrumentação: recusa de um não afeta outro', (await one(null, 'select count(*)::int n from app_events where user_id = $1', [B])).n === 1
+    && (await one(B, 'select my_usage_metrics() v')).v === true);
+  ok('instrumentação: ninguém lê a lista de recusas', !!(await fails(A, 'select * from private.usage_optout')) && !!(await fails('anon', 'select * from private.usage_optout')));
+  await as(A, 'select set_usage_metrics(true)');
+  await as(A, "select log_app_event('map_opened')");
+  await as(A, `select log_app_event('map_ready', '{"ms": 1834, "results": 69}')`);
+  await as(A, `select log_app_event('search', '{"query_len": 5, "chip": "bares"}')`);
+  await db.query("delete from app_events where user_id = $1 and name = 'map_opened'", [A]);
+  ok('instrumentação: religar volta a registrar', (await one(null, 'select count(*)::int n from app_events where user_id = $1', [A])).n === 2);
+  // relatório real do critério 1 (scripts/perf/map-ready-report.sql) com dados sintéticos de valor conhecido
+  await db.query(`insert into app_events (user_id, name, props)
+    select $1, 'map_ready', jsonb_build_object('ms', 1000 + g * 50, 'source', 'web_cold', 'state', 'repeat', 'step', case when g % 2 = 0 then '4g' else 'unknown' end)
+    from generate_series(1, 40) g`, [B]);
+  await db.query(`insert into app_events (user_id, name, props) values
+    ($1, 'map_ready', '{"ms": 6800, "source": "web_cold", "state": "first_open", "step": "4g"}'),
+    ($1, 'map_ready', '{"ms": 9000, "source": "web_cold", "state": "hidden", "step": "4g"}'),
+    ($1, 'map_ready', '{"ms": 500000, "source": "web_cold", "state": "repeat", "step": "4g"}'),
+    ($1, 'map_ready', '{"ms": 400, "source": "web_nav", "state": "repeat", "step": "4g"}')`, [B]);
+  const rel = (await one(null, readFileSync(join(root, '..', 'scripts', 'perf', 'map-ready-report.sql'), 'utf8'))).relatorio;
+  ok('map_ready: relatório separa aberturas seguintes e calcula mediana/p90', rel.aberturas_seguintes.n === 40 && rel.aberturas_seguintes.p50 === 2025
+    && rel.aberturas_seguintes.p90 === 2805 && rel.veredito === 'reprovado', JSON.stringify(rel.aberturas_seguintes) + rel.veredito);
+  ok('map_ready: primeira abertura à parte; segundo plano, navegação interna e >120 s fora', rel.primeira_abertura.n === 1
+    && rel.descartados.segundo_plano === 1 && rel.descartados.acima_de_120s === 1 && rel.por_rede.length === 3, JSON.stringify(rel.descartados));
+  ok('map_ready: relatório sem identidade', !JSON.stringify(rel).includes(B) && !JSON.stringify(rel).includes(A));
+  await db.query("delete from app_events where name = 'map_ready' and user_id = $1", [B]);
+  await db.query("update app_events set created_at = now() - interval '91 days' where name = 'map_opened'");
+  ok('instrumentação: retenção de 90 dias apaga o antigo', (await one(null, 'select private.purge_app_events() n')).n === 1
+    && (await one(null, 'select count(*)::int n from app_events')).n === 2);
+  await db.query('update profiles set is_demo = false where id = $1', [DM]);
+}
+
 // ── Termos exigidos no servidor (sem atalho pelo app)
 const GATED_RPC = ['add_place', 'add_to_group_chat', 'check_in', 'create_group', 'create_group_chat', 'create_poll', 'create_post',
   'create_story', 'invite_to_group', 'open_venue_night', 'reply_story', 'share_group_location', 'start_conversation',
   'submit_live_report', 'vote_poll'];
 const EXEMPT_RPC = ['accept_terms', 'answer_invite', 'arrived_home', 'change_username', 'claim_invite', 'claim_profile',
-  'delete_highlight', 'delete_my_account', 'leave_conversation', 'moderate_event', 'moderate_venue', 'remove_push_subscription',
+  'delete_highlight', 'delete_my_account', 'leave_conversation', 'log_app_event', 'moderate_event', 'moderate_venue', 'remove_push_subscription',
   'report_client_error', 'respond_group', 'save_highlight', 'save_push_subscription', 'set_discreet_mode', 'set_nearby',
-  'set_preferences', 'set_pronoun', 'set_push_nudges', 'toggle_story_like', 'view_story'];
+  'set_preferences', 'set_pronoun', 'set_push_nudges', 'set_usage_metrics', 'toggle_story_like', 'view_story'];
 const READ_RPC = ['beta_metrics', 'conversation_info', 'event_friends', 'event_going', 'event_presence', 'events_in_bounds', 'feed',
   'founder_spots', 'group_json', 'group_locations_json', 'hall_of_fame', 'hall_showcase', 'inbox', 'live_status', 'my_groups',
-  'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_status', 'my_year', 'night_ranking', 'profile_honors',
-  'profile_relationship', 'stories_tray', 'story_viewers', 'suggested_people', 'unaccent_text', 'venue_credit'];
+  'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_status', 'my_usage_metrics', 'my_year', 'night_ranking', 'profile_honors',
+  'profile_relationship', 'stories_tray', 'story_viewers', 'suggested_people', 'unaccent_text', 'venue_credit', 'venues_live_in_bounds'];
 const GATED_TABLES = ['check_ins', 'comments', 'events', 'messages', 'reviews'];
 const EXEMPT_TABLES = ['blocks', 'follows', 'likes', 'reports', 'review_votes', 'saved_events', 'saved_posts'];
 

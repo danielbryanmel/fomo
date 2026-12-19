@@ -42,6 +42,13 @@ with items as (
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind in ('r', 'p')
   union all
+  -- tabelas do schema private (ex.: venue_night_openers, usage_optout): RLS e colunas numa linha só
+  select 'tp:' || c.relname, 'rls=' || c.relrowsecurity || '|' || coalesce((select string_agg(a.attname || ':' ||
+           format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull, '|' order by a.attname)
+           from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped), '')
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'private' and c.relkind in ('r', 'p')
+  union all
   select 'c:' || table_name, string_agg(column_name || ':' || data_type || ':' || is_nullable || ':' ||
            coalesce(regexp_replace(column_default, '\\s+', '', 'g'), ''), '|' order by column_name)
     from information_schema.columns where table_schema = 'public' group by table_name
@@ -61,6 +68,11 @@ with items as (
          cmd || ':' || array_to_string(roles, ',') || ':' ||
          regexp_replace(coalesce(qual, '') || '|' || coalesce(with_check, ''), '\\s+', '', 'g')
     from pg_policies where schemaname in ('public', 'storage')
+  union all
+  select 'gc:' || c.relname, string_agg(a.attname || '=' || regexp_replace(a.attacl::text, '/[^,}"]+', '', 'g'), '|' order by a.attname)
+    from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p') and a.attnum > 0 and not a.attisdropped and a.attacl is not null
+   group by c.relname -- permissões POR COLUNA (ex.: profiles na 1.2); as de tabela inteira ficam em g:
   union all
   select 'g:' || table_name, string_agg(grantee || ':' || privilege_type, '|' order by grantee, privilege_type)
     from information_schema.role_table_grants
@@ -184,6 +196,8 @@ export function verifyCompact(before, after, expected, { allowNoop = false } = {
 }
 
 export const sqlChecksum = (text) => createHash('md5').update(text.replace(/\n+$/, '')).digest('hex');
+/** O mesmo arquivo pode ter sido aplicado com ou sem a quebra de linha final: aceita as duas formas. */
+export const sqlChecksums = (text) => [sqlChecksum(text), createHash('md5').update(text).digest('hex')];
 
 export function loadManifest() {
   return JSON.parse(readFileSync(join(root, 'supabase/migration-history.json'), 'utf8'));
@@ -195,7 +209,7 @@ export function checkManifest(manifest = loadManifest(), files = migrationFiles(
   for (const f of files) {
     const e = manifest.files[f];
     if (!e) problems.push(`${f}: fora de supabase/migration-history.json (diga se está aplicada ou pendente)`);
-    else if (e.sha && sqlChecksum(read(f)) !== e.sha) problems.push(`${f}: SQL diferente do aplicado em produção (migração aplicada não pode ser editada)`);
+    else if (e.sha && !sqlChecksums(read(f)).includes(e.sha)) problems.push(`${f}: SQL diferente do aplicado em produção (migração aplicada não pode ser editada)`);
   }
   for (const f of Object.keys(manifest.files)) if (!files.includes(f)) problems.push(`${f}: está no mapa mas o arquivo não existe`);
   const pending = files.filter((f) => manifest.files[f] && manifest.files[f].prod === null);
@@ -215,7 +229,7 @@ export function checkHistory(history, manifest = loadManifest(), read = (f) => r
   for (const [f, e] of Object.entries(manifest.files)) {
     if (e.sha && prod.has(e.prod) && prod.get(e.prod).md5 && prod.get(e.prod).md5 !== e.sha)
       problems.push(`${f}: SQL em produção (${prod.get(e.prod).md5}) diferente do registrado (${e.sha})`);
-    if (e.sha && sqlChecksum(read(f)) !== e.sha) problems.push(`${f}: arquivo editado depois de aplicado`);
+    if (e.sha && !sqlChecksums(read(f)).includes(e.sha)) problems.push(`${f}: arquivo editado depois de aplicado`);
   }
   const pending = Object.entries(manifest.files).filter(([, e]) => e.prod === null).map(([f]) => f).sort();
   return { ok: !problems.length, problems, pending, applied: mapped.size, prodVersions: prod.size };

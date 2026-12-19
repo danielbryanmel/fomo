@@ -1,7 +1,7 @@
 /** Lugares reais (tabela venues — só leitura, RLS pública). */
 import { requireSupabase } from '@/lib/supabase/client';
 import { distanceM } from '@/lib/geo';
-import type { Venue } from '@/types/domain';
+import type { LiveVenuesResult, Venue, VenueTag } from '@/types/domain';
 import type { VenuesRepository } from '../types';
 import { friendlyError, toCategory, toEventView } from './mappers';
 
@@ -19,6 +19,19 @@ export const toVenue = (r: Row): Venue => ({
 });
 
 export const venuesRepo: VenuesRepository = {
+  async liveInBounds(q) {
+    const b = q.bounds;
+    const data = check(await sb().rpc('venues_live_in_bounds', {
+      p_north: b.north, p_south: b.south, p_east: b.east, p_west: b.west,
+      p_origin_lat: q.origin?.latitude ?? null, p_origin_lng: q.origin?.longitude ?? null,
+      p_chip: q.chip, p_query: q.query.trim() || null, p_limit: 150,
+    })) as LiveVenuesResult;
+    return data;
+  },
+  async tags() {
+    const rows = check(await sb().from('venue_tags').select('slug, label').order('position')) as VenueTag[];
+    return rows;
+  },
   async inBounds(b, origin) {
     const rows = check(await sb().from('venues').select('*, category:event_categories(*)')
       .gte('latitude', b.south).lte('latitude', b.north).gte('longitude', b.west).lte('longitude', b.east)

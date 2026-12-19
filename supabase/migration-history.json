@@ -43,10 +43,14 @@
     "20261203000800_places.sql": { "prod": "20261204013219" },
     "20261203000900_explorer_digest.sql": { "prod": "20261204013234" },
     "20261207000050_terms_consent_private.sql": { "prod": "20261207045436", "sha": "489fb6edec63970570ccb571abf856d4" },
-    "20261207000100_terms_and_account_deletion.sql": { "prod": null },
-    "20261207000200_sync_with_production.sql": { "prod": null },
-    "20261216000100_terms_gate.sql": { "prod": null },
-    "20261217000100_venue_night_privacy.sql": { "prod": null }
+    "20261207000100_terms_and_account_deletion.sql": { "prod": "20261219043826", "sha": "8b3996d88750036d41b33e896a037b6e" },
+    "20261207000200_sync_with_production.sql": { "prod": "20261219044032", "sha": "4c1c9152c6c0c40a2629a1eb9c5517a7" },
+    "20261216000100_terms_gate.sql": { "prod": "20261219044925", "sha": "6b3774ad7a1c5962fa98328bd1ee980b" },
+    "20261217000100_venue_night_privacy.sql": { "prod": "20261219044149", "sha": "a05318270004be9ff29f58e696d867ac" },
+    "20261218000100_mapa_vivo.sql": { "prod": null },
+    "20261219000100_app_events_map_ready.sql": { "prod": null },
+    "20261219000200_venues_live_perf.sql": { "prod": null },
+    "20261219000300_app_events_optout.sql": { "prod": null }
   },
   "prodOnly": {
     "20261122220436": "seed_config: dados de configuração, hoje em supabase/seed.sql",
