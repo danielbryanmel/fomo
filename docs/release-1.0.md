@@ -1,5 +1,8 @@
 # Release 1.0 Mapa vivo — plano de publicação (atualizado em 19/12/2026, ciclo autônomo)
 
+> **PUBLICADA em 19/12/2026** (19:39–19:56 BRT): banco 785 → 812 objetos, 4 migrações + 16 tags, PR #2 `840ef43` → `main` `40ad843`,
+> deploy Vercel `HxVb5j62…` com sucesso. Evidências: `supabase/applied/prod/1.0/README.md`. Desempenho real: relatório diário até 26/12.
+
 PR #2 (`fomo2/1.0-mapa-vivo` → `main`). Nada da 1.0 está em produção. Decisões técnicas e de produto já tomadas (abaixo);
 falta só a autorização de publicar.
 
