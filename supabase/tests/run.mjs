@@ -896,12 +896,14 @@ ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.e
   ok('instrumentação: descarta coordenadas, chaves estranhas e textos longos', sp.query_len === 5 && sp.chip === 'bares'
     && !('lat' in sp) && !('lng' in sp) && !('source' in sp), JSON.stringify(sp));
   ok('instrumentação: anônimo não grava', !!(await fails('anon', "select log_app_event('map_opened')")));
+  await as(A, `select log_app_event('map_ready', '{"ms": 1834, "results": 69}')`);
+  ok('instrumentação: map_ready guarda o tempo de carregamento', (await one(null, "select props from app_events where name = 'map_ready'")).props.ms === 1834);
   ok('instrumentação: nome fora da lista é recusado', !!(await fails(A, "select log_app_event('qualquer')")));
   ok('instrumentação: ninguém lê nem escreve direto', !!(await fails(A, 'select * from app_events')) && !!(await fails('anon', 'select * from app_events'))
     && !!(await fails(A, "insert into app_events (name) values ('search')")));
   await db.query("update app_events set created_at = now() - interval '91 days' where name = 'map_opened'");
   ok('instrumentação: retenção de 90 dias apaga o antigo', (await one(null, 'select private.purge_app_events() n')).n === 1
-    && (await one(null, 'select count(*)::int n from app_events')).n === 1);
+    && (await one(null, 'select count(*)::int n from app_events')).n === 2);
   await db.query('update profiles set is_demo = false where id = $1', [DM]);
 }
 

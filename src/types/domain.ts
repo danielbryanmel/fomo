@@ -317,7 +317,7 @@ export type LiveVenueQuery = { bounds: GeoBounds; origin: GeoPoint | null; chip:
 
 /** Eventos de produto permitidos (mesma lista de public.log_app_event). */
 export type AppEventName = 'map_opened' | 'search' | 'chip_selected' | 'venue_card_opened' | 'venue_opened' | 'directions'
-  | 'report_started' | 'report_sent' | 'checkin_started' | 'checkin_done' | 'venue_saved' | 'live_seen';
+  | 'report_started' | 'report_sent' | 'checkin_started' | 'checkin_done' | 'venue_saved' | 'live_seen' | 'map_ready';
 
 export type DateFilter = 'now' | 'today' | 'weekend' | 'any';
 export type PriceFilter = 'any' | 'free' | 'upTo50' | 'over50';

@@ -1,0 +1,21 @@
+{
+  "data": "2026-12-19T04:10Z",
+  "projeto": { "ref": "eecdustglctcjirfbsrr", "postgres": "17.12" },
+  "historico": { "migracoes": 37, "ultima": "20261207045436" },
+  "compact_passo_1": {
+    "n": 748,
+    "rest": "34697d71e0fee292f9c7d143f12cd5d0",
+    "codes": {
+      "c:events": "f8e132aac80e4478",
+      "k:events.events_created_by_fkey": "b9dbbeeed218234b",
+      "k:events.events_moderated_by_fkey": "346fba5bf88b392e",
+      "k:user_xp_transactions.user_xp_transactions_reviewed_by_fkey": "3f23a1a9e1a9d37c",
+      "k:reports.reports_handled_by_fkey": "fd0eb126155e05c0",
+      "f:public.my_preferences()": "23550d7f2d639e3b",
+      "f:public.delete_my_account()": null,
+      "f:public.accept_terms(p_version text)": null
+    }
+  },
+  "igual_a_17_12": true,
+  "dados_agregados": { "relatos": 53, "relatos_demo": 53, "eventos_reais": 60, "eventos_reais_com_lugar": 50, "checkins": 18 }
+}

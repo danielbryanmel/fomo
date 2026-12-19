@@ -26,6 +26,9 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
   const [error, setError] = useState<Error | null>(null);
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const req = useRef(0);
+  // medição real: do abrir da tela até os lugares chegarem (uma vez por abertura)
+  const t0 = useRef(Date.now());
+  const measured = useRef(false);
 
   const load = useCallback(async () => {
     const id = ++req.current;
@@ -42,6 +45,12 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
       setVenues(r.venues);
       setNow(t);
       setLoadedAt(t);
+      if (!measured.current) {
+        measured.current = true;
+        // Web: desde o início da navegação (inclui baixar o app pela rede do usuário); nativo: desde abrir a tela
+        const ms = Platform.OS === 'web' && typeof performance !== 'undefined' ? Math.round(performance.now()) : t - t0.current;
+        repositories.analytics.log('map_ready', { ms, results: r.venues.length, source: Platform.OS === 'web' ? 'web_cold' : 'native_screen' });
+      }
     } catch (e) {
       if (id === req.current) setError(e instanceof Error ? e : new Error(String(e)));
     } finally {
