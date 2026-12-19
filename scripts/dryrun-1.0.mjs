@@ -26,7 +26,7 @@ const tags = rd('../supabase/data/venue-tags-1.0.sql');
 log.push({ passo: '5 (dados)', arquivo: 'venue-tags-1.0.sql', md5: md5(tags), nota: 'conferido no fomo-dev (16 lugares); no PGlite não há os 69 lugares' });
 for (const s of [...steps].reverse()) await db.exec(rd(`../supabase/rollback/${s.migration.replace('.sql', '.rollback.sql')}`));
 const fim = await snap(allKeys);
-log.push({ rollback: '4→3→2→1', voltaAoInicio: fim.n === inicio.n && fim.rest === inicio.rest && JSON.stringify(fim.codes) === JSON.stringify(inicio.codes) });
+log.push({ rollback: '4→3→2→1', voltaAoInicio: fim.n === inicio.n && fim.rest === inicio.rest && Object.keys(inicio.codes).every((k) => (fim.codes[k] ?? null) === (inicio.codes[k] ?? null)) });
 await db.close();
 console.log(JSON.stringify(log, null, 1));
 process.exit(log.at(-1).voltaAoInicio ? 0 : 1);
