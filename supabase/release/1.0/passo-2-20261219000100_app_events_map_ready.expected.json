@@ -1,0 +1,10 @@
+{
+  "step": "2",
+  "migration": "20261219000100_app_events_map_ready.sql",
+  "keys": [
+    "f:public.log_app_event(p_name text, p_props jsonb)"
+  ],
+  "after": {
+    "f:public.log_app_event(p_name text, p_props jsonb)": "ca7aef5257bfd94c"
+  }
+}

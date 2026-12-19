@@ -279,6 +279,46 @@ export type Venue = {
   distanceM?: number | null;
 };
 
+/** Chip da taxonomia controlada (tabela venue_tags). */
+export type VenueTag = { slug: string; label: string };
+
+/** Estado ao vivo de um lugar (agregado no servidor; nunca traz quem relatou). */
+export type VenueLive = {
+  reportsCount: number;
+  /** Mínimo de relatos para o servidor mostrar lotação. */
+  minReports: number;
+  lastReportAt: ISODateString | null;
+  /** null quando há menos que o mínimo de relatos válidos. */
+  crowd: CrowdLevel | null;
+  vibe: VibeLevel | null;
+  queue: QueueLevel | null;
+  music: MusicLevel | null;
+};
+
+export type LiveVenue = Pick<Venue, 'id' | 'name' | 'kind' | 'neighborhood' | 'address' | 'latitude' | 'longitude' | 'geoPrecision'> & {
+  chips: string[];
+  distanceM: number | null;
+  live: VenueLive;
+  /** Pessoas com check-in agora; só a partir de 3 (abaixo disso, null). */
+  checkinsNow: number | null;
+};
+
+export type LiveVenuesResult = {
+  /** Relógio do servidor no momento da consulta (corrige relógio errado do aparelho). */
+  serverTime: ISODateString;
+  /** Validade de um relato (min). Passou disso, não é "agora". */
+  ttlMin: number;
+  /** Até quanto tempo o relato é "recente" (min); depois, "envelhecendo". */
+  freshMin: number;
+  venues: LiveVenue[];
+};
+
+export type LiveVenueQuery = { bounds: GeoBounds; origin: GeoPoint | null; chip: string | null; query: string };
+
+/** Eventos de produto permitidos (mesma lista de public.log_app_event). */
+export type AppEventName = 'map_opened' | 'search' | 'chip_selected' | 'venue_card_opened' | 'venue_opened' | 'directions'
+  | 'report_started' | 'report_sent' | 'checkin_started' | 'checkin_done' | 'venue_saved' | 'live_seen' | 'map_ready';
+
 export type DateFilter = 'now' | 'today' | 'weekend' | 'any';
 export type PriceFilter = 'any' | 'free' | 'upTo50' | 'over50';
 

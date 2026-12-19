@@ -1,0 +1,16 @@
+{
+  "step": "4",
+  "migration": "20261219000300_app_events_optout.sql",
+  "keys": [
+    "f:public.log_app_event(p_name text, p_props jsonb)",
+    "f:public.my_usage_metrics()",
+    "f:public.set_usage_metrics(p_enabled boolean)",
+    "tp:usage_optout"
+  ],
+  "after": {
+    "f:public.log_app_event(p_name text, p_props jsonb)": "ca7aef527846c39c",
+    "f:public.my_usage_metrics()": "4406928e5e2ed741",
+    "f:public.set_usage_metrics(p_enabled boolean)": "57b740fa336acd59",
+    "tp:usage_optout": "49a5469d7417e95f"
+  }
+}

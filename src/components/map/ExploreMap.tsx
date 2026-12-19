@@ -7,6 +7,7 @@
 import { useImperativeHandle, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import MapView, { Marker, type MapStyleElement } from 'react-native-maps';
+import { LiveVenuePin } from './LiveVenuePin';
 import { MapPin } from './MapPin';
 import type { ExploreMapProps } from './ExploreMap.types';
 
@@ -22,6 +23,9 @@ export function ExploreMap({
   userLocation,
   bottomInset,
   topInset,
+  liveVenues = [],
+  selectedVenueId = null,
+  onVenueSelect,
 }: ExploreMapProps) {
   const mapRef = useRef<MapView>(null);
   // Markers com view customizada: só re-renderizam quando a seleção muda (performance).
@@ -37,7 +41,10 @@ export function ExploreMap({
       style={StyleSheet.absoluteFill}
       initialRegion={initialRegion}
       onRegionChangeComplete={(r) => onRegionChangeComplete(r)}
-      onPress={() => onSelect(null)}
+      onPress={() => {
+        onSelect(null);
+        onVenueSelect?.(null);
+      }}
       showsUserLocation={!!userLocation}
       showsMyLocationButton={false}
       showsCompass={false}
@@ -47,8 +54,28 @@ export function ExploreMap({
       userInterfaceStyle="dark"
       customMapStyle={DARK_STYLE}
       mapPadding={{ top: topInset, bottom: bottomInset, left: 0, right: 0 }}
-      accessibilityLabel="Mapa de eventos"
+      accessibilityLabel="Mapa dos lugares"
     >
+      {liveVenues.map((it) => {
+        const selected = it.v.id === selectedVenueId;
+        return (
+          <Marker
+            key={`v:${it.v.id}`}
+            identifier={`v:${it.v.id}`}
+            coordinate={{ latitude: it.v.latitude, longitude: it.v.longitude }}
+            anchor={{ x: 0.06, y: 0.5 }}
+            tracksViewChanges={tracking === `v:${it.v.id}` || selected}
+            stopPropagation
+            onPress={() => {
+              setTracking(`v:${it.v.id}`);
+              onVenueSelect?.(it.v.id);
+              setTimeout(() => setTracking(null), 500);
+            }}
+          >
+            <LiveVenuePin item={it} selected={selected} />
+          </Marker>
+        );
+      })}
       {events.map((e) => {
         const selected = e.id === selectedId;
         return (

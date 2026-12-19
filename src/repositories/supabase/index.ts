@@ -409,6 +409,26 @@ export const supabaseRepositories: Repositories = {
   },
 
   venues: venuesRepo,
+  analytics: {
+    log(name, props) {
+      // fire-and-forget: instrumentação nunca atrasa nem quebra a tela
+      try {
+        void sb().rpc('log_app_event', { p_name: name, p_props: props ?? {} }).then(() => undefined, () => undefined);
+      } catch {
+        /* sem sessão ou sem rede: ignora */
+      }
+    },
+    async usageEnabled() {
+      const { data, error } = await sb().rpc('my_usage_metrics');
+      if (error) throw friendlyError(error);
+      return data !== false;
+    },
+    async setUsageEnabled(enabled) {
+      const { data, error } = await sb().rpc('set_usage_metrics', { p_enabled: enabled });
+      if (error) throw friendlyError(error);
+      return data === true;
+    },
+  },
   growth: growthRepo,
   messages: messagesRepo,
   groups: { ...groupsRepo, ...groupsSafety },

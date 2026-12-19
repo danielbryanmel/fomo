@@ -83,6 +83,7 @@ export default function CheckinScreen() {
     try {
       const minutes = vis === 'private' ? 0 : REVEAL.find((r) => r.key === reveal)!.minutes();
       await repositories.checkins.checkIn(id, vis, minutes);
+      repositories.analytics.log('checkin_done', { event_id: id, state: vis });
       if (photo && canPhoto) {
         await repositories.stories.create({
           photo: photo.photo, eventId: id, caption: caption.trim() || null, isDual: photo.dual,

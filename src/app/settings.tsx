@@ -39,6 +39,13 @@ export default function SettingsScreen() {
   const [uploading, setUploading] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
   const [theme, setTheme] = useState<ThemePref>(themePref());
+  // registros de uso (LGPD: direito de oposição). null = carregando; erro = esconde o controle
+  const [usage, setUsage] = useState<boolean | null>(null);
+  useEffect(() => {
+    let alive = true;
+    repositories.analytics.usageEnabled().then((v) => { if (alive) setUsage(v); }, () => {});
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     if (current.data && !form) setForm(current.data);
@@ -147,6 +154,27 @@ export default function SettingsScreen() {
             <OptionGrid label="quem vê seu check-in (padrão) · amigos = vocês se seguem · anônimo ainda conta no rolê" options={VIS} value={form.defaultCheckinVisibility === 'followers' ? 'friends' : form.defaultCheckinVisibility} onChange={(v) => set('defaultCheckinVisibility', v)} />
             <Text variant="caption" tone="muted">Sua localização em tempo real só aparece quando você liga o compartilhamento com um grupo, e some sozinha no fim. Isto vale para check-ins novos.</Text>
           </View>
+          {usage !== null ? (
+            <ToggleRow
+              icon={<BarChart3 size={18} color={colors.textSecondary} />}
+              label="Ajudar a melhorar o app"
+              description={usage
+                ? 'Registramos o que você usa (sem localização e sem o texto da busca) para medir e melhorar o FOMO. Some sozinho em 90 dias.'
+                : 'Desligado: nada do seu uso é registrado. O que já tinha sido registrado foi apagado.'}
+              value={usage}
+              onChange={async (v) => {
+                const prev = usage;
+                setUsage(v);
+                try {
+                  await repositories.analytics.setUsageEnabled(v);
+                  toast(v ? 'Obrigado por ajudar' : 'Registros de uso desligados e apagados', 'success');
+                } catch (e) {
+                  setUsage(prev);
+                  toast(e instanceof Error ? e.message : 'Não foi possível mudar agora.', 'error');
+                }
+              }}
+            />
+          ) : null}
         </Appear>
 
         <Appear index={3} style={styles.group}>

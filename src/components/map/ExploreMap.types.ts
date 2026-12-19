@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 import type { Region } from '@/lib/geo';
+import type { LiveVenueItem } from '@/features/explore/useLiveVenues';
 import type { GeoPoint, MapEvent, Venue } from '@/types/domain';
 
 export type ExploreMapHandle = {
@@ -19,6 +20,10 @@ export type ExploreMapProps = {
   /** Rolês ao vivo com algum fundador presente: ganham um anel no pino (só web por enquanto). */
   founderIds?: ReadonlySet<string>;
   onVenuePress?: (id: string) => void;
+  /** Mapa vivo (1.0): lugares como protagonistas, com estado ao vivo já calculado no relógio de agora. */
+  liveVenues?: LiveVenueItem[];
+  selectedVenueId?: string | null;
+  onVenueSelect?: (id: string | null) => void;
   userLocation: GeoPoint | null;
   /** Raio de incerteza da localização (m). Mostrado como círculo no mapa. */
   userAccuracyM?: number | null;

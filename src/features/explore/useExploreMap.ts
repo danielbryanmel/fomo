@@ -9,7 +9,7 @@ import { DEFAULT_FILTERS, type ExploreFilters } from './FilterSheet';
  * A consulta é sempre limitada à área visível (bounding box) e refeita com debounce
  * quando o mapa para de mover — nunca carrega todos os eventos.
  */
-export function useExploreMap(initialRegion: Region, origin: GeoPoint | null) {
+export function useExploreMap(initialRegion: Region, origin: GeoPoint | null, enabled = true) {
   const [region, setRegion] = useState(initialRegion);
   const [category, setCategory] = useState<string | null>(null);
   const [filters, setFilters] = useState<ExploreFilters>(DEFAULT_FILTERS);
@@ -24,6 +24,11 @@ export function useExploreMap(initialRegion: Region, origin: GeoPoint | null) {
 
   const load = useCallback(async () => {
     const id = ++req.current;
+    if (!enabled) {
+      setEvents([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -47,7 +52,7 @@ export function useExploreMap(initialRegion: Region, origin: GeoPoint | null) {
     } finally {
       if (id === req.current) setLoading(false);
     }
-  }, [region, origin, category, effectiveFilters, query]);
+  }, [region, origin, category, effectiveFilters, query, enabled]);
 
   useEffect(() => {
     const t = setTimeout(() => void load(), 250);
