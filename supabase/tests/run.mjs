@@ -920,6 +920,22 @@ ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.e
   await as(A, `select log_app_event('search', '{"query_len": 5, "chip": "bares"}')`);
   await db.query("delete from app_events where user_id = $1 and name = 'map_opened'", [A]);
   ok('instrumentação: religar volta a registrar', (await one(null, 'select count(*)::int n from app_events where user_id = $1', [A])).n === 2);
+  // relatório real do critério 1 (scripts/perf/map-ready-report.sql) com dados sintéticos de valor conhecido
+  await db.query(`insert into app_events (user_id, name, props)
+    select $1, 'map_ready', jsonb_build_object('ms', 1000 + g * 50, 'source', 'web_cold', 'state', 'repeat', 'step', case when g % 2 = 0 then '4g' else 'unknown' end)
+    from generate_series(1, 40) g`, [B]);
+  await db.query(`insert into app_events (user_id, name, props) values
+    ($1, 'map_ready', '{"ms": 6800, "source": "web_cold", "state": "first_open", "step": "4g"}'),
+    ($1, 'map_ready', '{"ms": 9000, "source": "web_cold", "state": "hidden", "step": "4g"}'),
+    ($1, 'map_ready', '{"ms": 500000, "source": "web_cold", "state": "repeat", "step": "4g"}'),
+    ($1, 'map_ready', '{"ms": 400, "source": "web_nav", "state": "repeat", "step": "4g"}')`, [B]);
+  const rel = (await one(null, readFileSync(join(root, '..', 'scripts', 'perf', 'map-ready-report.sql'), 'utf8'))).relatorio;
+  ok('map_ready: relatório separa aberturas seguintes e calcula mediana/p90', rel.aberturas_seguintes.n === 40 && rel.aberturas_seguintes.p50 === 2025
+    && rel.aberturas_seguintes.p90 === 2805 && rel.veredito === 'reprovado', JSON.stringify(rel.aberturas_seguintes) + rel.veredito);
+  ok('map_ready: primeira abertura à parte; segundo plano, navegação interna e >120 s fora', rel.primeira_abertura.n === 1
+    && rel.descartados.segundo_plano === 1 && rel.descartados.acima_de_120s === 1 && rel.por_rede.length === 3, JSON.stringify(rel.descartados));
+  ok('map_ready: relatório sem identidade', !JSON.stringify(rel).includes(B) && !JSON.stringify(rel).includes(A));
+  await db.query("delete from app_events where name = 'map_ready' and user_id = $1", [B]);
   await db.query("update app_events set created_at = now() - interval '91 days' where name = 'map_opened'");
   ok('instrumentação: retenção de 90 dias apaga o antigo', (await one(null, 'select private.purge_app_events() n')).n === 1
     && (await one(null, 'select count(*)::int n from app_events')).n === 2);

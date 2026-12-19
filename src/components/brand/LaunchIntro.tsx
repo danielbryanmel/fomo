@@ -14,6 +14,8 @@ import { FomoIntro } from './FomoIntro';
  */
 export const INTRO_KEY = 'fomo.intro.v1';
 let decidedThisLaunch: boolean | null = null;
+/** A abertura do logo apareceu nesta execução? (separa "primeira abertura" no map_ready) */
+export const introShownThisLaunch = () => decidedThisLaunch === true;
 
 /** Web: leitura síncrona, sem piscar. Falha de storage (modo privado) = trata como já visto: nunca bloqueia o mapa. */
 function seenOnWeb(): boolean {
