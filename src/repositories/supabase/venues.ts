@@ -1,7 +1,7 @@
 /** Lugares reais (tabela venues — só leitura, RLS pública). */
 import { requireSupabase } from '@/lib/supabase/client';
 import { distanceM } from '@/lib/geo';
-import type { LiveVenuesResult, Venue, VenueTag } from '@/types/domain';
+import type { LiveVenuesResult, Venue, VenueNow, VenueTag } from '@/types/domain';
 import type { VenuesRepository } from '../types';
 import { friendlyError, toCategory, toEventView } from './mappers';
 
@@ -27,6 +27,9 @@ export const venuesRepo: VenuesRepository = {
       p_chip: q.chip, p_query: q.query.trim() || null, p_limit: 150,
     })) as LiveVenuesResult;
     return data;
+  },
+  async live(venueId) {
+    return check(await sb().rpc('venue_live', { p_venue: venueId })) as VenueNow | null;
   },
   async tags() {
     const rows = check(await sb().from('venue_tags').select('slug, label').order('position')) as VenueTag[];

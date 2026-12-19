@@ -538,6 +538,19 @@ export const mockRepositories: Repositories = {
         .sort((a, z) => Number(z.live.reportsCount > 0) - Number(a.live.reportsCount > 0) || (a.distanceM ?? 0) - (z.distanceM ?? 0));
       return { serverTime: new Date(now).toISOString(), ttlMin: LIVE_RULES.reportTtlMin, freshMin: 30, venues };
     },
+    async live(venueId) {
+      // demonstração: reaproveita o mapa vivo fictício; sem linha do tempo inventada
+      const v = VENUES.find((x) => x.id === venueId);
+      if (!v) return null;
+      const pad = 0.01;
+      const r = await mockRepositories.venues.liveInBounds({ bounds: { north: v.latitude + pad, south: v.latitude - pad, east: v.longitude + pad, west: v.longitude - pad }, origin: null, chip: null, query: '' });
+      const it = r.venues.find((x) => x.id === venueId);
+      if (!it) return null;
+      const people = it.live.reportsCount;
+      const age = it.live.lastReportAt ? (Date.now() - Date.parse(it.live.lastReportAt)) / 60000 : 999;
+      const confidence = people === 0 ? null : people >= 3 && age < 30 ? 'alta' : people >= 2 && age < 60 ? 'media' : 'baixa';
+      return { venueId, serverTime: r.serverTime, ttlMin: r.ttlMin, freshMin: r.freshMin, live: { ...it.live, reportsTotal: people, confidence }, timeline: [], checkinsNow: null };
+    },
     async tags() {
       await delay(30);
       return MOCK_TAGS.map(({ slug, label }) => ({ slug, label }));

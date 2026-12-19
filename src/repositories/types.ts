@@ -1,4 +1,4 @@
-import type { Highlight, Story, AppEventName, LiveVenueQuery, LiveVenuesResult, VenueTag,
+import type { Highlight, Story, AppEventName, VenueNow, LiveVenueQuery, LiveVenuesResult, VenueTag,
   ReviewAspect,
   Venue,
   CreatePostInput,
@@ -224,6 +224,8 @@ export interface VenuesRepository {
   inBounds(bounds: GeoBounds, origin: GeoPoint | null): Promise<Venue[]>;
   /** Mapa vivo: lugares ativos da área com estado ao vivo (servidor agrega; ao vivo e perto primeiro). */
   liveInBounds(q: LiveVenueQuery): Promise<LiveVenuesResult>;
+  /** Bloco "Agora" da ficha do lugar; null se o lugar não existe ou saiu do mapa. */
+  live(venueId: string): Promise<VenueNow | null>;
   /** Chips da taxonomia controlada, na ordem de exibição. */
   tags(): Promise<VenueTag[]>;
   getById(id: string): Promise<Venue | null>;

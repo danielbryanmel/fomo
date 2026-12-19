@@ -283,8 +283,15 @@ export type Venue = {
 export type VenueTag = { slug: string; label: string };
 
 /** Estado ao vivo de um lugar (agregado no servidor; nunca traz quem relatou). */
+export type LiveConfidence = 'alta' | 'media' | 'baixa';
+
 export type VenueLive = {
+  /** Pessoas distintas com relato válido (um voto por pessoa — 1.1). */
   reportsCount: number;
+  /** Total bruto de relatos válidos (a mesma pessoa pode repetir). */
+  reportsTotal?: number;
+  /** Calculado no servidor a partir de pessoas e idade; null sem relato. */
+  confidence?: LiveConfidence | null;
   /** Mínimo de relatos para o servidor mostrar lotação. */
   minReports: number;
   lastReportAt: ISODateString | null;
@@ -311,6 +318,18 @@ export type LiveVenuesResult = {
   /** Até quanto tempo o relato é "recente" (min); depois, "envelhecendo". */
   freshMin: number;
   venues: LiveVenue[];
+};
+
+/** Bloco "Agora" da ficha do lugar (venue_live). */
+export type VenueNow = {
+  venueId: string;
+  serverTime: ISODateString;
+  ttlMin: number;
+  freshMin: number;
+  live: VenueLive;
+  /** Só horas com relato (nada inventado), um voto por pessoa por hora. */
+  timeline: { hour: string; crowd: CrowdLevel; people: number }[];
+  checkinsNow: number | null;
 };
 
 export type LiveVenueQuery = { bounds: GeoBounds; origin: GeoPoint | null; chip: string | null; query: string };

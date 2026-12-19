@@ -1,6 +1,33 @@
 # FOMO 2.0 · Entrega 1.1 — Ao vivo por lugar (arquitetura)
 
-Status: **arquitetura** (17/12/2026). Começa depois da 1.0 (mesma base: `private.live_summary`, frescor do servidor).
+Status: **em desenvolvimento no fomo-dev** (19/12/2026), branch `fomo2/1.1-ao-vivo` (a partir da 1.0). Produção: nada.
+
+## Feito (19/12)
+- Migração `20261220000100_ao_vivo` aplicada só no fomo-dev (9/9 objetos = esperado; 797 objetos, impressão `825932a8…`).
+- **Segurança:** 7 funções SECURITY DEFINER antigas (`event_presence`, `founder_spots`, `hall_of_fame`, `hall_showcase`,
+  `night_ranking`, `profile_honors`, `venue_credit`) deixam de aceitar anônimo. Nenhuma tela sem conta as usa
+  (convite e prévia `api/og.js` leem tabelas). `report_client_error` continua aberta (erro antes do login).
+- **Um voto por pessoa:** com cooldown de 30 min e validade de 90, uma pessoa sozinha aparecia como "3 relatos" e
+  definia a lotação (mínimo para mostrar = 1 em produção). Agora vale o relato mais recente de cada pessoa;
+  `reportsCount` = pessoas, `reportsTotal` = bruto. Vale para mapa, ficha e rolê (uma regra só).
+- **Confiança no servidor:** alta (≥3 pessoas, último < 30 min) · média (≥2, < 60 min) · baixa (resto) · nenhuma.
+- **`venue_live`** + bloco "Agora" no topo da ficha: lotação, vibe, fila, som, idade, pessoas, confiança explicada,
+  aviso "pode ter mudado" a partir de 30 min, linha do tempo só com horas que têm relato, "Contar como está".
+- Relatar sem rolê marcado: já existia (`open_venue_night` → `submit_live_report`, ambos exigem os Termos). Não duplicado.
+- 451 testes (PGlite e PostgreSQL 17.12), 9 rollbacks exatos, capturas em 390 px.
+
+## Decisões de produto para o dono aprovar ANTES de produção
+1. **Um voto por pessoa** (muda números visíveis: "4 relatos" de 2 pessoas passa a ser "2 pessoas").
+2. **Faixas de confiança** acima e o texto exibido ("Confiança alta: 3 ou mais pessoas nos últimos 30 min").
+3. **Mínimo para mostrar lotação** continua 1 pessoa (produção). Com a confiança visível, manter 1 é aceitável;
+   alternativa: 2 pessoas, ao custo de mostrar menos estados no começo (base pequena de usuários).
+4. **Abertura animada do logo** (~4,8 s a cada abertura do zero, tocar pula): manter, encurtar para ~1 s ou mostrar só
+   na primeira vez. Hoje ela sozinha impede o critério "mapa em até 2 s" (ver `docs/perf-1.0.md`).
+
+## Falta na 1.1
+- Amigos lá agora (avatares só de amigos que permitem; contagem dos demais só a partir de 3; modo discreto).
+- Proteção extra contra GPS falso: peso menor para contas novas sem check-in verificado (proposta, decisão do dono).
+
 
 ## Princípio
 Uma regra só de agregação (`private.live_summary`) e uma regra só de frescor (`src/features/live/freshness.ts`,

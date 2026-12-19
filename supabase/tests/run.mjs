@@ -664,9 +664,9 @@ ok('convite: recompensa não se repete', (await one(null, 'select invite_rewarde
 await db.query("insert into user_xp_transactions (user_id, rule_key, amount, source_type, source_id) values ($1, 'review', 400, 'teste', gen_random_uuid())", [Y]);
 ok('XP: teto de 400 por semana', (await one(null, "select award_xp($1, 'verified_checkin', 'teste', gen_random_uuid()) v", [Y])).v === 0);
 ok('XP: cliente não concede XP', !!(await fails(Y, "select award_xp(auth.uid(), 'review', 'x', gen_random_uuid())")));
-const rk = (await one('anon', 'select night_ranking() r')).r;
+const rk = (await one(A, 'select night_ranking() r')).r;
 ok('ranking da noite: responde lista (sem nomes de pessoas)', Array.isArray(rk) && rk.every((x) => !('author' in x) && (x.people === null || x.people >= 3)));
-ok('fundadores: responde lista de rolês', Array.isArray((await one('anon', 'select founder_spots() f')).f));
+ok('fundadores: responde lista de rolês', Array.isArray((await one(A, 'select founder_spots() f')).f));
 // ── Status: nível alto exige credibilidade e uso real, não só XP
 await db.query("insert into user_xp_transactions (user_id, rule_key, amount, source_type, source_id, created_at) values ($1, 'review', 5000, 'teste', gen_random_uuid(), now() - interval '30 days')", [Y]);
 const yl = await one(null, 'select level, xp from profiles where id=$1', [Y]);
@@ -676,10 +676,10 @@ ok("status: my_status mostra o que falta", myst.nextLevel === 4 && myst.need.cre
 ok('status: anônimo não vê my_status', !!(await fails('anon', 'select my_status()')));
 ok('status: cliente não escreve requisitos', !!(await fails(Y, 'update level_requirements set min_credibility = 0')));
 ok('status: cliente não chama effective_level', !!(await fails(Y, 'select private.effective_level(auth.uid(), 99999)')));
-const hall0 = (await one('anon', 'select hall_of_fame() h')).h;
+const hall0 = (await one(A, 'select hall_of_fame() h')).h;
 ok('hall da fama: sem credibilidade não entra', !hall0.some((x) => x.id === Y));
 await db.query('update profiles set credibility_score = 90 where id=$1', [Y]);
-const hall1 = (await one('anon', 'select hall_of_fame() h')).h;
+const hall1 = (await one(A, 'select hall_of_fame() h')).h;
 ok('hall da fama: com credibilidade entra e mostra só perfil público', hall1.some((x) => x.id === Y) && hall1.every((x) => x.id !== B));
 const yr = new Date().getFullYear();
 await db.query('select private.close_hall_year($1)', [yr]);
@@ -747,7 +747,7 @@ ok('relato pedido: rotina roda', typeof (await one(null, 'select private.enqueue
 ok('relato pedido: cliente não chama', !!(await fails(A, 'select private.enqueue_live_asks()')));
 const ls = (await one(A, 'select live_status($1) s', [gEv])).s;
 ok('lotação ponderada: continua de 1 a 4 ou vazia', ls.crowd === null || (ls.crowd >= 1 && ls.crowd <= 4));
-ok('vitrine do Hall responde lista', Array.isArray((await one('anon', 'select hall_showcase() h')).h));
+ok('vitrine do Hall responde lista', Array.isArray((await one(A, 'select hall_showcase() h')).h));
 const yr2 = (await one(A, 'select my_year() y', [])).y;
 ok('retrospectiva: meus números do ano', typeof yr2.checkins === 'number' && 'hallRank' in yr2);
 ok('retrospectiva: anônimo não chama', !!(await fails('anon', 'select my_year()')));
@@ -779,7 +779,7 @@ ok('desbravador: lugar 7 dias no ar vira selo', (await one(null, "select count(*
 await one(null, 'select private.grant_explorer_honors() n');
 ok('desbravador: selo só uma vez', (await one(null, "select count(*)::int n from profile_honors where user_id=$1 and kind='explorer'", [A])).n === 1);
 ok('desbravador: aparece no perfil', (await one(A, 'select profile_honors($1) h', [A])).h.some((h) => h.kind === 'explorer'));
-ok('crédito: mostra o @ de quem colocou', !!(await one('anon', 'select venue_credit($1) c', [v1])).c?.username);
+ok('crédito: mostra o @ de quem colocou', !!(await one(A, 'select venue_credit($1) c', [v1])).c?.username);
 ok('resumo moderação: roda sem erro', typeof (await one(null, 'select private.enqueue_mod_digest() n')).n === 'number');
 ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.enqueue_mod_digest()')));
 
@@ -795,7 +795,9 @@ ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.e
   const nv = (await one(C, 'select open_venue_night($1) id', [venuesNight[0]])).id;
   const opener = (await one(null, 'select user_id from private.venue_night_openers where event_id = $1', [nv]))?.user_id;
   ok('privacidade noite: quem abriu fica só no registro privado', opener === C);
+  // vazamento = a resposta traz quem abriu; ser recusado (ex.: anônimo sem acesso à função) não é vazamento
   const leak = async (who, sql, params) => {
+    if (await fails(who, sql, params)) return false;
     const r = await as(who, sql, params);
     return JSON.stringify(r.rows).includes(C);
   };
@@ -907,6 +909,53 @@ ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.e
   await db.query('update profiles set is_demo = false where id = $1', [DM]);
 }
 
+// ── 1.1 Ao vivo por lugar: um voto por pessoa, grau de confiança, venue_live e anônimo fora das funções antigas
+{
+  for (const f of ['select event_presence(gen_random_uuid())', 'select founder_spots()', 'select hall_of_fame()', 'select hall_showcase()',
+    'select night_ranking()', 'select profile_honors(gen_random_uuid())', 'select venue_credit(gen_random_uuid())'])
+    ok(`1.1 segurança: anônimo não chama ${f.split('(')[0].replace('select ', '')}`, !!(await fails('anon', f)));
+  ok('1.1 segurança: conta continua chamando as funções antigas', Array.isArray((await one(A, 'select night_ranking() r')).r));
+  ok('1.1 segurança: registro de erro segue aberto antes do login',
+    !(await fails('anon', "select report_client_error('js', 'teste', '/', null, null, null)")));
+
+  const mkv = async (name, active = true) => (await one(null, `insert into venues (name, kind, neighborhood, address, latitude, longitude, is_active)
+     values ($1, 'bar', 'Teste', $1, -11.001, -11.001, $2) returning id`, [name, active])).id;
+  const V4 = await mkv('Bar Um Voto'), V5 = await mkv('Bar Sozinho'), V6 = await mkv('Bar Fechado', false);
+  const night = async (v) => (await one(null, `insert into events (title, category_id, starts_at, ends_at, latitude, longitude, status, venue_id)
+    values ('Noite', '${cat}', now() - interval '3 hours', now() + interval '3 hours', -11.001, -11.001, 'approved', $1) returning id`, [v])).id;
+  const N4 = await night(V4), N5 = await night(V5);
+  const rep = (u, ev, crowd, ago) => db.query(`insert into live_reports (user_id, event_id, crowd, vibe, queue, created_at)
+    values ($1, $2, $3, 'bom', 'curta', now() - $4::interval)`, [u, ev, crowd, ago]);
+  // A tenta inflar: 3 relatos "Lotado" dentro da validade (cooldown de 30 min permite); B relata "Vazio" uma vez
+  await rep(A, N4, 4, '5 minutes'); await rep(A, N4, 4, '35 minutes'); await rep(A, N4, 4, '65 minutes');
+  await rep(B, N4, 1, '10 minutes');
+  await db.query('update live_config set min_reports_to_show = 1');
+  let L = (await one(B, 'select venue_live($1) j', [V4])).j;
+  ok('1.1 confiável: uma pessoa = um voto (3 relatos de A contam 1)', L.live.reportsCount === 2 && L.live.reportsTotal === 4, JSON.stringify(L.live));
+  ok('1.1 confiável: lotação não é dominada por quem repete', L.live.crowd <= 3, `crowd=${L.live.crowd}`);
+  ok('1.1 confiança: 2 pessoas e recente = media', L.live.confidence === 'media');
+  await rep(C, N4, 3, '2 minutes');
+  L = (await one(B, 'select venue_live($1) j', [V4])).j;
+  ok('1.1 confiança: 3 pessoas e último há menos de 30 min = alta', L.live.confidence === 'alta' && L.live.reportsCount === 3);
+  await rep(A, N5, 2, '70 minutes');
+  const L5 = (await one(B, 'select venue_live($1) j', [V5])).j;
+  ok('1.1 confiança: 1 pessoa ou relato velho = baixa', L5.live.confidence === 'baixa' && L5.live.reportsCount === 1);
+  ok('1.1 confiança: sem relato = sem confiança e sem lotação',
+    (await one(B, 'select venue_live($1) j', [await mkv('Bar Vazio')])).j.live.confidence === null);
+  ok('1.1 linha do tempo: só horas com relato e pessoas distintas por hora',
+    Array.isArray(L.timeline) && L.timeline.length >= 1 && L.timeline.every((h) => /^\d\dh$/.test(h.hour) && h.people >= 1 && h.crowd >= 1),
+    JSON.stringify(L.timeline));
+  ok('1.1 linha do tempo: soma de pessoas por hora não conta repetição na mesma hora',
+    L.timeline.reduce((a, h) => a + h.people, 0) <= 5);
+  ok('1.1 venue_live: devolve validade e relógio do servidor', L.ttlMin === 90 && L.freshMin === 30 && !!L.serverTime && !('ttlMin' in L.live));
+  ok('1.1 venue_live: nenhuma identidade', ![A, B, C].some((u) => JSON.stringify(L).includes(u)) && !/user|username|avatar/i.test(JSON.stringify(L)));
+  ok('1.1 venue_live: check-ins só a partir de 3', L.checkinsNow === null);
+  ok('1.1 venue_live: lugar inativo não responde', (await one(B, 'select venue_live($1) j', [V6])).j === null);
+  ok('1.1 venue_live: anônimo não lê', !!(await fails('anon', 'select venue_live($1)', [V4])));
+  const map = (await one(B, 'select venues_live_in_bounds(-10.9, -11.1, -10.9, -11.1) j')).j.venues.find((v) => v.id === V4);
+  ok('1.1 mapa usa a mesma regra (um voto por pessoa)', map.live.reportsCount === 3, JSON.stringify(map.live));
+}
+
 // ── Termos exigidos no servidor (sem atalho pelo app)
 const GATED_RPC = ['add_place', 'add_to_group_chat', 'check_in', 'create_group', 'create_group_chat', 'create_poll', 'create_post',
   'create_story', 'invite_to_group', 'open_venue_night', 'reply_story', 'share_group_location', 'start_conversation',
@@ -918,7 +967,7 @@ const EXEMPT_RPC = ['accept_terms', 'answer_invite', 'arrived_home', 'change_use
 const READ_RPC = ['beta_metrics', 'conversation_info', 'event_friends', 'event_going', 'event_presence', 'events_in_bounds', 'feed',
   'founder_spots', 'group_json', 'group_locations_json', 'hall_of_fame', 'hall_showcase', 'inbox', 'live_status', 'my_groups',
   'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_status', 'my_year', 'night_ranking', 'profile_honors',
-  'profile_relationship', 'stories_tray', 'story_viewers', 'suggested_people', 'unaccent_text', 'venue_credit', 'venues_live_in_bounds'];
+  'profile_relationship', 'stories_tray', 'story_viewers', 'suggested_people', 'unaccent_text', 'venue_credit', 'venue_live', 'venues_live_in_bounds'];
 const GATED_TABLES = ['check_ins', 'comments', 'events', 'messages', 'reviews'];
 const EXEMPT_TABLES = ['blocks', 'follows', 'likes', 'reports', 'review_votes', 'saved_events', 'saved_posts'];
 
