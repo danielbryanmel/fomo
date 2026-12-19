@@ -36,7 +36,7 @@ a segunda é defesa extra, porque o build já ignora as variáveis fora de produ
 
 ## Fase 1 — Mapa vivo
 
-### 1.0 Mapa Vivo — pronta para publicar depois da 0.2c (PR #2, branch `fomo2/1.0-mapa-vivo`)
+### 1.0 Mapa Vivo — pronta para publicar (PR #2, branch `fomo2/1.0-mapa-vivo`; pré-voo de produção 19/12: 0 divergências)
 Estados separados (não equivalentes). "Preview ✅ pacote" = o build da Vercel conferiu que o pacote só usa o fomo-dev
 (último: `77f5583`, `dpl_2xSoev4e…`); a tela no Preview não é exercitada (login Vercel), a tela é testada no build de
 demonstração em 390 px e o banco pela API real do fomo-dev.
@@ -50,8 +50,9 @@ demonstração em 390 px e o banco pela API real do fomo-dev.
 | 5 | Nenhuma identidade de quem relatou ou fez check-in | ✅ | ✅ | ✅ pacote | — | testes + fomo-dev real; anônimo 401 |
 | 6 | Instrumentação mínima (90 dias) | ✅ | ✅ | ✅ pacote | — | `app_events` + `map_ready` + recusa em Configurações (apaga na hora) + só identificadores; Política atualizada sem novo aceite (fundamentação em `docs/release-1.0.md`) |
 
-**1.0: 6/6 testados (100%, critério 1 na simulação) · 0/6 em produção.** Release: 4 migrações (26 + 1 + 1 + 4 objetos) e 1 arquivo de dados, esperados em
-`supabase/release/1.0`, 4 rollbacks exatos testados; 435 testes PGlite e PostgreSQL 17.12.
+**1.0: 6/6 testados (100%, critério 1 na simulação) · 0/6 em produção · 0/6 validados com uso real.** Release: 4 migrações
+(26 + 1 + 1 + 4 objetos) e 1 arquivo de dados; pré-voo e ensaio completos; 438 testes PGlite e PostgreSQL 17.12.
+Uso real: `map_ready` com abertura (1ª/seguintes) e rede; relatório `scripts/perf/map-ready-report.sql` (7 dias, mínimo 30 amostras).
 
 ### 1.1 Ao vivo por lugar — concluída no fomo-dev (branch `fomo2/1.1-ao-vivo`, plano `docs/release-1.1.md`)
 | # | Critério | Implementado | Testado | Preview | Produção | Evidência |
@@ -64,19 +65,33 @@ demonstração em 390 px e o banco pela API real do fomo-dev.
 
 Também na 1.1: **um voto por pessoa** (fecha manipulação: uma pessoa virava "3 relatos") e **anônimo fora de 7
 funções antigas** + 4 funções internas fechadas. Decisões e revisão de segurança em `docs/plano-1.1-ao-vivo.md`.
-**1.1: 5/5 testados (100%) · 0/5 em produção.** 3 migrações (9 + 6 + 4 objetos), 484 testes PGlite e PostgreSQL 17.12, 3 rollbacks exatos.
+**1.1: 5/5 testados (100%) · 0/5 em produção.** 3 migrações (9 + 6 + 4 objetos), 516 testes (com a 1.2) PGlite e PostgreSQL 17.12.
+
+### 1.2 Privacidade dos perfis — correção de segurança (PR #3, branch `fomo2/1.2-perfis`, plano `docs/release-1.2.md`)
+Fora do denominador de 23 (é correção, não critério de produto), mas obrigatória antes da 1.1.
+Visitante sem conta e outras contas liam colunas privadas de `profiles` (modo discreto, quem convidou, preferências);
+8 funções devolviam o perfil inteiro. Corrigido no banco (permissão por coluna, `my_profile`, filtro nas 8 funções) e no app
+(só colunas públicas). 29 testes negativos, PGlite e PostgreSQL 17.12, aplicado no fomo-dev e conferido com as contas de teste.
+**Estado: testada no fomo-dev · 0 em produção.**
 
 ## Fases 2–4 — não iniciadas
 Fichas completas e base aberta (importação OpenStreetMap, horário verificado / "Aberto agora"),
 social/listas/avaliações, expansão e inteligência. Critérios a detalhar quando chegarem.
 
 ## Percentual por critérios definidos (denominador fixo: 12 + 6 + 5 = 23)
-- Fase 0: 12/12 (100%) — em produção.
-- 1.0: 6/6 testados (100%) · 0/6 em produção.
-- 1.1: 5/5 testados (100%) · 0/5 em produção.
-- FOMO 2.0: 23/23 implementados e testados (100%) · Preview: só pacote (tela não exercitada) · 12/23 em produção (52%).
+| Situação | Fase 0 | 1.0 | 1.1 | Total |
+|---|---|---|---|---|
+| Implementados | 12 | 6 | 5 | 23/23 (100%) |
+| Testados | 12 | 6 (critério 1 simulado) | 5 | 23/23 (100%) |
+| Comprovados no Preview (tela aberta) | — | 0 (só pacote) | 0 (só pacote) | 0/11 de tela |
+| Publicados em produção | 12 | 0 | 0 | 12/23 (52%) |
+| Validados com uso real | 12 | 0 | 0 | 12/23 (52%) |
+
+Indicador geral de conclusão (média das 4 situações com critério de produção): implementado 100%, testado 100%,
+publicado 52%. **Indicador de publicação: 52%.**
 
 ## Entregas restantes e tempo
-1. **1.0**: publicar (4 migrações + tags + merge do PR #2) e validar `map_ready` real por 7 dias: ~2 h de execução + autorização.
-2. **1.1**: publicar depois da 1.0 (3 migrações + merge): ~2 h de execução + autorização.
-3. Correção pré-existente de `profiles` para visitante sem conta (1.2): ~0,5 dia.
+1. **1.0**: publicar (≈ 1 h de execução com verificações) + 7 dias de coleta do `map_ready`.
+2. **1.2**: publicar logo depois da 1.0 (≈ 40 min).
+3. **1.1**: publicar depois da 1.2 (≈ 1 h).
+Execução total ≈ 3 h, em três janelas de autorização; validação de uso real ao fim dos 7 dias.
