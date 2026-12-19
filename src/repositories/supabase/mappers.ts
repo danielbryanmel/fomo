@@ -9,6 +9,10 @@ import type { CheckInStatus, EventCategory, EventView, FomoEvent, LiveStatus, Ma
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
 
+/** Colunas públicas de profiles: as únicas que anon/authenticated podem ler direto (1.2, permissão por coluna no banco).
+ * O resto (modo discreto, quem convidou, preferências) só a própria pessoa lê, por my_profile(). */
+export const PROFILE_COLS = 'id, username, display_name, avatar_url, bio, city, is_private, level, xp, credibility_score, total_experiences, total_reviews, followers_count, following_count, created_at, is_demo';
+
 export const toProfile = (r: Row): UserProfile => ({
   id: r.id,
   username: r.username,

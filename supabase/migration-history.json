@@ -53,7 +53,8 @@
     "20261219000300_app_events_optout.sql": { "prod": null },
     "20261220000100_ao_vivo.sql": { "prod": null },
     "20261220000200_amigos_agora.sql": { "prod": null },
-    "20261220000300_private_exec_hardening.sql": { "prod": null }
+    "20261220000300_private_exec_hardening.sql": { "prod": null },
+    "20261221000100_profile_privacy.sql": { "prod": null }
   },
   "prodOnly": {
     "20261122220436": "seed_config: dados de configuração, hoje em supabase/seed.sql",

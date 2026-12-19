@@ -922,6 +922,22 @@ ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.e
   await as(A, `select log_app_event('search', '{"query_len": 5, "chip": "bares"}')`);
   await db.query("delete from app_events where user_id = $1 and name = 'map_opened'", [A]);
   ok('instrumentação: religar volta a registrar', (await one(null, 'select count(*)::int n from app_events where user_id = $1', [A])).n === 2);
+  // relatório real do critério 1 (scripts/perf/map-ready-report.sql) com dados sintéticos de valor conhecido
+  await db.query(`insert into app_events (user_id, name, props)
+    select $1, 'map_ready', jsonb_build_object('ms', 1000 + g * 50, 'source', 'web_cold', 'state', 'repeat', 'step', case when g % 2 = 0 then '4g' else 'unknown' end)
+    from generate_series(1, 40) g`, [B]);
+  await db.query(`insert into app_events (user_id, name, props) values
+    ($1, 'map_ready', '{"ms": 6800, "source": "web_cold", "state": "first_open", "step": "4g"}'),
+    ($1, 'map_ready', '{"ms": 9000, "source": "web_cold", "state": "hidden", "step": "4g"}'),
+    ($1, 'map_ready', '{"ms": 500000, "source": "web_cold", "state": "repeat", "step": "4g"}'),
+    ($1, 'map_ready', '{"ms": 400, "source": "web_nav", "state": "repeat", "step": "4g"}')`, [B]);
+  const rel = (await one(null, readFileSync(join(root, '..', 'scripts', 'perf', 'map-ready-report.sql'), 'utf8'))).relatorio;
+  ok('map_ready: relatório separa aberturas seguintes e calcula mediana/p90', rel.aberturas_seguintes.n === 40 && rel.aberturas_seguintes.p50 === 2025
+    && rel.aberturas_seguintes.p90 === 2805 && rel.veredito === 'reprovado', JSON.stringify(rel.aberturas_seguintes) + rel.veredito);
+  ok('map_ready: primeira abertura à parte; segundo plano, navegação interna e >120 s fora', rel.primeira_abertura.n === 1
+    && rel.descartados.segundo_plano === 1 && rel.descartados.acima_de_120s === 1 && rel.por_rede.length === 3, JSON.stringify(rel.descartados));
+  ok('map_ready: relatório sem identidade', !JSON.stringify(rel).includes(B) && !JSON.stringify(rel).includes(A));
+  await db.query("delete from app_events where name = 'map_ready' and user_id = $1", [B]);
   await db.query("update app_events set created_at = now() - interval '91 days' where name = 'map_opened'");
   ok('instrumentação: retenção de 90 dias apaga o antigo', (await one(null, 'select private.purge_app_events() n')).n === 1
     && (await one(null, 'select count(*)::int n from app_events')).n === 2);
@@ -1052,6 +1068,38 @@ for (const f of ['dispatch_push()', 'enqueue_push_from_notification()', 'reward_
   ok(`1.1 segurança: app não executa private.${f}`, !r.a && !r.u, JSON.stringify(r));
 }
 
+// ── 1.2 Privacidade dos perfis: colunas privadas fora da API para anon e para outras contas
+{
+  const PRIV = ['discreet_mode', 'invited_by', 'invite_rewarded', 'default_checkin_visibility', 'push_nudges', 'pronoun', 'is_moderator', 'username_changes', 'updated_at'];
+  for (const c of PRIV) {
+    ok(`1.2 perfil: visitante sem conta não lê ${c}`, !!(await fails('anon', `select ${c} from profiles limit 1`)));
+    ok(`1.2 perfil: outra conta não lê ${c} (nem a própria, direto)`, !!(await fails(A, `select ${c} from profiles where id <> auth.uid() limit 1`))
+      && !!(await fails(A, `select ${c} from profiles where id = auth.uid()`)));
+  }
+  ok('1.2 perfil: "select *" não abre colunas privadas', !!(await fails('anon', 'select * from profiles limit 1')) && !!(await fails(B, 'select * from profiles limit 1')));
+  const pub = await as('anon', 'select id, username, display_name, avatar_url, bio, city, is_private, level, xp, credibility_score, total_experiences, total_reviews, followers_count, following_count, created_at, is_demo from profiles');
+  ok('1.2 perfil: colunas públicas seguem legíveis sem conta (prévias e convites)', pub.rows.length > 0);
+  ok('1.2 perfil: prévia de post sem conta (como api/og.js) continua funcionando',
+    !(await fails('anon', 'select p.body, pr.username from posts p left join profiles pr on pr.id = p.author_id limit 1')));
+  const mine = (await one(B, 'select my_profile() j')).j;
+  ok('1.2 perfil: my_profile devolve a própria linha completa', mine.id === B && 'discreet_mode' in mine && 'default_checkin_visibility' in mine);
+  ok('1.2 perfil: my_profile não existe para visitante sem conta', !!(await fails('anon', 'select my_profile()')));
+  ok('1.2 perfil: auxiliar interno fechado', !!(await fails(A, "select private.public_profile_json('{}')")));
+  // as 8 funções que devolviam o perfil inteiro de outras pessoas
+  const leaks = (j) => PRIV.filter((c) => JSON.stringify(j).includes(`"${c}"`));
+  const sug = (await one(A, 'select suggested_people(30) j')).j;
+  ok('1.2 perfil: sugestões sem colunas privadas', Array.isArray(sug) && leaks(sug).length === 0, leaks(sug).join());
+  const inb = (await one(A, 'select inbox() j')).j;
+  ok('1.2 perfil: conversas sem colunas privadas', leaks(inb).length === 0 && (inb.length === 0 || !!(inb[0].other ?? inb[0].members)), leaks(inb).join());
+  const tray = (await one(A, 'select stories_tray() j')).j;
+  ok('1.2 perfil: stories sem colunas privadas', leaks(tray).length === 0, leaks(tray).join());
+  const src = (await db.query(`select string_agg(p.proname, ',') f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and regexp_replace(p.prosrc, 'public_profile_json\\(to_jsonb\\([a-z]+\\)\\)', '', 'g') ~ 'to_jsonb\\(\\s*(p|c|pr|prof|u)\\s*\\)' and p.prosrc ~ 'profiles' and p.proname <> 'my_profile'`)).rows[0].f;
+  ok('1.2 perfil: nenhuma função privilegiada devolve o perfil inteiro de outra pessoa', !src, src);
+  ok('1.2 perfil: a própria pessoa ainda edita o perfil', !(await fails(B, "update profiles set bio = 'oi' where id = auth.uid()"))
+    && (await one(B, 'select my_profile() j')).j.bio === 'oi');
+}
+
 // ── Termos exigidos no servidor (sem atalho pelo app)
 const GATED_RPC = ['add_place', 'add_to_group_chat', 'check_in', 'create_group', 'create_group_chat', 'create_poll', 'create_post',
   'create_story', 'invite_to_group', 'open_venue_night', 'reply_story', 'share_group_location', 'start_conversation',
@@ -1062,7 +1110,7 @@ const EXEMPT_RPC = ['accept_terms', 'answer_invite', 'arrived_home', 'change_use
   'set_preferences', 'set_pronoun', 'set_push_nudges', 'set_usage_metrics', 'toggle_story_like', 'view_story'];
 const READ_RPC = ['beta_metrics', 'conversation_info', 'event_friends', 'event_going', 'event_presence', 'events_in_bounds', 'feed',
   'founder_spots', 'group_json', 'group_locations_json', 'hall_of_fame', 'hall_showcase', 'inbox', 'live_status', 'my_groups',
-  'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_status', 'my_usage_metrics', 'my_year', 'night_ranking', 'profile_honors',
+  'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_profile', 'my_status', 'my_usage_metrics', 'my_year', 'night_ranking', 'profile_honors',
   'profile_relationship', 'stories_tray', 'story_viewers', 'suggested_people', 'unaccent_text', 'venue_credit', 'venue_friends_now', 'venue_live', 'venues_live_in_bounds'];
 const GATED_TABLES = ['check_ins', 'comments', 'events', 'messages', 'reviews'];
 const EXEMPT_TABLES = ['blocks', 'follows', 'likes', 'reports', 'review_votes', 'saved_events', 'saved_posts'];

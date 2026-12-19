@@ -1,3 +1,4 @@
+import { introShownThisLaunch } from '@/components/brand/LaunchIntro';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { compareLive, venueLiveView, type LiveLimits, type VenueLiveView } from '@/features/live/freshness';
@@ -49,7 +50,7 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
         measured.current = true;
         // Web: desde o início da navegação (inclui baixar o app pela rede do usuário); nativo: desde abrir a tela
         const ms = Platform.OS === 'web' && typeof performance !== 'undefined' ? Math.round(performance.now()) : t - t0.current;
-        repositories.analytics.log('map_ready', { ms, results: r.venues.length, source: Platform.OS === 'web' ? 'web_cold' : 'native_screen' });
+        repositories.analytics.log('map_ready', { ms, results: r.venues.length, ...mapReadyContext() });
       }
     } catch (e) {
       if (id === req.current) setError(e instanceof Error ? e : new Error(String(e)));
@@ -93,4 +94,29 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
   const liveCount = items.filter((i) => i.view.freshness !== 'none').length;
 
   return { items, liveCount, loading, error, retry: load, loadedAt, now, offsetMs, limits };
+}
+
+/**
+ * Contexto do map_ready, só com identificadores (o servidor descarta o resto). Sem localização e sem texto livre.
+ * - source: web_cold = abriu o app direto no mapa (conta para o critério); web_nav = chegou ao mapa vindo de outra tela;
+ *   native_screen = app nativo (tempo desde abrir a tela).
+ * - state: first_open = a abertura do logo apareceu (1ª vez no aparelho); repeat = aberturas seguintes;
+ *   hidden = a aba estava em segundo plano (tempo não representa a pessoa esperando; fica fora do relatório).
+ * - step: tipo de rede que o navegador informa (4g, 3g, 2g, slow-2g) ou unknown (Safari/iPhone não informa).
+ */
+function mapReadyContext(): { source: string; state: string; step: string } {
+  if (Platform.OS !== 'web') return { source: 'native_screen', state: introShownThisLaunch() ? 'first_open' : 'repeat', step: 'unknown' };
+  let direct = true;
+  try {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const path = nav ? new URL(nav.name).pathname : '/';
+    direct = path === '/' || path === '' || path === '/index';
+  } catch { /* sem a API: assume direto */ }
+  const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+  const conn = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType;
+  return {
+    source: direct ? 'web_cold' : 'web_nav',
+    state: hidden ? 'hidden' : introShownThisLaunch() ? 'first_open' : 'repeat',
+    step: conn && /^(slow-2g|2g|3g|4g)$/.test(conn) ? conn : 'unknown',
+  };
 }

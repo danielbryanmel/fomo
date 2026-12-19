@@ -64,6 +64,23 @@ Limitações: Chrome com limite de CPU não é um celular de verdade (GPU, memó
 **Critério 1: aprovado na simulação para aberturas seguintes (mediana).** Só vira ✅ "validado" com o `map_ready` real
 depois da publicação (painel abaixo), meta: mediana ≤ 2 s e p90 ≤ 3 s em `web_cold`.
 
-## Medição real (depois da publicação)
+## Medição real (depois da publicação) — como os dados são calculados
+- O app grava um `map_ready` por abertura, quando os lugares chegam ao mapa:
+  - `ms` = `performance.now()`, contado desde o início da navegação, na rede e no aparelho da pessoa;
+  - `results` = quantidade de lugares.
+- O contexto vai só com identificadores. O servidor recusa qualquer outro texto, e não há localização nem texto de busca.
+  - `source`: `web_cold` quando a pessoa abriu o app direto no mapa (é isso que conta para o critério); `web_nav` quando chegou
+    ao mapa vindo de outra tela.
+  - `state`: `first_open` quando a abertura do logo apareceu; `repeat` nas aberturas seguintes; `hidden` quando a aba estava em
+    segundo plano (fica fora).
+  - `step`: tipo de rede informado pelo navegador (`4g`, `3g`, `2g`, `slow-2g`). O Safari do iPhone não informa e aparece como `unknown`.
+- Relatório: `scripts/perf/map-ready-report.sql`, só leitura e só agregados.
+  - Mostra mediana e p90 de 7 dias por tipo de abertura e por rede, por dia, e o que foi descartado.
+  - Ficam fora as aberturas com a aba em segundo plano e as acima de 120 s (aba esquecida aberta).
+  - Veredito: aprovado se as aberturas seguintes tiverem mediana ≤ 2 s e p90 ≤ 3 s, com pelo menos 30 amostras.
+  - Coberto por teste automático com dados de valor conhecido.
+- Quem recusou os registros em Configurações não entra.
+
+## Medição real — consulta antiga (substituída pelo relatório acima)
 `map_ready` grava `ms` desde o início da navegação (Web) e a quantidade de lugares; consulta para o painel:
 `select percentile_cont(0.5) within group (order by (props->>'ms')::int), percentile_cont(0.9) within group (order by (props->>'ms')::int) from app_events where name = 'map_ready' and created_at > now() - interval '7 days';`
