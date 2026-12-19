@@ -84,7 +84,7 @@ export async function getPushPrefs(): Promise<{ nudges: boolean; pronoun: Pronou
   const sb = requireSupabase();
   const { data: s } = await sb.auth.getSession();
   if (!s.session) return { nudges: true, pronoun: null };
-  const { data } = await sb.from('profiles').select('push_nudges, pronoun').eq('id', s.session.user.id).single();
+  const { data } = await sb.rpc('my_profile'); // colunas privadas: só a própria linha, pelo servidor (1.2)
   const d = data as { push_nudges?: boolean; pronoun?: Pronoun } | null;
   return { nudges: d?.push_nudges ?? true, pronoun: d?.pronoun ?? null };
 }

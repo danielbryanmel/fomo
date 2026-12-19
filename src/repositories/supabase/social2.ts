@@ -5,7 +5,7 @@
 import { requireSupabase } from '@/lib/supabase/client';
 import type { ConversationPreview, GroupView, Message, UserProfile } from '@/types/domain';
 import type { GroupsRepository, MessagesRepository, ProfilesRepository } from '../types';
-import { friendlyError, toProfile } from './mappers';
+import { friendlyError, PROFILE_COLS, toProfile } from './mappers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
@@ -39,17 +39,17 @@ export const profilesExtra: Pick<ProfilesRepository, 'changeUsername' | 'search'
     const q = query.trim().replace(/^@/, '');
     if (q.length < 2) return [];
     const t = likeTerm(q);
-    const rows = check(await sb().from('profiles').select('*').or(`username.ilike.${t},display_name.ilike.${t}`)
+    const rows = check(await sb().from('profiles').select(PROFILE_COLS).or(`username.ilike.${t},display_name.ilike.${t}`)
       .eq('is_demo', false).order('followers_count', { ascending: false }).limit(25)) as Row[];
     return rows.map(toProfile);
   },
   async followers(userId) {
-    const rows = check(await sb().from('follows').select('p:profiles!follows_follower_id_fkey(*)')
+    const rows = check(await sb().from('follows').select(`p:profiles!follows_follower_id_fkey(${PROFILE_COLS})`)
       .eq('followee_id', userId).eq('status', 'accepted').order('created_at', { ascending: false }).limit(200)) as Row[];
     return rows.filter((r) => r.p).map((r) => toProfile(r.p));
   },
   async following(userId) {
-    const rows = check(await sb().from('follows').select('p:profiles!follows_followee_id_fkey(*)')
+    const rows = check(await sb().from('follows').select(`p:profiles!follows_followee_id_fkey(${PROFILE_COLS})`)
       .eq('follower_id', userId).eq('status', 'accepted').order('created_at', { ascending: false }).limit(200)) as Row[];
     return rows.filter((r) => r.p).map((r) => toProfile(r.p));
   },
@@ -73,7 +73,7 @@ export const messagesRepo: MessagesRepository = {
   },
   async peer(conversationId) {
     const me = await uid();
-    const r = check(await sb().from('conversation_members').select('p:profiles(*)').eq('conversation_id', conversationId).neq('user_id', me).limit(1).maybeSingle()) as Row | null;
+    const r = check(await sb().from('conversation_members').select(`p:profiles(${PROFILE_COLS})`).eq('conversation_id', conversationId).neq('user_id', me).limit(1).maybeSingle()) as Row | null;
     return r?.p ? (toProfile(r.p) as UserProfile) : null;
   },
   async list(conversationId) {

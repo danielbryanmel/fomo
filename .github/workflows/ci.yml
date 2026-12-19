@@ -25,6 +25,8 @@ jobs:
       - run: npx tsc --noEmit
       # regra de frescor do ao vivo (app aberto por horas, relógio errado do aparelho)
       - run: node --experimental-strip-types --test scripts/freshness.test.mjs
+      # 1.2: o app só pede colunas públicas de profiles
+      - run: node --test scripts/profile-cols.test.mjs
 
   database:
     name: Banco (migrações + testes PGlite)
