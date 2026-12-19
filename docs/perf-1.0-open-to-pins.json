@@ -1,0 +1,135 @@
+[
+ {
+  "cenario": "Primeira abertura (sem cache, abertura do logo)",
+  "rede": "4G típico (9 Mbps, RTT 60 ms)",
+  "cpu": "4x",
+  "n": 7,
+  "pins": 31,
+  "mediana_ms": 6757,
+  "p90_ms": 6782,
+  "pins_no_dom_mediana_ms": 3516,
+  "amostras": [
+   6766,
+   6757,
+   6648,
+   6782,
+   6355,
+   6704,
+   6780
+  ]
+ },
+ {
+  "cenario": "Aberturas seguintes, cache quente",
+  "rede": "4G típico (9 Mbps, RTT 60 ms)",
+  "cpu": "4x",
+  "n": 7,
+  "pins": 28,
+  "mediana_ms": 1783,
+  "p90_ms": 2648,
+  "pins_no_dom_mediana_ms": 1783,
+  "amostras": [
+   1946,
+   1942,
+   1712,
+   1783,
+   1780,
+   1690,
+   2648
+  ]
+ },
+ {
+  "cenario": "Aberturas seguintes, cache quente, CPU rápida",
+  "rede": "4G típico (9 Mbps, RTT 60 ms)",
+  "cpu": "1x",
+  "n": 7,
+  "pins": 28,
+  "mediana_ms": 959,
+  "p90_ms": 1112,
+  "pins_no_dom_mediana_ms": 959,
+  "amostras": [
+   959,
+   963,
+   875,
+   873,
+   1112,
+   1035,
+   950
+  ]
+ },
+ {
+  "cenario": "Aberturas seguintes, cache vazio (pós-atualização)",
+  "rede": "4G típico (9 Mbps, RTT 60 ms)",
+  "cpu": "4x",
+  "n": 7,
+  "pins": 28,
+  "mediana_ms": 3481,
+  "p90_ms": 3694,
+  "pins_no_dom_mediana_ms": 3481,
+  "amostras": [
+   3472,
+   3426,
+   3694,
+   3450,
+   3568,
+   3580,
+   3481
+  ]
+ },
+ {
+  "cenario": "4G ruim, cache quente",
+  "rede": "4G ruim (1,6 Mbps, RTT 150 ms)",
+  "cpu": "4x",
+  "n": 7,
+  "pins": 31,
+  "mediana_ms": 3058,
+  "p90_ms": 3264,
+  "pins_no_dom_mediana_ms": 3058,
+  "amostras": [
+   3031,
+   3081,
+   3058,
+   3264,
+   2992,
+   3099,
+   2747
+  ]
+ },
+ {
+  "cenario": "Área densa (150 lugares), cache quente",
+  "rede": "4G típico (9 Mbps, RTT 60 ms)",
+  "cpu": "4x",
+  "n": 7,
+  "pins": 110,
+  "mediana_ms": 2003,
+  "p90_ms": 2194,
+  "pins_no_dom_mediana_ms": 2003,
+  "amostras": [
+   2003,
+   1836,
+   2194,
+   1956,
+   1959,
+   2144,
+   2172
+  ]
+ },
+ {
+  "cenario": "Retorno ao app (voltar para a aba)",
+  "rede": "4G típico (9 Mbps, RTT 60 ms)",
+  "cpu": "4x",
+  "n": 7,
+  "pins": 28,
+  "mediana_ms": 1813,
+  "p90_ms": 1838,
+  "pins_no_dom_mediana_ms": null,
+  "amostras": [
+   1814,
+   1825,
+   1838,
+   1812,
+   1782,
+   1781,
+   1813
+  ]
+ }
+]

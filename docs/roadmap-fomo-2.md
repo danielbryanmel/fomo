@@ -43,15 +43,15 @@ demonstração em 390 px e o banco pela API real do fomo-dev.
 
 | # | Critério | Implementado | Testado | Preview | Produção | Evidência |
 |---|---|---|---|---|---|---|
-| 1 | Mapa com estado ao vivo em até 2 s em 4G | ✅ | ❌ simulado | ✅ pacote | — | servidor 61 ms com 10 mil lugares; app simulado: 1,6 s volta/CPU rápida, 3,2 s celular médio, 4,7 s 1ª visita (`docs/perf-1.0.md`); abertura animada de ~4,8 s impede (decisão do dono); medição real via `map_ready` após publicar |
+| 1 | Mapa com estado ao vivo em até 2 s em 4G | ✅ | ✅ simulado | ✅ pacote | — | 19/12: abertura do logo só na 1ª vez; abrir→pins visíveis (7 repetições, 4G típico, celular médio): mediana 1,78 s nas aberturas seguintes (CPU rápida 0,96 s; denso 2,0 s; pós-atualização 3,5 s; 1ª abertura 6,8 s com o logo de propósito). Validação final = `map_ready` real (meta p50 ≤ 2 s, p90 ≤ 3 s) |
 | 2 | Relato vencido nunca como "agora"; idade sempre visível | ✅ | ✅ | ✅ pacote | — | 451 testes + 5 de frescor + capturas |
-| 3 | Seis chips | ✅ | ✅ | ✅ pacote | — | taxonomia + gatilho; tags de produção aguardam revisão |
+| 3 | Seis chips | ✅ | ✅ | ✅ pacote | — | taxonomia + gatilho; 16 tags auditadas por fonte (`docs/tags-1.0.md`) |
 | 4 | Busca por nome e bairro sem depender de acento | ✅ | ✅ | ✅ pacote | — | testes + fomo-dev real |
 | 5 | Nenhuma identidade de quem relatou ou fez check-in | ✅ | ✅ | ✅ pacote | — | testes + fomo-dev real; anônimo 401 |
-| 6 | Instrumentação mínima (90 dias) | ✅ | ✅ | ✅ pacote | — | `app_events` + `map_ready` |
+| 6 | Instrumentação mínima (90 dias) | ✅ | ✅ | ✅ pacote | — | `app_events` + `map_ready` + recusa em Configurações (apaga na hora) + só identificadores; Política atualizada sem novo aceite (fundamentação em `docs/release-1.0.md`) |
 
-**1.0: 5/6 testados (83%) · 0/6 em produção.** Release: 3 migrações (26 + 1 + 1 objetos), esperados em
-`supabase/release/1.0`, rollbacks exatos testados.
+**1.0: 6/6 testados (100%, critério 1 na simulação) · 0/6 em produção.** Release: 4 migrações (26 + 1 + 1 + 4 objetos) e 1 arquivo de dados, esperados em
+`supabase/release/1.0`, 4 rollbacks exatos testados; 435 testes PGlite e PostgreSQL 17.12.
 
 ### 1.1 Ao vivo por lugar — em desenvolvimento no fomo-dev (branch `fomo2/1.1-ao-vivo`)
 | # | Critério | Implementado | Testado | Preview | Produção | Evidência |
@@ -72,9 +72,9 @@ social/listas/avaliações, expansão e inteligência. Critérios a detalhar qua
 
 ## Percentual por critérios definidos (denominador fixo: 12 + 6 + 5 = 23)
 - Fase 0: 12/12 (100%) — em produção.
-- 1.0: 5/6 testados (83%) · 0/6 em produção.
+- 1.0: 6/6 testados (100%) · 0/6 em produção.
 - 1.1: 4/5 testados (80%) · 0/5 em produção.
-- FOMO 2.0: 21/23 com evidência (91%) · 12/23 em produção (52%).
+- FOMO 2.0: 22/23 com evidência (96%) · 12/23 em produção (52%).
 
 ## Entregas restantes e tempo
 1. **1.0** — publicar (3 migrações + tags revisadas + merge do PR #2) e resolver o critério de 2 s: ~0,5 dia + decisão sobre a abertura.

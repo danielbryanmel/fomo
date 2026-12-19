@@ -42,6 +42,13 @@ with items as (
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind in ('r', 'p')
   union all
+  -- tabelas do schema private (ex.: venue_night_openers, usage_optout): RLS e colunas numa linha só
+  select 'tp:' || c.relname, 'rls=' || c.relrowsecurity || '|' || coalesce((select string_agg(a.attname || ':' ||
+           format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull, '|' order by a.attname)
+           from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped), '')
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'private' and c.relkind in ('r', 'p')
+  union all
   select 'c:' || table_name, string_agg(column_name || ':' || data_type || ':' || is_nullable || ':' ||
            coalesce(regexp_replace(column_default, '\\s+', '', 'g'), ''), '|' order by column_name)
     from information_schema.columns where table_schema = 'public' group by table_name

@@ -903,6 +903,25 @@ ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.e
   ok('instrumentação: nome fora da lista é recusado', !!(await fails(A, "select log_app_event('qualquer')")));
   ok('instrumentação: ninguém lê nem escreve direto', !!(await fails(A, 'select * from app_events')) && !!(await fails('anon', 'select * from app_events'))
     && !!(await fails(A, "insert into app_events (name) values ('search')")));
+  await as(A, `select log_app_event('search', '{"query_len": 3, "chip": "bar do zé na rua x", "source": "map_card"}')`);
+  const sp2 = (await one(null, "select props from app_events where name = 'search' order by id desc limit 1")).props;
+  ok('instrumentação: valor de texto só como identificador (frase com espaço é descartada)', sp2.source === 'map_card' && !('chip' in sp2), JSON.stringify(sp2));
+  ok('instrumentação: registros de uso ligados por padrão', (await one(A, 'select my_usage_metrics() v')).v === true);
+  ok('instrumentação: anônimo não consulta nem muda a recusa', !!(await fails('anon', 'select my_usage_metrics()')) && !!(await fails('anon', 'select set_usage_metrics(false)')));
+  const antesOpt = (await one(null, 'select count(*)::int n from app_events where user_id = $1', [A])).n;
+  await as(A, 'select set_usage_metrics(false)');
+  await as(A, "select log_app_event('map_opened')");
+  ok('instrumentação: recusar apaga na hora e para de registrar', antesOpt > 0 && (await one(null, 'select count(*)::int n from app_events where user_id = $1', [A])).n === 0
+    && (await one(A, 'select my_usage_metrics() v')).v === false);
+  ok('instrumentação: recusa de um não afeta outro', (await one(null, 'select count(*)::int n from app_events where user_id = $1', [B])).n === 1
+    && (await one(B, 'select my_usage_metrics() v')).v === true);
+  ok('instrumentação: ninguém lê a lista de recusas', !!(await fails(A, 'select * from private.usage_optout')) && !!(await fails('anon', 'select * from private.usage_optout')));
+  await as(A, 'select set_usage_metrics(true)');
+  await as(A, "select log_app_event('map_opened')");
+  await as(A, `select log_app_event('map_ready', '{"ms": 1834, "results": 69}')`);
+  await as(A, `select log_app_event('search', '{"query_len": 5, "chip": "bares"}')`);
+  await db.query("delete from app_events where user_id = $1 and name = 'map_opened'", [A]);
+  ok('instrumentação: religar volta a registrar', (await one(null, 'select count(*)::int n from app_events where user_id = $1', [A])).n === 2);
   await db.query("update app_events set created_at = now() - interval '91 days' where name = 'map_opened'");
   ok('instrumentação: retenção de 90 dias apaga o antigo', (await one(null, 'select private.purge_app_events() n')).n === 1
     && (await one(null, 'select count(*)::int n from app_events')).n === 2);
@@ -963,10 +982,10 @@ const GATED_RPC = ['add_place', 'add_to_group_chat', 'check_in', 'create_group',
 const EXEMPT_RPC = ['accept_terms', 'answer_invite', 'arrived_home', 'change_username', 'claim_invite', 'claim_profile',
   'delete_highlight', 'delete_my_account', 'leave_conversation', 'log_app_event', 'moderate_event', 'moderate_venue', 'remove_push_subscription',
   'report_client_error', 'respond_group', 'save_highlight', 'save_push_subscription', 'set_discreet_mode', 'set_nearby',
-  'set_preferences', 'set_pronoun', 'set_push_nudges', 'toggle_story_like', 'view_story'];
+  'set_preferences', 'set_pronoun', 'set_push_nudges', 'set_usage_metrics', 'toggle_story_like', 'view_story'];
 const READ_RPC = ['beta_metrics', 'conversation_info', 'event_friends', 'event_going', 'event_presence', 'events_in_bounds', 'feed',
   'founder_spots', 'group_json', 'group_locations_json', 'hall_of_fame', 'hall_showcase', 'inbox', 'live_status', 'my_groups',
-  'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_status', 'my_year', 'night_ranking', 'profile_honors',
+  'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_status', 'my_usage_metrics', 'my_year', 'night_ranking', 'profile_honors',
   'profile_relationship', 'stories_tray', 'story_viewers', 'suggested_people', 'unaccent_text', 'venue_credit', 'venue_live', 'venues_live_in_bounds'];
 const GATED_TABLES = ['check_ins', 'comments', 'events', 'messages', 'reviews'];
 const EXEMPT_TABLES = ['blocks', 'follows', 'likes', 'reports', 'review_votes', 'saved_events', 'saved_posts'];

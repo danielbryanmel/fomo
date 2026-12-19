@@ -50,6 +50,7 @@
     "20261218000100_mapa_vivo.sql": { "prod": null },
     "20261219000100_app_events_map_ready.sql": { "prod": null },
     "20261219000200_venues_live_perf.sql": { "prod": null },
+    "20261219000300_app_events_optout.sql": { "prod": null },
     "20261220000100_ao_vivo.sql": { "prod": null }
   },
   "prodOnly": {

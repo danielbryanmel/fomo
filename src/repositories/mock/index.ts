@@ -5,6 +5,22 @@
  */
 import { TERMS_VERSION } from '@/features/legal/consent';
 import { VENUES } from './venuesData';
+
+const BASE_VENUES = VENUES;
+let mockUsage = true;
+let dense: { n: number; list: typeof VENUES } | null = null;
+/** Só para medir desempenho: replica os lugares reais com deslocamento determinístico até `n`. */
+function denseVenues(n: number): typeof VENUES {
+  if (dense?.n === n) return dense.list;
+  const list = [...BASE_VENUES];
+  for (let i = 0; list.length < n; i++) {
+    const b = BASE_VENUES[i % BASE_VENUES.length]!;
+    const a = (i * 137.5 * Math.PI) / 180, r = 0.004 + (i % 7) * 0.002;
+    list.push({ ...b, id: `${b.id}-d${i}`, name: `${b.name} ${i}`, latitude: b.latitude + r * Math.sin(a), longitude: b.longitude + r * Math.cos(a) });
+  }
+  dense = { n, list };
+  return list;
+}
 import { LIVE_RULES } from '@/config/live';
 
 /** Demonstração: mesma taxonomia da tabela venue_tags (o servidor é a fonte de verdade). */
@@ -508,10 +524,17 @@ export const mockRepositories: Repositories = {
     },
     async founderSpots() { await delay(60); return db.events.slice(0, 2).map((e) => e.id); },
   },
-  analytics: { log() { /* demonstração: não registra nada */ } },
+  analytics: {
+    log() { /* demonstração: não registra nada */ },
+    async usageEnabled() { await delay(40); return mockUsage; },
+    async setUsageEnabled(v) { await delay(80); mockUsage = v; return v; },
+  },
   venues: {
     async liveInBounds(q) {
-      await delay(90);
+      // medição de desempenho (só demonstração): latência de rede simulada e área densa (até 150, o limite do servidor)
+      const perf = (globalThis as { __fomoPerf?: { netMs?: number; venues?: number } }).__fomoPerf;
+      await delay(perf?.netMs ?? 90);
+      const VENUES = perf?.venues ? denseVenues(perf.venues) : BASE_VENUES;
       const term = foldText(q.query.trim());
       const now = Date.now();
       // demonstração: cada rolê fictício acontecendo agora "empresta" seus relatos ao lugar real mais próximo (até 800 m)
