@@ -3,6 +3,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { isSupabaseConfigured } from '@/config/env';
 import { supabase } from '@/lib/supabase/client';
 import { friendlyError, toProfile } from '@/repositories/supabase/mappers';
+import { repositories } from '@/repositories';
+import {
+  consentFromPreferences, getConsentState, registerConsentRefresh, setConsentState, subscribeConsent, TERMS_VERSION,
+  type ConsentState,
+} from '@/features/legal/consent';
 import type { UserProfile } from '@/types/domain';
 import { isPwnedPassword } from '@/lib/pwned';
 
@@ -30,14 +35,23 @@ type AuthCtx = {
   claimUsername: (username: string, displayName: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
-  /** Aceitou os Termos (com 18+)? null = ainda não; sem Supabase (demo) = true. */
-  termsAccepted: boolean | null;
+  /** Termos (com 18+): current = em dia, missing = falta aceitar, unknown = não deu para saber (não bloqueia). */
+  consent: ConsentState;
   acceptTerms: () => Promise<void>;
   /** Apaga as fotos e depois a conta inteira. */
   deleteAccount: () => Promise<void>;
 };
 
-export const TERMS_VERSION = '2026-12';
+export { TERMS_VERSION };
+
+/** Lê o aceite no servidor. Erro = 'unknown' (nunca trava a pessoa por falha de rede). */
+async function readConsent(): Promise<ConsentState> {
+  try {
+    return consentFromPreferences(await repositories.growth.myPreferences());
+  } catch {
+    return 'unknown';
+  }
+}
 
 const Ctx = createContext<AuthCtx | null>(null);
 
@@ -45,18 +59,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [status, setStatus] = useState<AuthStatus>(isSupabaseConfigured ? 'loading' : 'mock');
-  const [termsAt, setTermsAt] = useState<string | null>(null);
+  const [consent, setConsent] = useState<ConsentState>(getConsentState());
+  useEffect(() => subscribeConsent(setConsent), []);
+  const refreshConsent = useCallback(async () => {
+    const st = await readConsent();
+    setConsentState(st);
+    return st;
+  }, []);
+  useEffect(() => {
+    registerConsentRefresh(refreshConsent);
+    // modo demonstração (sem Supabase): o mock também começa sem aceite
+    if (!supabase) void refreshConsent();
+    return () => registerConsentRefresh(null);
+  }, [refreshConsent]);
 
   const loadProfile = useCallback(async (s: Session | null) => {
     if (!supabase) return;
     if (!s) {
+      setConsentState('unknown');
       setProfile(null);
       setStatus('signedOut');
       return;
     }
     const { data } = await supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle();
     setProfile(data ? toProfile(data) : null);
-    setTermsAt((data as { terms_accepted_at?: string | null } | null)?.terms_accepted_at ?? null);
+    // o aceite dos termos é privado (user_prefs, sem acesso direto): cada pessoa lê só o próprio pelo servidor
+    if (data) {
+      setConsentState(await readConsent());
+    } else setConsentState('unknown');
     setStatus(data ? 'ready' : 'needsProfile');
   }, []);
 
@@ -170,12 +200,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async refreshProfile() {
         await loadProfile(session);
       },
-      termsAccepted: !supabase ? true : profile ? !!termsAt : null,
+      consent,
       async acceptTerms() {
-        if (!supabase) return;
-        const { error } = await supabase.rpc('accept_terms', { p_version: TERMS_VERSION });
-        if (error) throw friendlyError(error);
-        setTermsAt(new Date().toISOString());
+        // aceita a versão que a pessoa leu NESTE app; se o servidor exigir outra, ele recusa e pedimos para atualizar
+        await repositories.growth.acceptTerms(TERMS_VERSION);
+        setConsentState('current');
       },
       async deleteAccount() {
         if (!supabase || !session) return;
@@ -200,7 +229,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await supabase.auth.signOut().catch(() => {});
       },
     }),
-    [status, session, profile, loadProfile, termsAt],
+    [status, session, profile, loadProfile, consent],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

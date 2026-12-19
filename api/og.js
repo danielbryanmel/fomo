@@ -4,8 +4,13 @@
  * esses robôs para cá (pelo user-agent). Pessoas continuam indo direto para o app.
  * Lê apenas dados públicos com a chave publicável (RLS vale igual ao app).
  */
-const SB_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const SB_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+// Preview/development: sempre o fomo-dev; produção: variáveis da Vercel. Mesma regra e mesmos valores de
+// scripts/supabase-target.mjs (o teste scripts/supabase-target.test.mjs garante que não divergem).
+const DEV_URL = 'https://wxgedfotamcfqvewbfxh.supabase.co';
+const DEV_KEY = 'sb_publishable_ikfW9T9LAUrkpBNleGih_Q_U2VzUAD9';
+const NOT_PROD = !!process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production';
+const SB_URL = NOT_PROD ? DEV_URL : process.env.EXPO_PUBLIC_SUPABASE_URL;
+const SB_KEY = NOT_PROD ? DEV_KEY : process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const UUID = /^[0-9a-f-]{36}$/i;

@@ -7,8 +7,15 @@ const admin = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { a
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 
 const ORIGINS = ['https://fomo-ten-tau.vercel.app', 'http://localhost:8081', 'http://localhost:8123'];
+// Fora de produção (fomo-dev) libera os endereços de Preview da Vercel deste time. Em produção, só ORIGINS
+// (a menos que ALLOWED_ORIGIN_PATTERN seja definido de propósito).
+const PROD_REF = 'eecdustglctcjirfbsrr';
+const PREVIEW_ORIGINS = /^https:\/\/fomo-[a-z0-9-]+-fomo-7d70\.vercel\.app$/;
+const EXTRA = Deno.env.get('ALLOWED_ORIGIN_PATTERN');
+const extraRe = EXTRA ? new RegExp(EXTRA) : URL_.includes(PROD_REF) ? null : PREVIEW_ORIGINS;
+const allowed = (origin: string | null) => !!origin && (ORIGINS.includes(origin) || !!extraRe?.test(origin));
 const cors = (origin: string | null) => ({
-  'Access-Control-Allow-Origin': origin && ORIGINS.includes(origin) ? origin : ORIGINS[0]!,
+  'Access-Control-Allow-Origin': allowed(origin) ? origin! : ORIGINS[0]!,
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   Vary: 'Origin',

@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --no-audit --no-fund",
-  "buildCommand": "node scripts/check-env.mjs && npx expo export --platform web",
+  "buildCommand": "node scripts/build-web.mjs",
   "outputDirectory": "dist",
   "cleanUrls": false,
   "rewrites": [

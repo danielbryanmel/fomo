@@ -10,6 +10,14 @@ export const env = {
 
 export const isSupabaseConfigured = Boolean(env.supabaseUrl && env.supabaseKey);
 
+/** Projeto Supabase de produção. Qualquer outro ref = ambiente de desenvolvimento (ex.: fomo-dev no Preview). */
+export const PROD_SUPABASE_REF = 'eecdustglctcjirfbsrr';
+/** Ref do projeto que ESTE build usa, tirado da URL pública (ex.: https://<ref>.supabase.co). '' = mock. */
+export const supabaseRef = (/^https:\/\/([a-z0-9]+)\.supabase\.co/.exec(env.supabaseUrl)?.[1]) ?? '';
+export const isProductionBackend = supabaseRef === PROD_SUPABASE_REF;
+/** Commit curto do build (só builds da Vercel; vazio localmente). */
+export const buildCommit = process.env.EXPO_PUBLIC_BUILD_COMMIT ?? '';
+
 /**
  * Como as pessoas entram:
  *  - `password` (padrão do beta): e-mail + senha. Funciona sem servidor de e-mail se

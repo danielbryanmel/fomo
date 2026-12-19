@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { Ambient, Button, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { ConsentChecks } from '@/features/legal/ConsentSheet';
+import { reportError } from '@/lib/errorReporter';
+import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase/client';
 import { colors, hitTarget, radius, spacing, typography } from '@/theme';
 
@@ -14,6 +17,8 @@ export default function UsernameScreen() {
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [adult, setAdult] = useState(false);
+  const [terms, setTerms] = useState(false);
   const valid = /^[a-z0-9_.]{3,30}$/.test(username);
   const taken = !!error && error.includes('em uso');
 
@@ -36,6 +41,9 @@ export default function UsernameScreen() {
     setError(null);
     try {
       await auth.claimUsername(username, name);
+      // aceite junto com o perfil (a pessoa marcou as duas caixas). Se o servidor ainda não tiver o aceite,
+      // não trava a entrada: a folha aparece na 1ª ação que precisar.
+      await auth.acceptTerms().catch((e) => reportError(e, 'aceite no cadastro'));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -70,6 +78,9 @@ export default function UsernameScreen() {
           <Text variant="mono" tone="muted" style={styles.label}>nome de exibição</Text>
           <TextInput value={name} onChangeText={(t) => setName(t.slice(0, 50))} placeholder="Como você quer aparecer" placeholderTextColor={colors.textMuted} style={[styles.inputRow, styles.input]} accessibilityLabel="Nome de exibição" />
           <Text variant="caption" tone="muted">Seu perfil começa público. Dá para deixar privado depois.</Text>
+          <View style={styles.label}>
+            <ConsentChecks adult={adult} terms={terms} onAdult={setAdult} onTerms={setTerms} onOpenTerms={() => router.push('/legal')} />
+          </View>
           {error ? (
             <Text tone="danger" accessibilityRole="alert">
               {error}
@@ -78,7 +89,7 @@ export default function UsernameScreen() {
           ) : null}
         </View>
         <View style={styles.actions}>
-          <Button label="Continuar" fullWidth loading={busy} disabled={!valid} onPress={save} />
+          <Button label="Continuar" fullWidth loading={busy} disabled={!valid || !adult || !terms} onPress={save} />
           <Button label="Voltar para o login" variant="ghost" fullWidth loading={leaving} onPress={() => void backToLogin()} />
         </View>
       </KeyboardAvoidingView>

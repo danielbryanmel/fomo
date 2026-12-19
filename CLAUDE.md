@@ -10,15 +10,20 @@ Leia também `AGENTS.md` (regras de Expo).
 ## Stack
 - Expo SDK 58 + Expo Router + TypeScript, PWA na Vercel: https://fomo-ten-tau.vercel.app
 - GitHub `danielbryanmel/fomo`, push na `main` = deploy. Conferir: `curl -s https://api.github.com/repos/danielbryanmel/fomo/commits/main/status`
-- Supabase projeto `eecdustglctcjirfbsrr` (RLS em tudo, regras em RPCs SECURITY DEFINER, helpers no schema `private`).
+- Supabase projeto `eecdustglctcjirfbsrr` = PRODUÇÃO (RLS em tudo, regras em RPCs SECURITY DEFINER, helpers no schema `private`).
+- Supabase `wxgedfotamcfqvewbfxh` (`fomo-dev`) = desenvolvimento e Preview. Sem dados reais; schema = repositório (774 objetos, 16/12/2026), 69 lugares iguais aos de produção, 3 contas de teste (sem aceite, aceite antigo, em dia). Preview/development SEMPRE usam o fomo-dev pelo código (`scripts/supabase-target.mjs`, build `scripts/build-web.mjs`), e `check-env.mjs` barra Preview com o banco de produção. Roadmap e estado: `docs/roadmap-fomo-2.md`.
+- Termos: ações que publicam ou registram presença exigem o aceite NO SERVIDOR (migração `terms_gate`, `private.require_terms`). Lista única: `CONSENT_GATED` em `src/repositories/index.ts` + `GATED_RPC`/`GATED_TABLES` em `supabase/tests/run.mjs`. Função ou tabela nova de escrita sem classificação quebra o CI.
 - Edge Functions: `push-dispatch`, `login-username`. `api/og.js` = prévias de convite.
 - Repositórios no cliente: `src/repositories/{supabase,mock}` com a mesma interface (`types.ts`).
 
 ## Comandos
 - Tipos: `npx tsc --noEmit` (rotas tipadas: `CI=1 timeout 60 npx expo start --port 8099` para regenerar)
-- Testes do banco (PGlite): `node supabase/tests/run.mjs` (340 passando em 06/12/2026)
+- Testes do banco (PGlite): `cd supabase/tests && npm ci && node run.mjs` (398 passando em 17/12/2026; também em PostgreSQL 17.12)
+- CI: `.github/workflows/ci.yml` roda `tsc` + testes do banco a cada push (não faz deploy).
+- Schema × produção (só leitura): `node scripts/schema-diff.mjs` gera um SELECT para rodar em produção que devolve só as diferenças.
+- Antes/depois de cada migração: `--expect`, `--snapshot-sql`, `--verify antes.json depois.json <arquivo>` (falha se mudar algo fora do escopo). Histórico: `supabase/migration-history.json` (arquivo → versão em produção, null = pendente), conferido por `--check-manifest` (CI) e `--check-history`. Testes: `node --test scripts/schema-diff.test.mjs`.
 - Build mock: `EXPO_PUBLIC_SUPABASE_URL= EXPO_PUBLIC_SUPABASE_ANON_KEY= EXPO_OFFLINE=1 npx expo export -p web --output-dir /tmp/dist-mock`
-- Migrações: arquivo novo em `supabase/migrations/`, testar no PGlite, aplicar com o MCP do Supabase (`apply_migration`).
+- Migrações: arquivo novo em `supabase/migrations/` com versão ÚNICA, testar no PGlite, conferir com `scripts/schema-diff.mjs`, aplicar com o MCP do Supabase (`apply_migration`) só com aprovação do dono, verificar com `--verify` e registrar a versão em `supabase/migration-history.json`. Nunca `supabase db push`. Nunca editar migração já aplicada. Produção é PostgreSQL 17 (PGlite é 18).
 - Commits terminam com as linhas de atribuição do Claude.
 
 ## Regras que não mudam

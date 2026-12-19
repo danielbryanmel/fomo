@@ -1,0 +1,16 @@
+{
+  "step": "3",
+  "migration": "20261217000100_venue_night_privacy.sql",
+  "keys": [
+    "c:events",
+    "f:public.open_venue_night(p_venue_id uuid)",
+    "i:events_opened_by_idx",
+    "k:events.events_opened_by_fkey"
+  ],
+  "after": {
+    "c:events": "f8e132aacde6f050",
+    "f:public.open_venue_night(p_venue_id uuid)": "4289bb6b99833e2d",
+    "i:events_opened_by_idx": null,
+    "k:events.events_opened_by_fkey": null
+  }
+}

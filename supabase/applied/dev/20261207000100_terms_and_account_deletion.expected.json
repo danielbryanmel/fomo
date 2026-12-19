@@ -1,0 +1,22 @@
+{
+  "keys": [
+    "c:events",
+    "f:public.accept_terms(p_version text)",
+    "f:public.delete_my_account()",
+    "f:public.my_preferences()",
+    "k:events.events_created_by_fkey",
+    "k:events.events_moderated_by_fkey",
+    "k:reports.reports_handled_by_fkey",
+    "k:user_xp_transactions.user_xp_transactions_reviewed_by_fkey"
+  ],
+  "after": {
+    "c:events": "f8e132aab6e1445a",
+    "f:public.accept_terms(p_version text)": "bb1d8b52c9e94856",
+    "f:public.delete_my_account()": "262ea8ef91cb790e",
+    "f:public.my_preferences()": "23550d7f79032f21",
+    "k:events.events_created_by_fkey": "b9dbbeee1dade65d",
+    "k:events.events_moderated_by_fkey": "346fba5b5d2bbc2b",
+    "k:reports.reports_handled_by_fkey": "fd0eb1268023ef6b",
+    "k:user_xp_transactions.user_xp_transactions_reviewed_by_fkey": "3f23a1a9fddcd734"
+  }
+}

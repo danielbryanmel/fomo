@@ -250,7 +250,13 @@ export type HallEntry = { rank: number; id: string; username: string; displayNam
 export type Honor = { kind: 'hall_of_fame' | 'night_top' | 'ambassador' | 'explorer'; year: number | null; rank: number | null; label: string; expiresAt: string | null };
 export type InviteStats = { joined: number; active: number; goal: number };
 
-export type Preferences = { categories: string[]; styles: string[]; setAt: string | null; nearby: boolean; nearbyAt: string | null };
+export type Preferences = {
+  categories: string[]; styles: string[]; setAt: string | null; nearby: boolean; nearbyAt: string | null;
+  /** Aceite dos Termos (privado; só a própria pessoa vê). Ausente antes da migração 20261207000100. */
+  termsAcceptedAt?: string | null; termsVersion?: string | null;
+  /** Versão que o servidor exige e se a pessoa está em dia. Ausentes antes da migração terms_gate. */
+  termsRequiredVersion?: string; termsCurrent?: boolean;
+};
 export type BetaWeek = Record<string, number | string>;
 
 export type GoingInfo = { total: number; people: { id: string; username: string; displayName: string; avatarUrl: string | null }[] };
@@ -264,6 +270,8 @@ export interface GrowthRepository {
   answerInvite(eventId: string, inviter: string | null, going: boolean): Promise<void>;
   myInviteAnswer(eventId: string): Promise<boolean | null>;
   myPreferences(): Promise<Preferences>;
+  /** Aceita os Termos (com 18+) na versão que o servidor exige. */
+  acceptTerms(version: string): Promise<void>;
   setPreferences(categories: string[], styles: string[]): Promise<void>;
   /** Liga com localização aproximada (o servidor arredonda a ~1 km) ou desliga e apaga. */
   setNearby(on: boolean, lat?: number, lng?: number): Promise<void>;
