@@ -27,3 +27,7 @@ porteiros ativos; `events.opened_by` não existe.
 
 Não feito: chamada HTTP de fora com a chave pública (bloqueada pelo modo automático desta sessão); a tela publicada não
 foi aberta num navegador (ambiente sem acesso à Vercel); nenhum acesso real ocorreu desde o deploy (madrugada).
+
+Uso real depois da publicação (logs da API de produção, 04:38–05:00 UTC): 42 requisições de navegador, todas 200,
+incluindo `my_preferences` (chamada do app novo) às 04:57–04:58 UTC — depois do deploy (04:45) e da `terms_gate`
+(04:49). Nenhum 5xx na API nem no banco.
