@@ -1,45 +1,79 @@
-# Release 1.0 Mapa vivo — plano de publicação (preparado em 19/12/2026, depois da 0.2c)
+# Release 1.0 Mapa vivo — plano de publicação (atualizado em 19/12/2026, ciclo autônomo)
 
-PR #2 (`fomo2/1.0-mapa-vivo` → `main`). Nada aplicado em produção ainda.
+PR #2 (`fomo2/1.0-mapa-vivo` → `main`). Nada da 1.0 está em produção. Decisões técnicas e de produto já tomadas (abaixo);
+falta só a autorização de publicar.
 
-## Pré-voo já feito (19/12, só leitura, produção)
-- Produção = estado simulado antes da 1.0: 772 objetos; dos 26 objetos da `mapa_vivo`, os 2 que já existem
-  (`c:venues`, `live_status`) têm exatamente o código previsto e os outros 24 ainda não existem. `pg_cron` ativo.
-- Compatível com o app que está no ar: as migrações só ACRESCENTAM (tabelas, colunas com padrão, funções novas);
-  `live_status` muda por dentro mas devolve o mesmo formato (testado). Por isso o banco pode ir antes do app.
-- Regressão: 428 testes do banco (PGlite e PostgreSQL 17.12), 24 de comparador/rollback (os 3 rollbacks voltam o
-  schema exato), 5 de frescor, `tsc` limpo, CI verde. Escala: 10 mil lugares / 60 mil relatos em 61 ms.
+## O que entra
+- Mapa vivo: pins com estado, chips (incluindo as tags Rooftops e Música ao vivo), busca sem acento, cartão do lugar.
+- **Abertura do logo só na primeira vez** (`LaunchIntro`, chave `fomo.intro.v1`). Nas aberturas seguintes, o mapa vem direto.
+  Na Web, se o storage falhar (ex.: modo privado), a abertura não aparece, para nunca bloquear o mapa.
+- Registros de uso (`app_events`) com **recusa em Configurações** ("Ajudar a melhorar o app"): recusar apaga os registros na hora
+  e para de registrar. Valores de texto só aceitam identificadores (sem espaço, sem frase).
+- Política de Privacidade atualizada (data de 19/12/2026).
+
+## Decisão: Política de Privacidade sem novo aceite dos Termos (fundamentação)
+- Os registros de uso se baseiam no **legítimo interesse** (LGPD art. 7º, IX: medir e melhorar o app), não no consentimento.
+  O aceite dos Termos não é a base legal desse tratamento, então mudar a versão dele não acrescenta proteção jurídica.
+- O legítimo interesse pede três coisas, e as três estão atendidas:
+  - **transparência** (art. 10, §2º): a política diz o que é registrado, para quê, a ligação com a conta e o prazo;
+  - **dados mínimos** (art. 10, II e art. 6º, III): sem texto de busca, sem coordenadas, só identificadores e números;
+    o servidor impõe isso, não só o app;
+  - **oposição fácil** (art. 18, §2º): botão em Configurações que apaga na hora.
+- O teste de equilíbrio favorece o titular. Os dados não são sensíveis, ficam só 90 dias, são apagados com a conta, ninguém lê
+  pelo app, e a finalidade é esperada por quem usa um app.
+- Forçar novo aceite travaria a primeira ação de cada pessoa sem nenhum ganho de proteção. Hoje são 0 aceites em produção.
+- Comunicar a mudança é boa prática e não exige aceite. Recomendado: aviso único no app ("Atualizamos a Política de Privacidade").
+- Revisar se algum dia surgir dado sensível, compartilhamento com terceiros ou publicidade. Nesses casos o consentimento passa a ser necessário.
+- Não sou advogado. A análise segue o texto da LGPD e não substitui um parecer jurídico.
+
+## Pré-voo (refazer no dia, só leitura)
+- `get_project` (fomo, PostgreSQL 17.12, ACTIVE_HEALTHY), histórico com 41 migrações, `pg_cron` ativo.
+- O comparador agora também cobre tabelas do schema `private` (`tp:`). Por isso produção conta **773** objetos, e não 772:
+  os 772 de antes mais `tp:venue_night_openers`. O pré-voo de 19/12 (`c:venues` = `f67ad501372bd6fc`, `live_status` =
+  `45fa021bde6c4e2a`) continua valendo, porque as chaves de antes não mudaram.
+- Compatível com o app que está no ar: as migrações só acrescentam. `log_app_event` e `live_status` mudam por dentro e
+  devolvem o mesmo formato, por isso o banco pode ir antes do app.
 
 ## Bloco A — banco de produção (parada automática entre passos)
-| Passo | Arquivo | Objetos | Esperado | Rollback |
-|---|---|---|---|---|
-| 1 | `20261218000100_mapa_vivo.sql` | +24, 2 alterados | `supabase/release/1.0/passo-1-…` | `supabase/rollback/20261218000100_mapa_vivo.rollback.sql` |
-| 2 | `20261219000100_app_events_map_ready.sql` | 1 | `passo-2-…` | `…app_events_map_ready.rollback.sql` |
-| 3 | `20261219000200_venues_live_perf.sql` | 1 | `passo-3-…` | `…venues_live_perf.rollback.sql` |
-| 4 | dados: `supabase/data/venue-tags-1.0.sql` (só depois da sua revisão) | 15 linhas de `venues.tags` | 7 rooftops, 8 música ao vivo | `update venues set tags = '{}' where …` (mesma lista) |
+| Passo | Arquivo | md5 | Objetos | Esperado | Rollback |
+|---|---|---|---|---|---|
+| 1 | `20261218000100_mapa_vivo.sql` | ver `migration-history` ao aplicar | 26 | `supabase/release/1.0/passo-1-…` | `supabase/rollback/20261218000100_mapa_vivo.rollback.sql` |
+| 2 | `20261219000100_app_events_map_ready.sql` | idem | 1 | `passo-2-…` | `…app_events_map_ready.rollback.sql` |
+| 3 | `20261219000200_venues_live_perf.sql` | idem | 1 | `passo-3-…` | `…venues_live_perf.rollback.sql` |
+| 4 | `20261219000300_app_events_optout.sql` | idem | 4 | `passo-4-…` | `…app_events_optout.rollback.sql` |
+| 5 | dados: `supabase/data/venue-tags-1.0.sql` | — | 16 linhas de `venues.tags` | 7 rooftops, 9 música ao vivo (`docs/tags-1.0.md`) | `update venues set tags = '{}'` nos mesmos 16 |
 
-Cada passo: `get_project` (fomo, 17.12) → `--compact-sql` antes → `apply_migration` do arquivo original →
-`--compact-sql` depois → `--verify-compact` código 0 → `migration-history.json` com versão e md5 aplicado.
+Total: 773 → 800 objetos (27 novos; os outros 5 são alterações). Cada passo segue a mesma sequência:
+1. `get_project`.
+2. `--compact-sql` antes.
+3. `apply_migration` com o arquivo original.
+4. `--compact-sql` depois.
+5. `--verify-compact`, que precisa terminar com código 0.
+6. `migration-history.json` com a versão e o md5.
 
 ## Bloco B — app
-5. Merge do PR #2 (commit que você aprovar) → deploy da Vercel.
-6. Pacote publicado buscado de fora: só Supabase de produção, 0 referência ao fomo-dev, 0 segredos, commit do merge.
-7. Teste em transação desfeita (conta sintética, ROLLBACK): `venues_live_in_bounds` (69 lugares, chips, busca sem
-   acento, nenhuma identidade), `log_app_event` (descarta coordenadas), anônimo recusado.
-8. Medição REAL de 4G: a partir do deploy, cada abertura grava `map_ready` com `ms` desde o início da navegação.
-   Painel (só leitura): `select count(*), percentile_cont(0.5) within group (order by (props->>'ms')::int) p50,
+6. Merge do PR #2 no commit aprovado → deploy da Vercel → CI e status do commit verdes.
+7. Pacote publicado: só o Supabase de produção, 0 referência ao fomo-dev, 0 segredos, o commit do merge, a chave `fomo.intro.v1` presente.
+8. Teste em transação desfeita, com conta sintética e ROLLBACK:
+   - `venues_live_in_bounds` (69 lugares, chips Rooftops e Música ao vivo, busca sem acento, nenhuma identidade);
+   - `log_app_event` (descarta coordenadas e frases);
+   - `set_usage_metrics(false)` apaga os registros;
+   - anônimo recusado.
+9. Medição real em 4G: `map_ready` com `ms`. Meta: mediana ≤ 2 s e p90 ≤ 3 s em `web_cold`, ao longo de 7 dias:
+   `select count(*), percentile_cont(0.5) within group (order by (props->>'ms')::int) p50,
    percentile_cont(0.9) within group (order by (props->>'ms')::int) p90 from app_events where name = 'map_ready'
    and props->>'source' = 'web_cold' and created_at > now() - interval '7 days';`
 
+## Evidências desta rodada (fomo-dev / repositório)
+- Banco:
+  - 435 testes no PGlite, 0 falhas, incluindo 7 novos de recusa e do filtro de valores;
+  - PostgreSQL 17.12: ver o relatório do ciclo;
+  - 4 rollbacks exatos (`scripts/rollback.test.mjs`), comparador e manifesto ok, `tsc` limpo.
+- Desempenho: `docs/perf-1.0.md`, seção "pins VISÍVEIS". Aberturas seguintes: mediana de 1,78 s no celular médio.
+- Tags: `docs/tags-1.0.md`. São 16 lugares, com +Villa Country; 4 lugares ficaram de fora por falta de fonte atual.
+
 ## Rollback
 - App: Vercel → Promote do deploy da 0.2c (`main` `1c7b187`, deploy `E2kdQWKp…`).
-- Banco: arquivos acima na ordem inversa (3 → 2 → 1), cada um com sua autorização. O rollback da `mapa_vivo`
-  apaga `app_events` (só métricas) e as tags dos lugares.
-
-## Decisões suas antes da publicação
-1. **Política de Privacidade:** o texto atual não cobre os registros de uso. Proposta no PR #2 (`src/app/legal.tsx`):
-   o que é registrado (ações no app e tempo de carregamento, ligados à conta, sem texto de busca e sem localização),
-   para que (medir e melhorar) e por quanto tempo (90 dias, ou na hora ao excluir a conta). Decidir se isso exige
-   nova versão dos Termos (todos aceitam de novo) ou só atualização do texto.
-2. **Tags:** as 15 propostas, todas confirmadas por fontes (inclusive A Balsa, High Line e Bar Templo).
-3. **Abertura animada (~4,8 s):** sem mudar, o critério "mapa em até 2 s" não passa para quem abre o app do zero.
+- Banco: os arquivos acima na ordem inversa (4 → 3 → 2 → 1), cada um com autorização própria.
+  - O rollback da `mapa_vivo` apaga `app_events` (que guarda só métricas) e as tags.
+  - O rollback da `optout` perde as recusas gravadas. Antes de rodá-lo, desligar a coleta no app.

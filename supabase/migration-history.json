@@ -49,7 +49,8 @@
     "20261217000100_venue_night_privacy.sql": { "prod": "20261219044149", "sha": "a05318270004be9ff29f58e696d867ac" },
     "20261218000100_mapa_vivo.sql": { "prod": null },
     "20261219000100_app_events_map_ready.sql": { "prod": null },
-    "20261219000200_venues_live_perf.sql": { "prod": null }
+    "20261219000200_venues_live_perf.sql": { "prod": null },
+    "20261219000300_app_events_optout.sql": { "prod": null }
   },
   "prodOnly": {
     "20261122220436": "seed_config: dados de configuração, hoje em supabase/seed.sql",

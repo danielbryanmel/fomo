@@ -299,6 +299,10 @@ export interface GrowthRepository {
 /** Instrumentação mínima: sem coordenadas nem texto livre; nunca bloqueia a tela (falha em silêncio). */
 export interface AnalyticsRepository {
   log(name: AppEventName, props?: Record<string, string | number | boolean>): void;
+  /** Registros de uso ligados para esta conta? (recusa = direito de oposição, LGPD art. 18 §2) */
+  usageEnabled(): Promise<boolean>;
+  /** Liga/desliga. Desligar apaga na hora os registros de uso já feitos. */
+  setUsageEnabled(enabled: boolean): Promise<boolean>;
 }
 
 export type Repositories = {

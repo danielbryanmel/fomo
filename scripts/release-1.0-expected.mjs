@@ -10,7 +10,7 @@ for (const f of ['20261207000100_terms_and_account_deletion.sql', '2026120700020
 mkdirSync(new URL('../supabase/release/1.0/', import.meta.url), { recursive: true });
 let prev = await snapshotDb(db);
 const out = { objetosDepoisDa02c: Object.keys(prev).length };
-for (const [n, f] of [['1', '20261218000100_mapa_vivo.sql'], ['2', '20261219000100_app_events_map_ready.sql'], ['3', '20261219000200_venues_live_perf.sql']]) {
+for (const [n, f] of [['1', '20261218000100_mapa_vivo.sql'], ['2', '20261219000100_app_events_map_ready.sql'], ['3', '20261219000200_venues_live_perf.sql'], ['4', '20261219000300_app_events_optout.sql']]) {
   await db.exec(M(f));
   const now = await snapshotDb(db);
   const keys = changedKeys(prev, now);

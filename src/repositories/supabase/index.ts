@@ -418,6 +418,16 @@ export const supabaseRepositories: Repositories = {
         /* sem sessão ou sem rede: ignora */
       }
     },
+    async usageEnabled() {
+      const { data, error } = await sb().rpc('my_usage_metrics');
+      if (error) throw friendlyError(error);
+      return data !== false;
+    },
+    async setUsageEnabled(enabled) {
+      const { data, error } = await sb().rpc('set_usage_metrics', { p_enabled: enabled });
+      if (error) throw friendlyError(error);
+      return data === true;
+    },
   },
   growth: growthRepo,
   messages: messagesRepo,
