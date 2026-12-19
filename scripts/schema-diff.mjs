@@ -184,6 +184,8 @@ export function verifyCompact(before, after, expected, { allowNoop = false } = {
 }
 
 export const sqlChecksum = (text) => createHash('md5').update(text.replace(/\n+$/, '')).digest('hex');
+/** O mesmo arquivo pode ter sido aplicado com ou sem a quebra de linha final: aceita as duas formas. */
+export const sqlChecksums = (text) => [sqlChecksum(text), createHash('md5').update(text).digest('hex')];
 
 export function loadManifest() {
   return JSON.parse(readFileSync(join(root, 'supabase/migration-history.json'), 'utf8'));
@@ -195,7 +197,7 @@ export function checkManifest(manifest = loadManifest(), files = migrationFiles(
   for (const f of files) {
     const e = manifest.files[f];
     if (!e) problems.push(`${f}: fora de supabase/migration-history.json (diga se está aplicada ou pendente)`);
-    else if (e.sha && sqlChecksum(read(f)) !== e.sha) problems.push(`${f}: SQL diferente do aplicado em produção (migração aplicada não pode ser editada)`);
+    else if (e.sha && !sqlChecksums(read(f)).includes(e.sha)) problems.push(`${f}: SQL diferente do aplicado em produção (migração aplicada não pode ser editada)`);
   }
   for (const f of Object.keys(manifest.files)) if (!files.includes(f)) problems.push(`${f}: está no mapa mas o arquivo não existe`);
   const pending = files.filter((f) => manifest.files[f] && manifest.files[f].prod === null);
@@ -215,7 +217,7 @@ export function checkHistory(history, manifest = loadManifest(), read = (f) => r
   for (const [f, e] of Object.entries(manifest.files)) {
     if (e.sha && prod.has(e.prod) && prod.get(e.prod).md5 && prod.get(e.prod).md5 !== e.sha)
       problems.push(`${f}: SQL em produção (${prod.get(e.prod).md5}) diferente do registrado (${e.sha})`);
-    if (e.sha && sqlChecksum(read(f)) !== e.sha) problems.push(`${f}: arquivo editado depois de aplicado`);
+    if (e.sha && !sqlChecksums(read(f)).includes(e.sha)) problems.push(`${f}: arquivo editado depois de aplicado`);
   }
   const pending = Object.entries(manifest.files).filter(([, e]) => e.prod === null).map(([f]) => f).sort();
   return { ok: !problems.length, problems, pending, applied: mapped.size, prodVersions: prod.size };
