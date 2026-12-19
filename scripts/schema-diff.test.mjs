@@ -129,7 +129,9 @@ test('lê o JSON como o MCP devolve', () => {
 test('mapa: repositório atual está completo e o SQL aplicado da M1 está intacto', () => {
   const r = checkManifest();
   assert.equal(r.ok, true, r.problems.join('\n'));
-  assert.deepEqual(r.pending, [M2, '20261207000200_sync_with_production.sql', '20261216000100_terms_gate.sql', '20261217000100_venue_night_privacy.sql', '20261218000100_mapa_vivo.sql', '20261219000100_app_events_map_ready.sql', '20261219000200_venues_live_perf.sql', '20261220000100_ao_vivo.sql']);
+  // pendentes = o que ainda não foi aplicado em produção (atualizar a cada passo aplicado)
+  assert.deepEqual(r.pending, ['20261218000100_mapa_vivo.sql', '20261219000100_app_events_map_ready.sql', '20261219000200_venues_live_perf.sql', '20261220000100_ao_vivo.sql']);
+  assert.equal(loadManifest().files[M2].prod !== null, true, 'M2 aplicada em produção em 19/12');
   assert.equal(sqlChecksum(sql(M1)), loadManifest().files[M1].sha);
 });
 
@@ -149,7 +151,7 @@ test('histórico: confere produção e acusa versão desconhecida, aplicada que 
   const hist = [
     ...new Set(Object.values(m.files).map((e) => e.prod).filter(Boolean)),
     ...Object.keys(m.prodOnly),
-  ].map((version) => ({ version, name: 'x', md5: version === m.files[M1].prod ? m.files[M1].sha : 'y' }));
+  ].map((version) => ({ version, name: 'x', md5: Object.values(m.files).find((e) => e.prod === version)?.sha ?? 'y' }));
   assert.equal(checkHistory(hist, m, sql).ok, true);
   assert.match(checkHistory([...hist, { version: '20261208000000', name: 'manual' }], m, sql).problems.join(), /sem arquivo no mapa/);
   assert.match(checkHistory(hist.filter((h) => h.version !== m.files[M1].prod), m, sql).problems.join(), /não está em produção/);
@@ -178,4 +180,12 @@ test('verify compacto: aprova o passo certo, barra mudança fora do escopo e ace
   assert.equal(r.ok, false);
   assert.equal(r.restChanged, true, 'mudança fora do escopo tem que aparecer');
   await db.close();
+});
+
+test('checksum aceita o arquivo com ou sem a quebra de linha final (como foi enviado ao apply_migration)', async () => {
+  const { sqlChecksums } = await import('./schema-diff.mjs');
+  const [a, b] = sqlChecksums('select 1;\n');
+  assert.equal(a, sqlChecksums('select 1;')[0]);
+  assert.notEqual(a, b);
+  assert.ok(sqlChecksums('select 1;\n').includes(b));
 });
