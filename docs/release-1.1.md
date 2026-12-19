@@ -1,0 +1,56 @@
+# Release 1.1 Ao vivo — plano de publicação (preparado em 19/12/2026)
+
+Branch `fomo2/1.1-ao-vivo` (contém a 1.0). Só pode ir **depois da 1.0 publicada e validada**. Nada aplicado em produção.
+
+## O que entra
+- Bloco "Agora" na ficha do lugar: lotação, vibe, fila e som, um voto por pessoa, confiança calculada no servidor,
+  linha do tempo só com horas que tiveram relato, aviso de "pode ter mudado" depois de 30 min e sumiço aos 90 min.
+- **Amigos lá agora:** amigos mútuos com check-in visível, botão "Saí", presença de até 3 h. Os demais aparecem só
+  como contagem, e só a partir de 3.
+- Segurança:
+  - anônimo deixa de chamar 7 funções antigas;
+  - 4 funções internas ficam fechadas para o app.
+
+## Pré-voo (no dia, só leitura)
+- `get_project` (fomo, 17.12) e histórico com as 45 migrações da 1.0 já registradas.
+- Retrato compacto: 800 objetos, que é o estado final da 1.0 (`supabase/release/1.0/passo-4`).
+
+## Bloco A — banco (parada automática entre passos)
+| Passo | Arquivo | Objetos | Esperado | Rollback |
+|---|---|---|---|---|
+| 1 | `20261220000100_ao_vivo.sql` | 9 | `supabase/release/1.1/passo-1-…` | `supabase/rollback/20261220000100_ao_vivo.rollback.sql` |
+| 2 | `20261220000200_amigos_agora.sql` | 6 (inclui a coluna `check_ins.left_at`) | `passo-2-…` | `…amigos_agora.rollback.sql` |
+| 3 | `20261220000300_private_exec_hardening.sql` | 4 | `passo-3-…` | `…private_exec_hardening.rollback.sql` |
+
+O total vai de 800 para 804 objetos; os demais são alterações. O procedimento é o da 1.0: `--compact-sql`
+antes e depois, `apply_migration` com o arquivo original, `--verify-compact` com código 0 e o registro em
+`migration-history.json`.
+
+**O banco pode ir antes do app.**
+- `venue_live`, `venue_friends_now` e `leave_venue` são funções novas que o app no ar não chama.
+- A mudança em `check_in` só limpa `left_at`.
+- As funções que deixam de aceitar anônimo não são chamadas sem login (conferido na 1.1).
+
+## Bloco B — app
+4. Merge da 1.1 na `main` (depois da 1.0) → deploy da Vercel → CI verde.
+5. Pacote: Supabase de produção e 0 segredos.
+6. Teste em transação desfeita, com 2 contas sintéticas:
+   - check-in com aceite;
+   - o amigo vê;
+   - quem não é amigo não vê;
+   - "Saí" esconde;
+   - anônimo recebe 401;
+   - `venue_live` coerente.
+
+   É o mesmo roteiro que rodou no fomo-dev em 19/12.
+
+## Evidências (fomo-dev / repositório)
+- 484 testes no PGlite e no PostgreSQL 17.12, 0 falhas.
+- 33 testes de comparador, rollback e frescor; os 3 rollbacks da 1.1 voltam ao schema exato.
+- fomo-dev com as 3 migrações aplicadas. Os 10 objetos conferidos são iguais ao repositório e o total é 804,
+  igual ao esperado.
+- Teste de ponta a ponta no fomo-dev (com a API real das funções, em transação desfeita): aprovado.
+
+## Rollback
+- App: Promote do deploy da 1.0.
+- Banco: 3 → 2 → 1, com autorização. O rollback 2 remove `left_at`; o check-in continua.

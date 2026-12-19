@@ -321,6 +321,17 @@ export type LiveVenuesResult = {
 };
 
 /** Bloco "Agora" da ficha do lugar (venue_live). */
+/** "Amigos lá agora" (1.1): só amigos mútuos com check-in visível; os demais só como contagem (≥ 3). Sem localização. */
+export type VenueFriendNow = { id: string; username: string; displayName: string | null; avatarUrl: string | null; sinceMin: number };
+export type VenueFriendsNow = {
+  venueId: string;
+  serverTime: ISODateString;
+  ttlMin: number;
+  friends: VenueFriendNow[];
+  othersCount: number | null;
+  me: { sinceMin: number; visibility: 'public' | 'friends' | 'followers' | 'private' } | null;
+};
+
 export type VenueNow = {
   venueId: string;
   serverTime: ISODateString;

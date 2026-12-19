@@ -1,0 +1,20 @@
+{
+  "step": "2",
+  "migration": "20261220000200_amigos_agora.sql",
+  "keys": [
+    "c:check_ins",
+    "f:private.check_in__impl(p_event_id uuid, p_visibility text, p_reveal_minutes integer)",
+    "f:private.venue_presence(p_venue uuid)",
+    "f:public.leave_venue(p_venue uuid)",
+    "f:public.venue_friends_now(p_venue uuid)",
+    "f:public.venue_live(p_venue uuid)"
+  ],
+  "after": {
+    "c:check_ins": "1de05c53ac79f5cd",
+    "f:private.check_in__impl(p_event_id uuid, p_visibility text, p_reveal_minutes integer)": "ea8ae1aef35493d2",
+    "f:private.venue_presence(p_venue uuid)": "0c732efa523789dd",
+    "f:public.leave_venue(p_venue uuid)": "286d8ea69944a7fd",
+    "f:public.venue_friends_now(p_venue uuid)": "ee3ac2303f0f2120",
+    "f:public.venue_live(p_venue uuid)": "fc06762b33adf34c"
+  }
+}

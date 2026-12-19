@@ -1,0 +1,26 @@
+{
+  "step": "1",
+  "migration": "20261220000100_ao_vivo.sql",
+  "keys": [
+    "f:private.live_summary(p_event_ids uuid[], p_real_only boolean)",
+    "f:public.event_presence(p_event_id uuid)",
+    "f:public.founder_spots()",
+    "f:public.hall_of_fame(p_year integer)",
+    "f:public.hall_showcase()",
+    "f:public.night_ranking()",
+    "f:public.profile_honors(p_user uuid)",
+    "f:public.venue_credit(p_venue uuid)",
+    "f:public.venue_live(p_venue uuid)"
+  ],
+  "after": {
+    "f:private.live_summary(p_event_ids uuid[], p_real_only boolean)": "4fee79043a8905d7",
+    "f:public.event_presence(p_event_id uuid)": "b7ff7236658a3998",
+    "f:public.founder_spots()": "657d19f1e19ad12f",
+    "f:public.hall_of_fame(p_year integer)": "df201b75b689a3f0",
+    "f:public.hall_showcase()": "c0d0ea99ad195ae3",
+    "f:public.night_ranking()": "faa5c6b2424b2e5f",
+    "f:public.profile_honors(p_user uuid)": "bfd57674e8978b1e",
+    "f:public.venue_credit(p_venue uuid)": "191c0dbed7308f00",
+    "f:public.venue_live(p_venue uuid)": "fc06762b7dfc5091"
+  }
+}

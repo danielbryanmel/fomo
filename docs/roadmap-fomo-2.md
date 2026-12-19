@@ -53,18 +53,18 @@ demonstração em 390 px e o banco pela API real do fomo-dev.
 **1.0: 6/6 testados (100%, critério 1 na simulação) · 0/6 em produção.** Release: 4 migrações (26 + 1 + 1 + 4 objetos) e 1 arquivo de dados, esperados em
 `supabase/release/1.0`, 4 rollbacks exatos testados; 435 testes PGlite e PostgreSQL 17.12.
 
-### 1.1 Ao vivo por lugar — em desenvolvimento no fomo-dev (branch `fomo2/1.1-ao-vivo`)
+### 1.1 Ao vivo por lugar — concluída no fomo-dev (branch `fomo2/1.1-ao-vivo`, plano `docs/release-1.1.md`)
 | # | Critério | Implementado | Testado | Preview | Produção | Evidência |
 |---|---|---|---|---|---|---|
 | 1 | Bloco Agora com lotação, vibe, fila e música só de relatos válidos | ✅ | ✅ | ⏳ | — | `venue_live` + testes + captura 390 px |
 | 2 | Linha do tempo sem horas inventadas | ✅ | ✅ | ⏳ | — | só horas com relato, um voto por pessoa/hora |
 | 3 | Aviso de desatualização (30 min) e sumiço aos 90 min | ✅ | ✅ | ⏳ | — | frescor no relógio do servidor |
-| 4 | Confiança calculada no servidor e explicada | ✅ | ✅ | ⏳ | — | faixas alta/média/baixa (aprovação do dono pendente) |
-| 5 | Amigos lá agora com privacidade | ❌ | ❌ | — | — | próximo bloco |
+| 4 | Confiança calculada no servidor e explicada | ✅ | ✅ | ⏳ | — | faixas alta/média/baixa decididas (1 pessoa nunca passa de baixa); texto de cada faixa na tela |
+| 5 | Amigos lá agora com privacidade | ✅ | ✅ | ⏳ | — | `20261220000200_amigos_agora`: presença de 3 h ou até "Saí", só o check-in mais recente vale, só amigos mútuos visíveis, demais só como número ≥ 3; 22 testes; ponta a ponta no fomo-dev em transação desfeita |
 
 Também na 1.1: **um voto por pessoa** (fecha manipulação: uma pessoa virava "3 relatos") e **anônimo fora de 7
-funções antigas**. Decisões pendentes em `docs/plano-1.1-ao-vivo.md`.
-**1.1: 4/5 testados (80%) · 0/5 em produção.**
+funções antigas** + 4 funções internas fechadas. Decisões e revisão de segurança em `docs/plano-1.1-ao-vivo.md`.
+**1.1: 5/5 testados (100%) · 0/5 em produção.** 3 migrações (9 + 6 + 4 objetos), 484 testes PGlite e PostgreSQL 17.12, 3 rollbacks exatos.
 
 ## Fases 2–4 — não iniciadas
 Fichas completas e base aberta (importação OpenStreetMap, horário verificado / "Aberto agora"),
@@ -73,10 +73,10 @@ social/listas/avaliações, expansão e inteligência. Critérios a detalhar qua
 ## Percentual por critérios definidos (denominador fixo: 12 + 6 + 5 = 23)
 - Fase 0: 12/12 (100%) — em produção.
 - 1.0: 6/6 testados (100%) · 0/6 em produção.
-- 1.1: 4/5 testados (80%) · 0/5 em produção.
-- FOMO 2.0: 22/23 com evidência (96%) · 12/23 em produção (52%).
+- 1.1: 5/5 testados (100%) · 0/5 em produção.
+- FOMO 2.0: 23/23 implementados e testados (100%) · Preview: só pacote (tela não exercitada) · 12/23 em produção (52%).
 
 ## Entregas restantes e tempo
-1. **1.0** — publicar (3 migrações + tags revisadas + merge do PR #2) e resolver o critério de 2 s: ~0,5 dia + decisão sobre a abertura.
-2. **1.1** — amigos lá agora + decisões de produto + publicação: ~1,5 dia.
-Total: ~2 dias de trabalho + janelas de aprovação.
+1. **1.0**: publicar (4 migrações + tags + merge do PR #2) e validar `map_ready` real por 7 dias: ~2 h de execução + autorização.
+2. **1.1**: publicar depois da 1.0 (3 migrações + merge): ~2 h de execução + autorização.
+3. Correção pré-existente de `profiles` para visitante sem conta (1.2): ~0,5 dia.

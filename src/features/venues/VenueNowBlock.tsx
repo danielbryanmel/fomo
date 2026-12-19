@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { MapPinned } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { Button, Text, useToast } from '@/components/ui';
 import { CROWD_LABEL, MUSIC_LABEL, QUEUE_LABEL, VIBE_LABEL } from '@/config/live';
 import { ConsentDeclinedError } from '@/features/legal/consent';
@@ -9,7 +9,8 @@ import { ageLabel, freshnessOf, ageMin } from '@/features/live/freshness';
 import { CONFIDENCE_TEXT } from '@/features/live/liveText';
 import { repositories } from '@/repositories';
 import { colors, heatScale, radius, spacing } from '@/theme';
-import type { VenueNow } from '@/types/domain';
+import type { VenueFriendsNow as FriendsData, VenueNow } from '@/types/domain';
+import { VenueFriendsNow } from './VenueFriendsNow';
 
 /**
  * Bloco "Agora" no topo da ficha do lugar (1.1). Mostra só o que existe: sem relato válido diz isso e convida a contar.
@@ -18,6 +19,7 @@ import type { VenueNow } from '@/types/domain';
 export function VenueNowBlock({ venueId }: { venueId: string }) {
   const toast = useToast();
   const [data, setData] = useState<VenueNow | null>(null);
+  const [friends, setFriends] = useState<FriendsData | null>(null);
   const [offset, setOffset] = useState(0);
   const [now, setNow] = useState(Date.now());
   const [opening, setOpening] = useState(false);
@@ -25,8 +27,12 @@ export function VenueNowBlock({ venueId }: { venueId: string }) {
 
   const load = useCallback(async () => {
     try {
-      const r = await repositories.venues.live(venueId);
+      const [r, f] = await Promise.all([
+        repositories.venues.live(venueId),
+        repositories.venues.friendsNow(venueId).catch(() => null), // sem conta ou sem rede: só esconde a seção
+      ]);
       if (!alive.current) return;
+      setFriends(f);
       setData(r);
       const s = r ? Date.parse(r.serverTime) : NaN;
       setOffset(Number.isNaN(s) ? 0 : s - Date.now());
@@ -41,8 +47,17 @@ export function VenueNowBlock({ venueId }: { venueId: string }) {
     void load();
     const tick = setInterval(() => setNow(Date.now()), 30_000);
     const refresh = setInterval(() => void load(), 60_000);
-    return () => { alive.current = false; clearInterval(tick); clearInterval(refresh); };
+    // voltou para o app (outra aba, celular bloqueado): atualiza na hora, sem esperar o próximo minuto
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void load(); });
+    return () => { alive.current = false; clearInterval(tick); clearInterval(refresh); sub.remove(); };
   }, [load]);
+
+  // voltou para a ficha (depois de um check-in ou relato): atualiza presença e lotação
+  const first = useRef(true);
+  useFocusEffect(useCallback(() => {
+    if (first.current) { first.current = false; return; }
+    void load();
+  }, [load]));
 
   async function report() {
     if (opening) return;
@@ -70,8 +85,8 @@ export function VenueNowBlock({ venueId }: { venueId: string }) {
   const color = crowd ? heatScale[crowd].dot : colors.textMuted;
   const facts = live
     ? [data.live.vibe ? `Vibe ${VIBE_LABEL[data.live.vibe].toLowerCase()}` : null,
-       data.live.queue ? `Fila ${QUEUE_LABEL[data.live.queue].toLowerCase()}` : null,
-       data.live.music ? `Som ${MUSIC_LABEL[data.live.music].toLowerCase()}` : null].filter(Boolean).join(' · ')
+       data.live.queue ? (data.live.queue === 'sem_fila' ? 'Sem fila' : `Fila ${QUEUE_LABEL[data.live.queue].toLowerCase()}`) : null,
+       data.live.music ? (data.live.music === 'sem_som' ? 'Sem som' : `Som ${MUSIC_LABEL[data.live.music].toLowerCase()}`) : null].filter(Boolean).join(' · ')
     : '';
 
   return (
@@ -108,6 +123,8 @@ export function VenueNowBlock({ venueId }: { venueId: string }) {
           ))}
         </View>
       ) : null}
+
+      {friends ? <VenueFriendsNow data={friends} onChanged={() => void load()} /> : null}
 
       <Button label="Contar como está" icon={<MapPinned size={18} color={colors.text} />} onPress={report} loading={opening} fullWidth variant="secondary" />
     </View>

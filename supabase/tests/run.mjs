@@ -975,18 +975,95 @@ ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.e
   ok('1.1 mapa usa a mesma regra (um voto por pessoa)', map.live.reportsCount === 3, JSON.stringify(map.live));
 }
 
+// ── 1.1 Amigos lá agora: presença verdadeira, temporal e só para quem pode ver
+{
+  const ids = Array.from({ length: 14 }, (_, i) => `00000000-0000-0000-0000-0000000f${String(i).padStart(4, '0')}`);
+  const [V, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, S1, S2] = ids;
+  await db.exec(`insert into auth.users (id, email) values ${ids.map((u, i) => `('${u}', 'f${i}@x')`).join(',')}`);
+  for (const [i, u] of ids.entries()) {
+    await as(u, 'select claim_profile($1, $2)', [`amigo_${i}`, `Amigo ${i}`]);
+    if (u !== F11) await as(u, 'select accept_terms($1)', [TERMS]);
+  }
+  const mutual = async (a, b) => db.query(`insert into follows (follower_id, followee_id, status) values ($1, $2, 'accepted'), ($2, $1, 'accepted')
+    on conflict (follower_id, followee_id) do update set status = 'accepted'`, [a, b]);
+  for (const f of [F2, F3, F4, F6, F8, F9, F10, F11, F12]) await mutual(V, f);
+  await db.query(`insert into follows (follower_id, followee_id, status) values ($1, $2, 'accepted')`, [V, F5]); // só V segue F5
+  await db.query('insert into blocks (blocker_id, blocked_id) values ($1, $2)', [F6, V]); // F6 bloqueou V
+  const mkv = async (name) => (await one(null, `insert into venues (name, kind, neighborhood, address, latitude, longitude, is_active)
+     values ($1, 'bar', 'Teste', $1, -12.001, -12.001, true) returning id`, [name])).id;
+  const night = async (v) => (await one(null, `insert into events (title, category_id, starts_at, ends_at, latitude, longitude, status, venue_id)
+    values ('Noite', '${cat}', now() - interval '2 hours', now() + interval '4 hours', -12.001, -12.001, 'approved', $1) returning id`, [v])).id;
+  const VA = await mkv('Bar Amigos'), VB = await mkv('Bar Outro');
+  const NA = await night(VA), NB = await night(VB);
+  const ci = (u, ev, vis = 'friends', reveal = 0) => as(u, 'select check_in($1, $2, $3)', [ev, vis, reveal]);
+  await ci(F2, NA); await ci(F3, NA, 'private'); await ci(F4, NA); await ci(F5, NA); await ci(F6, NA);
+  await ci(F8, NA); await ci(F9, NA); await ci(F10, NA); await ci(F12, NA, 'friends', 120); await ci(F7, NA, 'public');
+  await as(F4, 'select set_discreet_mode(true)');
+  await db.query("update check_ins set created_at = now() - interval '4 hours' where user_id = $1", [F8]); // expirou
+  await as(F9, 'select leave_venue($1)', [VA]); // saiu
+  await ci(F10, NB); // foi para outro lugar depois
+  const sem = await fails(F11, 'select check_in($1, $2, 0)', [NA, 'friends']);
+  ok('amigos agora: conta sem aceite dos Termos não registra presença', /terms_required/.test(sem ?? ''), sem);
+
+  const now = (u, v = VA) => one(u, 'select venue_friends_now($1) j', [v]).then((r) => r.j);
+  const J = await now(V);
+  const names = J.friends.map((f) => f.id);
+  ok('amigos agora: amigo mútuo com check-in visível aparece', names.includes(F2) && J.friends.find((f) => f.id === F2).sinceMin >= 0, JSON.stringify(J));
+  ok('amigos agora: check-in anônimo não aparece', !names.includes(F3));
+  ok('amigos agora: modo discreto não aparece', !names.includes(F4));
+  ok('amigos agora: quem não é amigo mútuo não aparece', !names.includes(F5) && !names.includes(F7));
+  ok('amigos agora: bloqueio (de qualquer lado) esconde', !names.includes(F6));
+  ok('amigos agora: check-in expirado (mais de 3 h) não aparece', !names.includes(F8));
+  ok('amigos agora: quem tocou "Saí" não aparece', !names.includes(F9));
+  ok('amigos agora: presença vale só no lugar mais recente (sem duplicar)', !names.includes(F10)
+    && (await now(V, VB)).friends.some((f) => f.id === F10));
+  ok('amigos agora: "mostrar só depois" é respeitado', !names.includes(F12));
+  ok('amigos agora: só campos públicos do perfil, sem localização', J.friends.every((f) => Object.keys(f).sort().join() === 'avatarUrl,displayName,id,sinceMin,username')
+    && !/lat|lng|longitude|latitude|discreet|email/i.test(JSON.stringify(J)));
+  // presentes e não bloqueados para V: F3 (anônimo), F4 (discreto), F5, F7, F12 (revela depois) + F2 mostrado = 6 → outros = 5
+  ok('amigos agora: demais pessoas só como contagem (inclui anônimos)', J.othersCount === 5, JSON.stringify(J));
+  await as(F5, 'select leave_venue($1)', [VA]); await as(F7, 'select leave_venue($1)', [VA]); await as(F12, 'select leave_venue($1)', [VA]);
+  ok('amigos agora: contagem some abaixo de 3 (ninguém identificado por exclusão)', (await now(V)).othersCount === null);
+  ok('amigos agora: "eu" aparece separado', (await now(F2)).me?.visibility === 'friends' && (await now(V)).me === null);
+  ok('amigos agora: anônimo (sem conta) não lê nem sai', !!(await fails('anon', 'select venue_friends_now($1)', [VA]))
+    && !!(await fails('anon', 'select leave_venue($1)', [VA])));
+  ok('amigos agora: regra interna não é chamável', !!(await fails(V, 'select * from private.venue_presence($1)', [VA])));
+  ok('amigos agora: ninguém encerra a presença de outro direto na tabela',
+    !!(await fails(V, 'update check_ins set left_at = now() where user_id = $1', [F2]))
+    || (await one(null, 'select left_at from check_ins where user_id = $1 and event_id = $2', [F2, NA])).left_at === null);
+  ok('amigos agora: "Saí" só encerra a própria presença', (await one(F7, 'select leave_venue($1) n', [VA])).n === 0
+    && (await now(V)).friends.some((f) => f.id === F2));
+  await ci(F9, NA);
+  ok('amigos agora: novo check-in depois de sair volta a valer', (await now(V)).friends.some((f) => f.id === F9));
+  // corrida: dois toques seguidos e uma inserção duplicada direta (o índice único é quem garante na concorrência real)
+  await ci(S1, NA, 'public'); await ci(S1, NA, 'public'); await ci(S2, NA, 'public');
+  const dup = await fails(null, "insert into check_ins (user_id, event_id, status, visibility) values ($1, $2, 'declared', 'public')", [S1, NA]);
+  ok('amigos agora: check-ins repetidos ou simultâneos da mesma pessoa viram uma presença só',
+    (await one(null, 'select count(*)::int n from check_ins where user_id = $1 and event_id = $2', [S1, NA])).n === 1 && /duplicate|unique/i.test(dup ?? ''), dup);
+  ok('amigos agora: venue_live usa a mesma presença', (await one(V, 'select venue_live($1) j', [VA])).j.checkinsNow === 7
+    && (await one(V, 'select venue_live($1) j', [VB])).j.checkinsNow === null);
+  ok('amigos agora: lugar inativo não responde', (await one(null, 'update venues set is_active = false where id = $1 returning id', [VB]))
+    && (await now(V, VB)) === null);
+}
+
+// ── 1.1 Segurança: funções internas de gatilho/push fora do alcance do app (gatilhos seguem funcionando: ver testes de push)
+for (const f of ['dispatch_push()', 'enqueue_push_from_notification()', 'reward_inviter_checkin()', 'reward_inviter_post()']) {
+  const r = await one(null, `select has_function_privilege('anon', 'private.${f}', 'execute') a, has_function_privilege('authenticated', 'private.${f}', 'execute') u`);
+  ok(`1.1 segurança: app não executa private.${f}`, !r.a && !r.u, JSON.stringify(r));
+}
+
 // ── Termos exigidos no servidor (sem atalho pelo app)
 const GATED_RPC = ['add_place', 'add_to_group_chat', 'check_in', 'create_group', 'create_group_chat', 'create_poll', 'create_post',
   'create_story', 'invite_to_group', 'open_venue_night', 'reply_story', 'share_group_location', 'start_conversation',
   'submit_live_report', 'vote_poll'];
 const EXEMPT_RPC = ['accept_terms', 'answer_invite', 'arrived_home', 'change_username', 'claim_invite', 'claim_profile',
-  'delete_highlight', 'delete_my_account', 'leave_conversation', 'log_app_event', 'moderate_event', 'moderate_venue', 'remove_push_subscription',
+  'delete_highlight', 'delete_my_account', 'leave_conversation', 'leave_venue', 'log_app_event', 'moderate_event', 'moderate_venue', 'remove_push_subscription',
   'report_client_error', 'respond_group', 'save_highlight', 'save_push_subscription', 'set_discreet_mode', 'set_nearby',
   'set_preferences', 'set_pronoun', 'set_push_nudges', 'set_usage_metrics', 'toggle_story_like', 'view_story'];
 const READ_RPC = ['beta_metrics', 'conversation_info', 'event_friends', 'event_going', 'event_presence', 'events_in_bounds', 'feed',
   'founder_spots', 'group_json', 'group_locations_json', 'hall_of_fame', 'hall_showcase', 'inbox', 'live_status', 'my_groups',
   'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_status', 'my_usage_metrics', 'my_year', 'night_ranking', 'profile_honors',
-  'profile_relationship', 'stories_tray', 'story_viewers', 'suggested_people', 'unaccent_text', 'venue_credit', 'venue_live', 'venues_live_in_bounds'];
+  'profile_relationship', 'stories_tray', 'story_viewers', 'suggested_people', 'unaccent_text', 'venue_credit', 'venue_friends_now', 'venue_live', 'venues_live_in_bounds'];
 const GATED_TABLES = ['check_ins', 'comments', 'events', 'messages', 'reviews'];
 const EXEMPT_TABLES = ['blocks', 'follows', 'likes', 'reports', 'review_votes', 'saved_events', 'saved_posts'];
 

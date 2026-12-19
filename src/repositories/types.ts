@@ -1,4 +1,4 @@
-import type { Highlight, Story, AppEventName, VenueNow, LiveVenueQuery, LiveVenuesResult, VenueTag,
+import type { Highlight, Story, AppEventName, VenueNow, VenueFriendsNow, LiveVenueQuery, LiveVenuesResult, VenueTag,
   ReviewAspect,
   Venue,
   CreatePostInput,
@@ -226,6 +226,10 @@ export interface VenuesRepository {
   liveInBounds(q: LiveVenueQuery): Promise<LiveVenuesResult>;
   /** Bloco "Agora" da ficha do lugar; null se o lugar não existe ou saiu do mapa. */
   live(venueId: string): Promise<VenueNow | null>;
+  /** Amigos com check-in neste lugar agora (presença de até 3 h ou até a pessoa sair). */
+  friendsNow(venueId: string): Promise<VenueFriendsNow | null>;
+  /** "Saí daqui": encerra a própria presença no lugar. */
+  leave(venueId: string): Promise<void>;
   /** Chips da taxonomia controlada, na ordem de exibição. */
   tags(): Promise<VenueTag[]>;
   getById(id: string): Promise<Venue | null>;

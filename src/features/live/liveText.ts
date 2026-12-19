@@ -6,7 +6,7 @@ import { ageLabel, type VenueLiveView } from './freshness';
 export const CONFIDENCE_TEXT: Record<LiveConfidence, string> = {
   alta: 'Confiança alta: 3 ou mais pessoas nos últimos 30 min',
   media: 'Confiança média: 2 ou mais pessoas na última hora',
-  baixa: 'Confiança baixa: pouca gente contou ou já faz tempo',
+  baixa: 'Confiança baixa: só 1 pessoa contou ou o relato já tem mais de 1 h',
 };
 
 /** Rótulo curto do estado (pin e lista). Nunca inventa estado: sem relato válido = "Sem relato agora". */

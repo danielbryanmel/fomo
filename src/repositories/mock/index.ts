@@ -38,7 +38,7 @@ const MOCK_EXTRA: Record<string, string[]> = {
   'Terraço Itália': ['rooftops'], 'Tetto Rooftop Lounge': ['rooftops'], 'A Balsa': ['rooftops'],
   'Blue Note São Paulo': ['musica_ao_vivo'], 'Bourbon Street Music Club': ['musica_ao_vivo'], 'Casa de Francisca': ['musica_ao_vivo', 'samba'],
   'Casa Natura Musical': ['musica_ao_vivo'], 'Mundo Pensante': ['musica_ao_vivo'], 'Bar Brahma': ['musica_ao_vivo'], 'Bar Templo': ['musica_ao_vivo'],
-  'Ó do Borogodó': ['musica_ao_vivo'],
+  'Ó do Borogodó': ['musica_ao_vivo'], 'Villa Country': ['musica_ao_vivo'],
 };
 const mockChips = (kind: string, name = '') => MOCK_TAGS.filter((t) => t.kinds.includes(kind) || (MOCK_EXTRA[name] ?? []).includes(t.slug)).map((t) => t.slug);
 const foldText = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -64,6 +64,7 @@ import { mockGroups, mockMessages, mockProfilesExtra } from './social2';
 import { mockCheckins, mockGroupsSafety, mockStories, mockSuggest } from './social4';
 
 const ME = db.CURRENT_USER_ID;
+let mockHereAt: string | null = null; // demonstração: lugar do último check-in desta sessão
 const PAGE_SIZE = 5;
 const delay = (ms = 350) => new Promise((r) => setTimeout(r, ms));
 
@@ -574,6 +575,18 @@ export const mockRepositories: Repositories = {
       const confidence = people === 0 ? null : people >= 3 && age < 30 ? 'alta' : people >= 2 && age < 60 ? 'media' : 'baixa';
       return { venueId, serverTime: r.serverTime, ttlMin: r.ttlMin, freshMin: r.freshMin, live: { ...it.live, reportsTotal: people, confidence }, timeline: [], checkinsNow: null };
     },
+    async friendsNow(venueId) {
+      // demonstração: lugares com relato agora mostram 2 amigos fictícios; "Saí" vale só nesta sessão
+      await delay(70);
+      const now = await mockRepositories.venues.live(venueId);
+      if (!now) return null;
+      const on = now.live.reportsCount > 0 && (now.live.crowd ?? 0) >= 3; // demonstração coerente: amigos onde está cheio
+      const friends = on ? db.profiles.filter((u) => u.id !== ME).slice(0, 2)
+        .map((u, i) => ({ id: u.id, username: u.username, displayName: u.displayName, avatarUrl: u.avatarUrl, sinceMin: 12 + i * 31 })) : [];
+      return { venueId, serverTime: new Date().toISOString(), ttlMin: 180, friends, othersCount: on ? 4 : null,
+        me: mockHereAt === venueId ? { sinceMin: 5, visibility: 'friends' as const } : null };
+    },
+    async leave(venueId) { await delay(60); if (mockHereAt === venueId) mockHereAt = null; },
     async tags() {
       await delay(30);
       return MOCK_TAGS.map(({ slug, label }) => ({ slug, label }));
