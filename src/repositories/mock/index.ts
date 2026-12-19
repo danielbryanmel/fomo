@@ -38,7 +38,7 @@ const MOCK_EXTRA: Record<string, string[]> = {
   'Terraço Itália': ['rooftops'], 'Tetto Rooftop Lounge': ['rooftops'], 'A Balsa': ['rooftops'],
   'Blue Note São Paulo': ['musica_ao_vivo'], 'Bourbon Street Music Club': ['musica_ao_vivo'], 'Casa de Francisca': ['musica_ao_vivo', 'samba'],
   'Casa Natura Musical': ['musica_ao_vivo'], 'Mundo Pensante': ['musica_ao_vivo'], 'Bar Brahma': ['musica_ao_vivo'], 'Bar Templo': ['musica_ao_vivo'],
-  'Ó do Borogodó': ['musica_ao_vivo'],
+  'Ó do Borogodó': ['musica_ao_vivo'], 'Villa Country': ['musica_ao_vivo'],
 };
 const mockChips = (kind: string, name = '') => MOCK_TAGS.filter((t) => t.kinds.includes(kind) || (MOCK_EXTRA[name] ?? []).includes(t.slug)).map((t) => t.slug);
 const foldText = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
