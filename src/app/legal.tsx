@@ -39,14 +39,15 @@ const PRIVACY: Block[] = [
     'O que você publica: posts, fotos, stories (inclusive os guardados em Memórias e Destaques), comentários, avaliações, relatos de lotação, check-ins, grupos e mensagens.',
     'Localização: só quando você permite e só para mostrar o que está perto, confirmar um check-in ou compartilhar com um grupo, se você ligar. A localização exata não aparece no seu perfil nem no check-in.',
     'Fotos: a localização gravada dentro da foto (metadados) é removida antes do envio.',
-    'Uso e erros: tela, tipo de aparelho e versão do app quando algo dá errado, e as inscrições de notificação do seu navegador, se você ativar.',
+    'Uso do app: o que você faz no app (abrir o mapa, buscar, escolher categoria, abrir um lugar, pedir rota, contar como está, fazer check-in) e quanto tempo o mapa levou para carregar, ligados à sua conta. Não guardamos o texto que você busca (só o tamanho), nem sua localização nesses registros.',
+    'Erros: tela, tipo de aparelho e versão do app quando algo dá errado, e as inscrições de notificação do seu navegador, se você ativar.',
     'Senha: ao criar ou trocar a senha, conferimos se ela já vazou em outros sites consultando um serviço público (Have I Been Pwned) só com os 5 primeiros caracteres de um código da senha. A senha nunca sai do aparelho.',
     'Cards para compartilhar (retrospectiva e posts) são montados no seu aparelho; só saem dele se você escolher compartilhar.',
   ] },
-  { h: 'Para que usamos', p: ['Para o app funcionar (mapa, lotação, feed, grupos, notificações), para segurança e moderação, e para corrigir falhas. Não vendemos seus dados e não mostramos anúncios com base neles.'] },
+  { h: 'Para que usamos', p: ['Para o app funcionar (mapa, lotação, feed, grupos, notificações), para segurança e moderação, para corrigir falhas e para medir e melhorar o app (o que é usado, onde as pessoas desistem, se o mapa abre rápido). Não vendemos seus dados e não mostramos anúncios com base neles.'] },
   { h: 'Quem vê o quê', p: ['Você escolhe a visibilidade de cada post, story e check-in: público, seguidores, só amigos ou anônimo. No modo anônimo, você soma na lotação sem aparecer. O modo discreto deixa tudo anônimo de uma vez.'] },
   { h: 'Onde os dados ficam', p: ['Em provedores de nuvem contratados para hospedar o app e o banco de dados, que podem guardar dados fora do Brasil, com as proteções exigidas pela LGPD.'] },
-  { h: 'Por quanto tempo', p: ['Enquanto sua conta existir. Stories somem para os outros em 24 h, mas ficam nas suas Memórias até você apagar (e nos Destaques que você criar). Localização compartilhada com grupos some sozinha no fim do compartilhamento. Registros de erro são apagados em até 30 dias.'] },
+  { h: 'Por quanto tempo', p: ['Enquanto sua conta existir. Stories somem para os outros em 24 h, mas ficam nas suas Memórias até você apagar (e nos Destaques que você criar). Localização compartilhada com grupos some sozinha no fim do compartilhamento. Registros de erro são apagados em até 30 dias e registros de uso, automaticamente, em 90 dias (ou na hora, se você excluir a conta).'] },
   { h: 'Seus direitos', p: ['Você pode ver e corrigir seus dados no app, apagar publicações e stories, e pedir uma cópia ou a exclusão da conta e dos dados pelo "Reportar problema" em Configurações. Respondemos em até 15 dias.'] },
 ];
 
