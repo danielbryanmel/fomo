@@ -1,4 +1,4 @@
-# FOMO 2.0 — Roadmap e estado real (17/12/2026, tarde)
+# FOMO 2.0 — Roadmap e estado real (19/12/2026)
 
 ## Decisões que valem para todo o roadmap
 
@@ -40,27 +40,35 @@ a segunda é defesa extra, porque o build já ignora as variáveis fora de produ
 
 ## Fase 1 — Mapa vivo
 
-### 1.0 Mapa Vivo — em desenvolvimento no fomo-dev (branch `fomo2/1.0-mapa-vivo`)
-Especificação: `docs/plano-1.0-mapa-vivo.md`. Estados separados (não equivalentes):
+### 1.0 Mapa Vivo — pronta para publicar depois da 0.2c (PR #2, branch `fomo2/1.0-mapa-vivo`)
+Estados separados (não equivalentes). "Preview ✅ pacote" = o build da Vercel conferiu que o pacote só usa o fomo-dev
+(último: `77f5583`, `dpl_2xSoev4e…`); a tela no Preview não é exercitada (login Vercel), a tela é testada no build de
+demonstração em 390 px e o banco pela API real do fomo-dev.
 
 | # | Critério | Implementado | Testado | Preview | Produção | Evidência |
 |---|---|---|---|---|---|---|
-| 1 | Mapa com estado ao vivo em até 2 s em 4G | ✅ | ⏳ | ⏳ | — | servidor 25 ms (PG17, 69 lugares), ~30 KB de JSON; falta medir ponta a ponta com rede 4G simulada |
-| 2 | Relato vencido nunca como "agora"; idade sempre visível | ✅ | ✅ | ✅ pacote | — | validade no servidor (427 testes) + frescor no relógio do servidor (5 testes, app aberto por horas e relógio errado) + capturas 390 px |
-| 3 | Chips Bares, Baladas, Samba, Shows, Música ao vivo, Rooftops | ✅ | ✅ | ✅ pacote | — | taxonomia `venue_tags` + gatilho; fomo-dev: 7 rooftops, 8 música ao vivo; tags de produção aguardam revisão do dono |
-| 4 | Busca por nome e bairro com e sem acento | ✅ | ✅ | ✅ pacote | — | testes ("ze pequeno" = "ZÉ PEQUENÓ"); fomo-dev: "sao" = "são" = 4, "terraco italia" = 1 |
-| 5 | Nenhuma identidade de quem relatou ou fez check-in | ✅ | ✅ | ✅ pacote | — | testes + fomo-dev real: 0 ids; anônimo 401; check-ins só como número a partir de 3 |
-| 6 | Instrumentação mínima (`app_events`, sem coordenadas, 90 dias) | ✅ | ✅ | ✅ pacote | — | RPC com lista fechada; coordenadas e texto livre descartados; limpeza diária agendada no fomo-dev |
+| 1 | Mapa com estado ao vivo em até 2 s em 4G | ✅ | ❌ simulado | ✅ pacote | — | servidor 61 ms com 10 mil lugares; app simulado: 1,6 s volta/CPU rápida, 3,2 s celular médio, 4,7 s 1ª visita (`docs/perf-1.0.md`); abertura animada de ~4,8 s impede (decisão do dono); medição real via `map_ready` após publicar |
+| 2 | Relato vencido nunca como "agora"; idade sempre visível | ✅ | ✅ | ✅ pacote | — | 451 testes + 5 de frescor + capturas |
+| 3 | Seis chips | ✅ | ✅ | ✅ pacote | — | taxonomia + gatilho; tags de produção aguardam revisão |
+| 4 | Busca por nome e bairro sem depender de acento | ✅ | ✅ | ✅ pacote | — | testes + fomo-dev real |
+| 5 | Nenhuma identidade de quem relatou ou fez check-in | ✅ | ✅ | ✅ pacote | — | testes + fomo-dev real; anônimo 401 |
+| 6 | Instrumentação mínima (90 dias) | ✅ | ✅ | ✅ pacote | — | `app_events` + `map_ready` |
 
-"Preview ✅ pacote" = o build da própria Vercel (deploy `dpl_FanMBuity…`, commit `8d2d3b3`) conferiu que o pacote
-publicado só fala com o fomo-dev. A tela no Preview não foi exercitada (protegido por login Vercel); a tela foi
-testada no build de demonstração (390 px) e o banco pela API real do fomo-dev.
+**1.0: 5/6 testados (83%) · 0/6 em produção.** Release: 3 migrações (26 + 1 + 1 objetos), esperados em
+`supabase/release/1.0`, rollbacks exatos testados.
 
-**1.0: 5 de 6 critérios testados com evidência (83%) · 0 de 6 em produção.** Dependências: Fase 0 publicada,
-revisão das tags (`supabase/data/venue-tags-1.0.sql`), aprovação da migração `20261218000100_mapa_vivo`.
+### 1.1 Ao vivo por lugar — em desenvolvimento no fomo-dev (branch `fomo2/1.1-ao-vivo`)
+| # | Critério | Implementado | Testado | Preview | Produção | Evidência |
+|---|---|---|---|---|---|---|
+| 1 | Bloco Agora com lotação, vibe, fila e música só de relatos válidos | ✅ | ✅ | ⏳ | — | `venue_live` + testes + captura 390 px |
+| 2 | Linha do tempo sem horas inventadas | ✅ | ✅ | ⏳ | — | só horas com relato, um voto por pessoa/hora |
+| 3 | Aviso de desatualização (30 min) e sumiço aos 90 min | ✅ | ✅ | ⏳ | — | frescor no relógio do servidor |
+| 4 | Confiança calculada no servidor e explicada | ✅ | ✅ | ⏳ | — | faixas alta/média/baixa (aprovação do dono pendente) |
+| 5 | Amigos lá agora com privacidade | ❌ | ❌ | — | — | próximo bloco |
 
-### 1.1 Ao vivo por lugar — 0% (arquitetura pronta)
-Plano: `docs/plano-1.1-ao-vivo.md` (5 critérios, ~2,5 dias). Reaproveita a agregação e o frescor da 1.0.
+Também na 1.1: **um voto por pessoa** (fecha manipulação: uma pessoa virava "3 relatos") e **anônimo fora de 7
+funções antigas**. Decisões pendentes em `docs/plano-1.1-ao-vivo.md`.
+**1.1: 4/5 testados (80%) · 0/5 em produção.**
 
 ## Fases 2–4 — não iniciadas
 Fichas completas e base aberta (importação OpenStreetMap, horário verificado / "Aberto agora"),
@@ -69,12 +77,11 @@ social/listas/avaliações, expansão e inteligência. Critérios a detalhar qua
 ## Percentual por critérios definidos (denominador fixo: 12 + 6 + 5 = 23)
 - Fase 0: 8/12 (67%) — os 4 que faltam dependem só da 0.2c em produção.
 - 1.0: 5/6 testados (83%) · 0/6 em produção.
-- 1.1: 0/5 (0%).
-- FOMO 2.0: 13/23 com evidência (57%) · em produção: os critérios de infraestrutura já ativos da Fase 0; nenhum de produto novo.
-- Fases 2–4 ainda sem critérios, fora da conta.
+- 1.1: 4/5 testados (80%) · 0/5 em produção.
+- FOMO 2.0: 17/23 com evidência (74%) · critérios de produto em produção: 0.
 
 ## Entregas restantes e tempo
-1. **0.2c** (Fase 0) — pronta, aguardando autorização: ~30 min de execução acompanhada.
-2. **1.0** — falta medir 4G e publicar (migração + tags + merge): ~0,5 dia depois da 0.2c.
-3. **1.1** — ~2,5 dias.
-Total estimado: ~3,5 dias de trabalho + janelas de aprovação.
+1. **0.2c** — pronta, aguardando autorização: ~30 min acompanhados.
+2. **1.0** — publicar (3 migrações + tags revisadas + merge do PR #2) e resolver o critério de 2 s: ~0,5 dia + decisão sobre a abertura.
+3. **1.1** — amigos lá agora + decisões de produto + publicação: ~1,5 dia.
+Total: ~2–2,5 dias de trabalho + janelas de aprovação.
