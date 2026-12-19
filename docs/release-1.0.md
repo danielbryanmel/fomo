@@ -27,16 +27,17 @@ falta só a autorização de publicar.
 - Não sou advogado. A análise segue o texto da LGPD e não substitui um parecer jurídico.
 
 ## Pré-voo feito em 19/12 às 02:50 (só leitura, produção) — `supabase/applied/prod/1.0/preflight-2026-12-19.json`
-- `node scripts/preflight-1.0.mjs check …`: 29 chaves que a 1.0 toca, **0 divergências**; 773 objetos = esperado.
+- `node scripts/preflight-1.0.mjs check …`: 29 chaves que a 1.0 toca, **0 divergências**; 785 objetos = esperado
+  (o comparador passou a contar também permissões por coluna, `gc:`; `gc:profiles` igual no PGlite e em produção).
   Só existem `c:venues` e `live_status`, com o código previsto; os outros 27 ainda não existem.
 - Os 16 lugares do arquivo de tags existem e estão ativos em produção (16/16; 69 lugares ativos no total).
 - Ensaio completo (`node scripts/dryrun-1.0.mjs`): os 4 passos com `verifyCompact` ok, 773 → 797 → 797 → 797 → 800,
-  e os rollbacks 4→3→2→1 voltam exatamente ao retrato inicial.
+  e os rollbacks 4→3→2→1 voltam exatamente ao retrato inicial. Com o comparador novo: 785 → 809 → 809 → 809 → 812.
 
 ## Pré-voo (refazer no dia, só leitura)
 - `get_project` (fomo, PostgreSQL 17.12, ACTIVE_HEALTHY), histórico com 41 migrações, `pg_cron` ativo.
-- O comparador agora também cobre tabelas do schema `private` (`tp:`). Por isso produção conta **773** objetos, e não 772:
-  os 772 de antes mais `tp:venue_night_openers`. O pré-voo de 19/12 (`c:venues` = `f67ad501372bd6fc`, `live_status` =
+- O comparador agora também cobre tabelas do schema `private` (`tp:`). Com `tp:` e `gc:` (permissões por coluna), produção conta **785** objetos:
+  os 772 de antes, `tp:venue_night_openers` e 12 tabelas com permissão por coluna. O pré-voo de 19/12 (`c:venues` = `f67ad501372bd6fc`, `live_status` =
   `45fa021bde6c4e2a`) continua valendo, porque as chaves de antes não mudaram.
 - Compatível com o app que está no ar: as migrações só acrescentam. `log_app_event` e `live_status` mudam por dentro e
   devolvem o mesmo formato, por isso o banco pode ir antes do app.
@@ -50,7 +51,7 @@ falta só a autorização de publicar.
 | 4 | `20261219000300_app_events_optout.sql` | `efa4b52746ccc6a0bfc62ab574cd7425` | 4 | `passo-4-…` | `…app_events_optout.rollback.sql` |
 | 5 | dados: `supabase/data/venue-tags-1.0.sql` | `8288a895e55547ef1ba562809ee03eec` | 16 linhas de `venues.tags` | 7 rooftops, 9 música ao vivo (`docs/tags-1.0.md`) | `update venues set tags = '{}'` nos mesmos 16 |
 
-Total: 773 → 800 objetos (27 novos; os outros 5 são alterações). Cada passo segue a mesma sequência:
+Total: 785 → 812 objetos (27 novos; os outros 5 são alterações). Cada passo segue a mesma sequência:
 1. `get_project`.
 2. `--compact-sql` antes.
 3. `apply_migration` com o arquivo original.

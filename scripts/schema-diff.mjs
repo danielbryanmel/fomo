@@ -69,6 +69,11 @@ with items as (
          regexp_replace(coalesce(qual, '') || '|' || coalesce(with_check, ''), '\\s+', '', 'g')
     from pg_policies where schemaname in ('public', 'storage')
   union all
+  select 'gc:' || c.relname, string_agg(a.attname || '=' || regexp_replace(a.attacl::text, '/[^,}"]+', '', 'g'), '|' order by a.attname)
+    from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p') and a.attnum > 0 and not a.attisdropped and a.attacl is not null
+   group by c.relname -- permissões POR COLUNA (ex.: profiles na 1.2); as de tabela inteira ficam em g:
+  union all
   select 'g:' || table_name, string_agg(grantee || ':' || privilege_type, '|' order by grantee, privilege_type)
     from information_schema.role_table_grants
    where table_schema = 'public' and grantee in ('anon', 'authenticated') group by table_name
