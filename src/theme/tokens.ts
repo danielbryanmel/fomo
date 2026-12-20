@@ -41,7 +41,11 @@ const darkColors = widen({
 
   text: brand.white,
   textSecondary: '#A9A3B2',
-  textMuted: '#6E6877',
+  /** Terciário (meta, idade, dica). 5,54:1 no fundo e 4,69:1 em surfaceRaised (o antigo #6E6877 dava 3,68 e reprovava). */
+  textMuted: '#8B8594',
+  /** Texto/ícone na cor da marca (magenta e violeta chapados não passam 4,5:1 como texto pequeno). */
+  magentaInk: '#E85AA3',
+  violetInk: '#A57BFF',
   /** Texto de chip não selecionado. */
   chipText: '#D9D4DE',
   /** Texto sobre magenta/lima/branco: preto (igual nos dois temas). */
@@ -100,7 +104,9 @@ const lightColors: typeof darkColors = {
 
   text: brand.black,
   textSecondary: '#57515F',
-  textMuted: '#8A8494',
+  textMuted: '#686272',
+  magentaInk: '#B8186F',
+  violetInk: '#6A24D9',
   chipText: '#2C2833',
   textOnAccent: brand.black,
   textOnLive: brand.black,
@@ -202,9 +208,13 @@ export const spacing = {
 } as const;
 
 export const radius = {
+  /** Selo numérico. */
+  xs: 6,
   sm: 8,
   md: 12,
   lg: 16,
+  /** Bloco "Agora". */
+  block: 20,
   xl: 24,
   pill: 999,
 } as const;
@@ -241,6 +251,23 @@ export const typography = {
   mono: { fontSize: 13, lineHeight: 18, ...fam(fonts.semibold) },
   /** Título de seção. */
   section: { fontSize: 15, lineHeight: 20, ...fam(fonts.extrabold) },
+
+  // Escala FOMO 2.0 (docs de design v4). Adicionada sem mudar as variantes acima.
+  /** Nome do lugar na ficha. */
+  titleXl: { fontSize: 28, lineHeight: 32, letterSpacing: -0.5, ...fam(fonts.brand) },
+  /** Nome no cartão. */
+  titleL: { fontSize: 22, lineHeight: 26, letterSpacing: -0.3, ...fam(fonts.brand) },
+  /** Título de seção (Archivo 800). */
+  titleM: { fontSize: 17, lineHeight: 22, letterSpacing: -0.2, ...fam(fonts.extrabold) },
+  bodyL: { fontSize: 16, lineHeight: 22, ...fam(fonts.regular) },
+  /** Mínimo do app: idade, contagem. */
+  captionStrong: { fontSize: 12, lineHeight: 16, ...fam(fonts.semibold) },
+  /** Só selo numérico (cluster, amigos). */
+  micro: { fontSize: 11, lineHeight: 14, ...fam(fonts.bold) },
+  /** Estado ao vivo (Tranquilo, Cheio, Lotado) em lista, folha e ficha. */
+  statusList: { fontSize: 13, lineHeight: 17, ...fam(fonts.extrabold) },
+  statusSheet: { fontSize: 20, lineHeight: 24, ...fam(fonts.black) },
+  statusHero: { fontSize: 34, lineHeight: 38, letterSpacing: -0.6, ...fam(fonts.brand) },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
@@ -251,6 +278,14 @@ export const motion = {
   slow: 320,
   /** Atraso entre itens de lista que entram em cascata (máx. ~8 itens). */
   stagger: 45,
+  /** Durações FOMO 2.0 (ms). `pulse` só no halo de Lotado; com reduzir movimento, nenhum loop. */
+  duration: { micro: 120, base: 200, enter: 280, exit: 180, camera: 500, state: 400, ping: 600, pulse: 2400 },
+  /** Curvas cúbicas [x1, y1, x2, y2] (Easing.bezier(...c) / cubic-bezier na web). */
+  easing: {
+    standard: [0.2, 0, 0, 1],
+    enter: [0.05, 0.7, 0.1, 1],
+    exit: [0.3, 0, 0.8, 0.15],
+  },
   /** Molas: `snappy` para toques, `soft` para entradas/indicadores, `bouncy` para recompensas (+XP, curtida). */
   spring: {
     snappy: { damping: 20, stiffness: 420, mass: 0.6 },

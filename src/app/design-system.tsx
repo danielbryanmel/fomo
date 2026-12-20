@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { BadgeCheck, Flame, Users } from 'lucide-react-native';
 import { FomoMark } from '@/components/brand/FomoMark';
+import { CategoryGlyph, GLYPH_KINDS, GLYPH_LABEL } from '@/components/icons/CategoryGlyph';
+import { VenueCover } from '@/components/VenueCover';
 import { Button, Card, Chip, Screen, Skeleton, Text } from '@/components/ui';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { levelProgress } from '@/config/levels';
@@ -16,6 +18,9 @@ const SWATCHES = [
   ['accentPink', colors.accentPink],
   ['accent', colors.accent],
   ['accentPurple', colors.accentPurple],
+  ['textMuted', colors.textMuted],
+  ['magentaInk', colors.magentaInk],
+  ['violetInk', colors.violetInk],
 ] as const;
 
 /** Vitrine de tokens e componentes — só em desenvolvimento. */
@@ -49,6 +54,26 @@ export default function DesignSystemScreen() {
       <Section title="Tipografia">
         {(Object.keys(typography) as TypographyVariant[]).map((v) => (
           <Text key={v} variant={v}>{v} — Rolê bom é rolê compartilhado</Text>
+        ))}
+      </Section>
+
+      <Section title="Glifos de categoria">
+        <View style={styles.glyphs}>
+          {GLYPH_KINDS.map((k) => (
+            <View key={k} style={styles.glyph}>
+              <View style={styles.glyphTile}><CategoryGlyph kind={k} size={28} decorative /></View>
+              <Text variant="caption" tone="secondary" align="center" numberOfLines={2}>{GLYPH_LABEL[k]}</Text>
+            </View>
+          ))}
+        </View>
+      </Section>
+
+      <Section title="Capas ilustradas">
+        {([['samba', 'demo-samba-1', 'Ó do Borogodó'], ['balada', 'demo-balada-2', 'D-Edge'], ['bar', 'demo-bar-3', 'Caixote Bar']] as const).map(([k, id, n]) => (
+          <View key={id} style={styles.coverDemo}>
+            <VenueCover kind={k} seed={id} name={n} height={150} style={{ borderRadius: radius.lg }} />
+            <Text variant="caption" tone="muted">{n} · {GLYPH_LABEL[k]}</Text>
+          </View>
         ))}
       </Section>
 
@@ -130,6 +155,10 @@ const styles = StyleSheet.create({
   signals: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
   signal: { flex: 1, gap: spacing.xxs },
   progress: { marginTop: spacing.lg, gap: spacing.xs },
+  glyphs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  glyph: { width: 80, alignItems: 'center', gap: spacing.xs },
+  glyphTile: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  coverDemo: { gap: spacing.xs },
   skeletonRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
   skeletonLines: { flex: 1, gap: spacing.sm },
 });

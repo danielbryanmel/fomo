@@ -4,6 +4,8 @@ import { CalendarPlus, ExternalLink, MapPin, Navigation, UserCheck } from 'lucid
 import { useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { EventCard } from '@/components/event/EventCard';
+import { CategoryGlyph } from '@/components/icons/CategoryGlyph';
+import { VenueCover } from '@/components/VenueCover';
 import { PostGrid } from '@/components/post/PostGrid';
 import { Appear } from '@/components/motion';
 import { Button, Screen, Skeleton, StateView, Text, useToast } from '@/components/ui';
@@ -78,9 +80,17 @@ export default function VenueScreen() {
             <View style={styles.coverShade} />
             <Text variant="caption" style={styles.coverLabel}>Foto da galera</Text>
           </View>
-        ) : null}
+        ) : (
+          <View style={styles.cover}>
+            <VenueCover kind={v.kind} seed={v.id} name={v.name} style={StyleSheet.absoluteFill} />
+            <View style={styles.coverPill}><Text variant="caption" style={styles.coverPillText}>Capa ilustrada · sem fotos ainda</Text></View>
+          </View>
+        )}
         <Appear style={{ gap: spacing.sm }}>
-          <View style={styles.tag}><Text style={styles.tagText}>{VENUE_KIND[v.kind]}</Text></View>
+          <View style={styles.tag}>
+            <CategoryGlyph kind={v.kind} size={14} color={colors.onSelected} strokeWidth={2.2} decorative />
+            <Text style={styles.tagText}>{VENUE_KIND[v.kind]}</Text>
+          </View>
           <Text variant="hero" accessibilityRole="header">{v.name}</Text>
           <View style={styles.row}>
             <MapPin size={16} color={colors.textSecondary} />
@@ -145,7 +155,7 @@ export default function VenueScreen() {
 
 const styles = StyleSheet.create({
   pad: { padding: spacing.lg, gap: spacing.xl, paddingBottom: 80 },
-  tag: { alignSelf: 'flex-start', backgroundColor: colors.text, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
+  tag: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.text, borderRadius: radius.xs, paddingHorizontal: 8, paddingVertical: 3 },
   tagText: { fontSize: 12, fontWeight: '800', color: colors.onSelected },
   row: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   actions: { flexDirection: 'row', gap: spacing.sm },
@@ -154,4 +164,7 @@ const styles = StyleSheet.create({
   cover: { height: 200, marginHorizontal: -spacing.lg, marginTop: -spacing.lg, backgroundColor: colors.surface, overflow: 'hidden', justifyContent: 'flex-end' },
   coverShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.25)' },
   coverLabel: { margin: spacing.md, color: '#fff', fontWeight: '700' },
+  // a capa ilustrada é sempre escura (nos dois temas): o selo usa cores fixas da ilustração
+  coverPill: { alignSelf: 'flex-end', margin: spacing.md, backgroundColor: 'rgba(10,10,11,0.6)', borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  coverPillText: { color: '#F4F1F6', fontWeight: '600' },
 });
