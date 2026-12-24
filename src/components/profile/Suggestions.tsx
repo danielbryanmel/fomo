@@ -29,7 +29,8 @@ export function FollowButton({ userId, onDone }: { userId: string; onDone?: (sta
   }
   if (state === 'accepted') return <Button label="Seguindo" variant="secondary" disabled onPress={() => {}} />;
   if (state === 'pending') return <Button label="Pedido enviado" variant="secondary" disabled onPress={() => {}} />;
-  return <Button label="Seguir" icon={<UserPlus size={15} color={colors.text} />} loading={state === 'busy'} onPress={follow} />;
+  // Auditoria visual: "Seguir" em rosa (×2–3 por tela) competia com a ação principal; rosa fica para o que move a noite
+  return <Button label="Seguir" variant="secondary" icon={<UserPlus size={15} color={colors.text} />} loading={state === 'busy'} onPress={follow} />;
 }
 
 /** Faixa horizontal "Pessoas que você talvez conheça" (feed). Some se não houver sugestões. */
