@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
-import { heatDeclarations, rawColors, themeDeclarations } from './tokens';
+import { focusRing, heatDeclarations, rawColors, themeDeclarations } from './tokens';
 
 export type ThemePref = 'system' | 'dark' | 'light';
 export type ThemeMode = 'dark' | 'light';
@@ -45,7 +45,9 @@ export function installTheme() {
     `:root,[data-theme="dark"]{${themeDeclarations('dark')};${heatDeclarations('dark')}}` +
     `[data-theme="light"]{${themeDeclarations('light')};${heatDeclarations('light')}}` +
     '[data-noselect],[data-noselect] *:not(input):not(textarea){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
-    '[data-noselect] img{-webkit-user-drag:none;pointer-events:none}';
+    '[data-noselect] img{-webkit-user-drag:none;pointer-events:none}' +
+    // anel de foco só para teclado (R0): componentes marcam data-focusring
+    `[data-focusring]:focus{outline:none}[data-focusring]:focus-visible{outline:${focusRing.width}px solid var(--c-focus)!important;outline-offset:${focusRing.offset}px}`;
   document.head.appendChild(st);
   media?.addEventListener?.('change', () => {
     if (pref !== 'system') return;

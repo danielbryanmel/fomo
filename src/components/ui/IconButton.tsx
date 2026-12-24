@@ -1,23 +1,29 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import { colors, hitTarget, motion, radius } from '@/theme';
+import { colors, controlHeight, hitTarget, motion, radius } from '@/theme';
+import type { DemoState } from './Button';
 
 const APressable = Animated.createAnimatedComponent(Pressable);
+/** data-focusring liga o anel de foco do teclado na web (CSS em theme/mode.ts). */
+const focusAttr = { dataSet: { focusring: '1' } } as object;
 
 type Props = {
   icon: ReactNode;
   label: string;
   onPress?: () => void;
+  /** plain = só o ícone (48); filled = sobre foto ou mapa (44, raio 14, fundo de vidro). */
   variant?: 'plain' | 'filled';
   selected?: boolean;
+  disabled?: boolean;
   /** "Estoura" o ícone quando passa a selecionado (curtir, salvar, seguir). */
   pop?: boolean;
+  demoState?: DemoState;
 };
 
-export function IconButton({ icon, label, onPress, variant = 'plain', selected, pop }: Props) {
+export function IconButton({ icon, label, onPress, variant = 'plain', selected, disabled, pop, demoState }: Props) {
   const reduce = useReducedMotion();
-  const press = useSharedValue(0);
+  const press = useSharedValue(demoState === 'pressed' ? 1 : 0);
   const burst = useSharedValue(1);
   const was = useRef(selected);
 
@@ -28,21 +34,28 @@ export function IconButton({ icon, label, onPress, variant = 'plain', selected, 
     was.current = selected;
   }, [selected, pop, reduce, burst]);
 
+  const filled = variant === 'filled';
+  const dim = disabled ? 0.4 : 1;
   const anim = useAnimatedStyle(() => ({
+    // movimento reduzido: sem escala, só a troca de fundo
     transform: [{ scale: (reduce ? 1 : 1 - press.value * 0.12) * burst.value }],
-    backgroundColor: press.value > 0.01 ? colors.pressed : 'transparent',
+    // filled fica sobre foto/mapa: fundo escuro nos dois temas (ícone claro), e só escurece um pouco no toque
+    backgroundColor: filled ? colors.overlay : press.value > 0.01 ? colors.pressed : 'transparent',
+    opacity: (filled ? 1 - press.value * 0.2 : 1) * dim,
   }));
 
   return (
     <APressable
+      {...focusAttr}
       onPress={onPress}
+      disabled={disabled}
       onPressIn={() => (press.value = withTiming(1, { duration: motion.fast }))}
       onPressOut={() => (press.value = withSpring(0, motion.spring.snappy))}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      accessibilityState={{ disabled: !!disabled, ...(selected === undefined ? null : { selected }) }}
       hitSlop={4}
-      style={[styles.base, anim, variant === 'filled' && styles.filled]}
+      style={[styles.base, anim, filled && styles.filled , demoState === 'focus' && styles.focusDemo]}
     >
       {icon}
     </APressable>
@@ -51,5 +64,12 @@ export function IconButton({ icon, label, onPress, variant = 'plain', selected, 
 
 const styles = StyleSheet.create({
   base: { minWidth: hitTarget, height: hitTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
-  filled: { backgroundColor: colors.overlay, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, minWidth: 40, height: 40 },
+  filled: {
+    minWidth: controlHeight.md,
+    height: controlHeight.md,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  focusDemo: { outlineWidth: 3, outlineStyle: 'solid', outlineColor: colors.focus, outlineOffset: 2 },
 });
