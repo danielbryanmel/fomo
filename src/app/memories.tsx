@@ -94,7 +94,7 @@ export default function MemoriesScreen() {
       title: editing ? 'Editar destaque' : selecting ? 'Novo destaque' : 'Memórias',
       headerRight: () => (list.data?.length ? (
         <Pressable onPress={() => { setSelecting(!selecting); setPicked([]); }} hitSlop={10} accessibilityRole="button" style={styles.headerBtn}>
-          <Text variant="bodyStrong" style={{ color: colors.accent }}>{selecting ? 'Cancelar' : 'Selecionar'}</Text>
+          <Text variant="bodyStrong" style={{ color: colors.magentaInk }}>{selecting ? 'Cancelar' : 'Selecionar'}</Text>
         </Pressable>
       ) : null),
     }} />
@@ -138,7 +138,7 @@ export default function MemoriesScreen() {
                   <Pressable key={s.id} onPress={() => (selecting ? toggle(s) : open(s))} accessibilityRole="button"
                     accessibilityLabel={`Story de ${new Date(s.createdAt).toLocaleDateString('pt-BR')}${n >= 0 ? ', selecionado' : ''}`}
                     style={[styles.tile, { width: tile, height: Math.round(tile * 16 / 9) }, n >= 0 && styles.tileOn]}>
-                    <Image source={s.photo} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+                    <Image accessibilityLabel="" source={s.photo} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
                     <View style={styles.date}>
                       <Text style={styles.day}>{new Date(s.createdAt).getDate()}</Text>
                       <Text style={styles.mon}>{new Date(s.createdAt).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</Text>

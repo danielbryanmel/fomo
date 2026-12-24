@@ -27,7 +27,7 @@ export function PostGrid({ posts }: { posts: PostView[] }) {
             >
               {cover ? (
                 <>
-                  <Image source={cover.source} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+                  <Image accessibilityLabel="" source={cover.source} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
                   {p.photos.length > 1 ? <View style={styles.multi}><Copy size={14} color={colors.text} /></View> : null}
                 </>
               ) : (

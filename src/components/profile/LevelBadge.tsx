@@ -19,7 +19,7 @@ export function LevelBadge({ level, showName }: { level: number; showName?: bool
   if (level === 6) {
     return (
       <View style={[styles.badge, { borderColor: colors.accentPink }]} accessibilityLabel={`Nível ${level}, ${name}`}>
-        <Text variant="label" style={{ color: colors.accentPink, fontSize: 11, lineHeight: 14, fontWeight: '800' }}>Nv 6{showName ? ` · ${name}` : ''}</Text>
+        <Text variant="label" style={{ color: colors.magentaInk, fontWeight: '800' }}>Nv 6{showName ? ` · ${name}` : ''}</Text>
       </View>
     );
   }

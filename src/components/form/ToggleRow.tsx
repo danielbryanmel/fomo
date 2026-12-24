@@ -16,6 +16,8 @@ export function ToggleRow({ label, description, value, onChange, icon }: Props) 
       onPress={() => onChange(!value)}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
+      // RN-web não traduz `checked` para aria-checked em role=switch (axe: aria-required-attr)
+      aria-checked={value}
       accessibilityLabel={label}
       accessibilityHint={description}
       style={styles.row}

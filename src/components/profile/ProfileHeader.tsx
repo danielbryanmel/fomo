@@ -58,7 +58,7 @@ export function ProfileHeader({ profile, actions }: Props) {
           <Text variant="mono" tone="secondary">{profile.xp.toLocaleString('pt-BR')}{next ? ` / ${next.minXp.toLocaleString('pt-BR')}` : ''} XP</Text>
         </View>
         <Text variant="display">{current.name}</Text>
-        <ProgressBar value={progress} height={5} />
+        <ProgressBar value={progress} height={5} accessibilityLabel="Progresso até o próximo nível" />
         <Text variant="caption" tone="secondary">
           {!next ? 'Nível máximo. Pouquíssimos chegam aqui.'
             : xpDone ? `XP de ${next.name} batido. Falta provar com presença, avaliações e credibilidade ›`

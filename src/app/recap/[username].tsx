@@ -133,7 +133,7 @@ export default function RecapScreen() {
               <View style={styles.mosaic}>
                 {photos.map((ph, i) => (
                   <View key={i} style={[styles.tile, photos.length === 1 && styles.tileFull, photos.length === 3 && i === 0 && styles.tileTall]}>
-                    <Image source={ph.source} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+                    <Image accessibilityLabel="" source={ph.source} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
                   </View>
                 ))}
               </View>
@@ -166,7 +166,7 @@ export default function RecapScreen() {
                   return (
                     <Pressable key={x.id} onPress={() => togglePhoto(x.id)} style={[styles.pickTile, n >= 0 && styles.pickOn]} accessibilityRole="button"
                       accessibilityLabel={n >= 0 ? `Foto ${n + 1} do card` : 'Adicionar ao card'}>
-                      <Image source={x.source} style={StyleSheet.absoluteFill} contentFit="cover" />
+                      <Image accessibilityLabel="" source={x.source} style={StyleSheet.absoluteFill} contentFit="cover" />
                       <View style={[styles.pickCheck, n >= 0 && styles.pickCheckOn]}>
                         {n >= 0 ? <Text style={styles.pickN}>{n + 1}</Text> : null}
                       </View>
@@ -187,7 +187,7 @@ export default function RecapScreen() {
         {night.length ? <Text variant="section">Posts da noite</Text> : null}
         {night.map((x) => (
           <PressableScale key={x.id} style={styles.row} scaleTo={0.98} onPress={() => router.push({ pathname: '/post/[id]', params: { id: x.id } })}>
-            {x.photos[0] ? <Image source={x.photos[0].source} style={styles.thumb} contentFit="cover" /> : <View style={[styles.thumb, styles.noThumb]}><MoonStar size={18} color={colors.textMuted} /></View>}
+            {x.photos[0] ? <Image accessibilityLabel="" source={x.photos[0].source} style={styles.thumb} contentFit="cover" /> : <View style={[styles.thumb, styles.noThumb]}><MoonStar size={18} color={colors.textMuted} /></View>}
             <View style={styles.flex}>
               <Text variant="bodyStrong" numberOfLines={1}>{x.event?.title ?? x.placeName ?? 'Sem lugar'}</Text>
               <Text tone="secondary" numberOfLines={1}>{x.body ?? ''}</Text>

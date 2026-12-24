@@ -89,7 +89,7 @@ function RepDemo() {
             <Text variant="caption" tone="secondary" style={{ fontWeight: '600' }}>{r.hint}</Text>
           </View>
           <Text variant="display" style={{ fontSize: 26, lineHeight: 30 }}>{r.v}</Text>
-          <ProgressBar value={r.p} color={r.c} />
+          <ProgressBar value={r.p} color={r.c} accessibilityLabel={`${r.k}: ${r.v}`} />
         </View>
       ))}
     </View>
@@ -158,7 +158,7 @@ export default function Onboarding() {
     <Screen edges={['top', 'bottom']} contentStyle={styles.root}>
       <Animated.View entering={FadeIn.duration(300)} style={{ flex: 1, justifyContent: 'space-between' }}>
         <View style={{ gap: spacing.xl }}>
-          <View style={styles.progress} accessibilityLabel={`Passo ${i + 1} de ${STEPS.length}`}>
+          <View style={styles.progress} accessibilityRole="image" accessibilityLabel={`Passo ${i + 1} de ${STEPS.length}`}>
             {STEPS.map((_, idx) => (
               <View key={idx} style={[styles.seg, idx <= i && { backgroundColor: colors.text }]} />
             ))}

@@ -61,7 +61,9 @@ export default function LegalScreen() {
       <View style={styles.tabs}>
         <TextTabs tabs={[{ key: 'termos', label: 'Termos de uso' }, { key: 'privacidade', label: 'Privacidade' }]} value={tab} onChange={(k) => setTab(k as typeof tab)} />
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      {/* texto longo sem nenhum controle dentro: a área de rolagem precisa receber foco para rolar pelo teclado
+          (axe: scrollable-region-focusable) */}
+      <ScrollView contentContainerStyle={styles.content} {...({ tabIndex: 0, dataSet: { focusring: '1' } } as object)} accessibilityLabel="Texto dos termos e da privacidade">
         <Text variant="caption" tone="muted">Versão {TERMS_VERSION} (testes) · atualizado em {UPDATED}</Text>
         <Text variant="caption" tone="muted">Servidor: {supabaseRef || 'demonstração'}</Text>
         {blocks.map((b) => (

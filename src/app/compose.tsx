@@ -171,7 +171,7 @@ export default function ComposeScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
             {photos.map((p, i) => (
               <View key={p.uri + i} style={styles.thumb}>
-                <Image source={{ uri: p.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                <Image accessibilityLabel="" source={{ uri: p.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
                 {i === 0 ? <View style={styles.coverTag}><Text variant="mono" style={{ fontSize: 9 }}>capa</Text></View> : null}
                 <Pressable onPress={() => setPhotos((list) => list.filter((_, j) => j !== i))} style={styles.remove} accessibilityRole="button" accessibilityLabel={`Remover foto ${i + 1}`}>
                   <X size={14} color={colors.text} />
