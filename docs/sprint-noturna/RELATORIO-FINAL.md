@@ -21,7 +21,7 @@ Nada foi para produção: sem merge na `main`, sem deploy de produção, sem mig
 | Automatizado | presença 15, componentes 23, tokens 23; CI verde | r1-mapa 10, r1-1-mapa 9 (novo), area-cache 6 (novo), tokens 23; CI verde | r3-ficha 7 (novo); CI verde |
 | Build local | sim | sim | sim |
 | Navegador (build local, dados de demonstração) | 13 cenários (toques, erros, sessão, teclado, movimento reduzido), axe | antes × depois em 390/1280, dois temas, densidades 69/1k/3k/9k, desempenho a 1× e 4×, axe, consultas de área contadas | 4 estados no escuro, 2 no claro, antes × depois, 320 px, axe |
-| Preview publicado | build da Vercel: sucesso | sucesso | sucesso no CI; Vercel ainda pendente quando conferi |
+| Preview publicado | build da Vercel: sucesso | sucesso | sucesso |
 | Preview **aberto e visto** | não (domínio bloqueado nesta sessão) | não | não |
 | Aparelho físico | não | não | não |
 | Usuários | não | não | não |
@@ -45,7 +45,7 @@ Comandos: `npx tsc --noEmit`; `node --test` / `node --experimental-strip-types -
 | R1 · mapa | Preview publicado · aguardando validação humana |
 | R2a · presença | Testado localmente · Preview publicado (não aberto por mim) · aguardando validação humana |
 | R1.1 · refino do mapa | Testado localmente · Preview publicado · aguardando validação humana |
-| R3 · ficha (estrutura inicial) | Implementado · testado localmente · Preview em publicação |
+| R3 · ficha (estrutura inicial) | Testado localmente · Preview publicado · aguardando validação humana |
 | R2b · relato de um toque | Não iniciado (depende de autorização) |
 | Base Overture (piloto no fomo-dev) | Em andamento — processo pronto, bloqueado pelo arquivo |
 | Revisão para primeiros usuários | Documentação concluída |
