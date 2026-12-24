@@ -1,0 +1,51 @@
+{
+ "antes-ao-vivo-amigos-dark": {
+  "axe": [],
+  "toAquiVisivel": true
+ },
+ "antes-tranquilo-dark": {
+  "axe": [],
+  "toAquiVisivel": true
+ },
+ "antes-vazio-dark": {
+  "axe": [],
+  "toAquiVisivel": true
+ },
+ "antes-quieto-dark": {
+  "axe": [],
+  "toAquiVisivel": true
+ },
+ "antes-ao-vivo-amigos-light": {
+  "axe": [],
+  "toAquiVisivel": true
+ },
+ "antes-quieto-light": {
+  "axe": [],
+  "toAquiVisivel": true
+ },
+ "depois-ao-vivo-amigos-dark": {
+  "axe": [],
+  "toAquiVisivel": true
+ },
+ "depois-tranquilo-dark": {
+  "axe": [],
+  "toAquiVisivel": true
+ },
+ "depois-vazio-dark": {
+  "axe": [],
+  "toAquiVisivel": true
+ },
+ "depois-quieto-dark": {
+  "axe": [],
+  "toAquiVisivel": true
+ },
+ "depois-ao-vivo-amigos-light": {
+  "axe": [],
+  "toAquiVisivel": true
+ },
+ "depois-quieto-light": {
+  "axe": [],
+  "toAquiVisivel": true
+ },
+ "depois-320-overflowX": false
+}
