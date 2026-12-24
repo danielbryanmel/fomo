@@ -433,6 +433,15 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       attrib.current = new maplibregl.AttributionControl({ compact: true, customAttribution: `${MAP_ATTRIBUTION} · ${BASE_ATTRIBUTION}` });
       map.addControl(attrib.current, 'top-left');
       attribHasBase.current = true;
+      // como o controle original: recolhido no botão (i), para não cobrir pins e etiquetas
+      const collapse = () => {
+        const a = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
+        a?.classList.remove('maplibregl-compact-show');
+        a?.removeAttribute('open');
+      };
+      collapse();
+      map.once('idle', collapse);
+      setTimeout(collapse, 600);
     }
     const vis = visibleBase(base, anchors);
     const src = map.getSource('base') as GeoJSONSource | undefined;
