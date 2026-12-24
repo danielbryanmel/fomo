@@ -1,0 +1,154 @@
+[
+ {
+  "lugares": 0,
+  "modo": "GPU",
+  "cpu": "4x",
+  "prontoMs": 2209,
+  "elementosDOM": 746,
+  "heapMB": 33,
+  "arrastar": {
+   "fps": 17.5,
+   "quadrosLentos": 30,
+   "piorQuadroMs": 100
+  },
+  "zoom": {
+   "fps": 26.7,
+   "quadrosLentos": 10,
+   "piorQuadroMs": 83
+  },
+  "erros": []
+ },
+ {
+  "lugares": 1000,
+  "modo": "GPU",
+  "cpu": "4x",
+  "prontoMs": 3103,
+  "elementosDOM": 748,
+  "heapMB": 32,
+  "arrastar": {
+   "fps": 11.1,
+   "quadrosLentos": 33,
+   "piorQuadroMs": 133
+  },
+  "zoom": {
+   "fps": 29.9,
+   "quadrosLentos": 5,
+   "piorQuadroMs": 100
+  },
+  "erros": []
+ },
+ {
+  "lugares": 3000,
+  "modo": "GPU",
+  "cpu": "4x",
+  "prontoMs": 2324,
+  "elementosDOM": 748,
+  "heapMB": 33,
+  "arrastar": {
+   "fps": 15.8,
+   "quadrosLentos": 36,
+   "piorQuadroMs": 117
+  },
+  "zoom": {
+   "fps": 31.1,
+   "quadrosLentos": 0,
+   "piorQuadroMs": 50
+  },
+  "erros": []
+ },
+ {
+  "lugares": 5000,
+  "modo": "GPU",
+  "cpu": "4x",
+  "prontoMs": 2302,
+  "elementosDOM": 748,
+  "heapMB": 30,
+  "arrastar": {
+   "fps": 15.3,
+   "quadrosLentos": 33,
+   "piorQuadroMs": 150
+  },
+  "zoom": {
+   "fps": 15.8,
+   "quadrosLentos": 20,
+   "piorQuadroMs": 267
+  },
+  "erros": []
+ },
+ {
+  "lugares": 9000,
+  "modo": "GPU",
+  "cpu": "4x",
+  "prontoMs": 3736,
+  "elementosDOM": 748,
+  "heapMB": 35,
+  "arrastar": {
+   "fps": 15.3,
+   "quadrosLentos": 34,
+   "piorQuadroMs": 200
+  },
+  "zoom": {
+   "fps": 24.7,
+   "quadrosLentos": 6,
+   "piorQuadroMs": 233
+  },
+  "erros": []
+ },
+ {
+  "lugares": 9000,
+  "modo": "GPU",
+  "cpu": "6x",
+  "prontoMs": 3391,
+  "elementosDOM": 748,
+  "heapMB": 28,
+  "arrastar": {
+   "fps": 10.1,
+   "quadrosLentos": 30,
+   "piorQuadroMs": 283
+  },
+  "zoom": {
+   "fps": 19.7,
+   "quadrosLentos": 12,
+   "piorQuadroMs": 283
+  },
+  "erros": []
+ },
+ {
+  "lugares": 9000,
+  "modo": "HTML",
+  "cpu": "6x",
+  "prontoMs": 5969,
+  "elementosDOM": 18692,
+  "heapMB": 37,
+  "arrastar": {
+   "fps": 0.8,
+   "quadrosLentos": 3,
+   "piorQuadroMs": 1500
+  },
+  "zoom": {
+   "fps": 0.9,
+   "quadrosLentos": 2,
+   "piorQuadroMs": 1350
+  },
+  "erros": []
+ },
+ {
+  "lugares": 9000,
+  "modo": "GPU",
+  "cpu": "1x",
+  "prontoMs": 1414,
+  "elementosDOM": 1209,
+  "heapMB": 36,
+  "arrastar": {
+   "fps": 57.9,
+   "quadrosLentos": 0,
+   "piorQuadroMs": 50
+  },
+  "zoom": {
+   "fps": 60.3,
+   "quadrosLentos": 0,
+   "piorQuadroMs": 17
+  },
+  "erros": []
+ }
+]

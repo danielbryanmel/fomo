@@ -1,0 +1,116 @@
+[
+ {
+  "lugares": 0,
+  "modo": "GPU",
+  "cpu": "4x",
+  "prontoMs": 2218,
+  "elementosDOM": 746,
+  "heapMB": 26,
+  "arrastar": {
+   "fps": 14.4,
+   "quadrosLentos": 37,
+   "piorQuadroMs": 117
+  },
+  "zoom": {
+   "fps": 27.3,
+   "quadrosLentos": 4,
+   "piorQuadroMs": 83
+  },
+  "erros": []
+ },
+ {
+  "lugares": 9000,
+  "modo": "GPU",
+  "cpu": "4x",
+  "prontoMs": 2759,
+  "elementosDOM": 748,
+  "heapMB": 26,
+  "arrastar": {
+   "fps": 12.9,
+   "quadrosLentos": 39,
+   "piorQuadroMs": 217
+  },
+  "zoom": {
+   "fps": 22.1,
+   "quadrosLentos": 7,
+   "piorQuadroMs": 233
+  },
+  "erros": []
+ },
+ {
+  "lugares": 0,
+  "modo": "GPU",
+  "cpu": "4x",
+  "prontoMs": 1725,
+  "elementosDOM": 746,
+  "heapMB": 29,
+  "arrastar": {
+   "fps": 16.9,
+   "quadrosLentos": 33,
+   "piorQuadroMs": 67
+  },
+  "zoom": {
+   "fps": 31.1,
+   "quadrosLentos": 2,
+   "piorQuadroMs": 67
+  },
+  "erros": []
+ },
+ {
+  "lugares": 9000,
+  "modo": "GPU",
+  "cpu": "4x",
+  "prontoMs": 2650,
+  "elementosDOM": 748,
+  "heapMB": 30,
+  "arrastar": {
+   "fps": 14.7,
+   "quadrosLentos": 35,
+   "piorQuadroMs": 200
+  },
+  "zoom": {
+   "fps": 27.6,
+   "quadrosLentos": 4,
+   "piorQuadroMs": 217
+  },
+  "erros": []
+ },
+ {
+  "lugares": 0,
+  "modo": "GPU",
+  "cpu": "4x",
+  "prontoMs": 1945,
+  "elementosDOM": 746,
+  "heapMB": 26,
+  "arrastar": {
+   "fps": 15.9,
+   "quadrosLentos": 34,
+   "piorQuadroMs": 83
+  },
+  "zoom": {
+   "fps": 30,
+   "quadrosLentos": 1,
+   "piorQuadroMs": 67
+  },
+  "erros": []
+ },
+ {
+  "lugares": 9000,
+  "modo": "GPU",
+  "cpu": "4x",
+  "prontoMs": 2746,
+  "elementosDOM": 748,
+  "heapMB": 27,
+  "arrastar": {
+   "fps": 12.9,
+   "quadrosLentos": 38,
+   "piorQuadroMs": 233
+  },
+  "zoom": {
+   "fps": 22,
+   "quadrosLentos": 11,
+   "piorQuadroMs": 233
+  },
+  "erros": []
+ }
+]

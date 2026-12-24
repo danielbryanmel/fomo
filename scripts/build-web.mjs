@@ -8,6 +8,9 @@ for (const [k, v] of Object.entries(sb)) {
   else delete process.env[k];
 }
 process.env.EXPO_PUBLIC_BUILD_COMMIT = buildCommit(process.env);
+// laboratório (densidade simulada etc.) só em Preview/development; produção nunca
+if (forced) process.env.EXPO_PUBLIC_LAB = '1';
+else delete process.env.EXPO_PUBLIC_LAB;
 if (forced) console.log(`ℹ Supabase deste build: ${forced} — as variáveis da Vercel deste ambiente foram ignoradas.`);
 
 await import('./check-env.mjs'); // encerra o processo com erro se algo estiver errado
