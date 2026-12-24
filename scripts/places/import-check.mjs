@@ -2,7 +2,7 @@
 // Sobe o schema real (shim do Supabase + todas as migrações + os 69 lugares curados dos seeds) e:
 //   1. aplica o importar.sql; 2. aplica de novo (idempotência); 3. aprova 1 lugar como moderador;
 //   4. aplica de novo e confere que a decisão humana ficou; 5. confere que public.venues não mudou.
-// Uso: node scripts/places/import-check.mjs saida/importar.sql   → imprime um JSON com as contagens.
+// Uso: node scripts/places/import-check.mjs saida/importar.sql [revisao.sql]   → imprime um JSON com as contagens.
 // Nunca aponte DATABASE_URL para fomo-dev ou produção: o script cria papéis e aplica migrações.
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -41,13 +41,20 @@ if (alvo) await db.query("update private.base_places set status = 'approved', re
 await db.exec(sql);
 const depois = alvo ? (await db.query('select status from private.base_places where id = $1', [alvo])).rows[0].status : null;
 const s3 = await snap();
+// revisão humana (opcional): aplica duas vezes, reimporta e confere que as decisões ficaram
+let revisao = null;
+if (process.argv[3]) {
+  const rsql = readFileSync(process.argv[3], 'utf8');
+  await db.exec(rsql); const r1 = await snap(); await db.exec(rsql); await db.exec(sql); const r2 = await snap();
+  revisao = { depois_da_revisao: r1.estado, depois_de_reimportar: r2.estado, decisoes_preservadas: JSON.stringify(r1.estado) === JSON.stringify(r2.estado) };
+}
 const iguais = (a, b) => a.lugares === b.lugares && a.fontes === b.fontes && a.lotes === b.lotes;
 const out = {
   banco: url ? 'PostgreSQL real' : 'PGlite', versao: (await db.query('select version() v')).rows[0].v.split(' ').slice(0, 2).join(' '),
   primeira: s1, segunda: s2, idempotente: iguais(s1, s2) && iguais(s2, s3),
   decisao_humana_preservada: alvo ? depois === 'approved' : null, curados_intocados: s1.curados_hash === s3.curados_hash,
-  ms_primeira: t1 - t0, ms_segunda: t2 - t1,
+  ms_primeira: t1 - t0, ms_segunda: t2 - t1, revisao,
 };
 console.log(JSON.stringify(out, null, 1));
 await db.close?.();
-process.exit(out.idempotente && out.curados_intocados && out.decisao_humana_preservada !== false ? 0 : 1);
+process.exit(out.idempotente && out.curados_intocados && out.decisao_humana_preservada !== false && revisao?.decisoes_preservadas !== false ? 0 : 1);

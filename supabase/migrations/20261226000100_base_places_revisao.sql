@@ -1,4 +1,4 @@
--- B3 · Revisão da base importada. PREPARADA, NÃO APLICADA (nem fomo-dev, nem produção).
+-- B3 · Revisão da base importada. Aplicada só no fomo-dev (24/12/2026, autorizada pelo dono). PENDENTE em produção.
 -- Depende de 20261224000100_base_places (também pendente em produção).
 -- O que faz:
 --  1. colunas para revisão: região aproximada, etiquetas sugeridas, quem revisou, quando e por quê;

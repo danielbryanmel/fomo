@@ -1,15 +1,25 @@
-# B3 do FOMO 2.0: dimensiona a base de lugares da CIDADE de São Paulo e prova o pipeline de importação.
-# Lê só dados públicos (Overture no S3 público). Não toca no Supabase (fomo-dev ou produção), não usa segredo
-# e não publica o arquivo de dados: o JSONL fica no runner; sai daqui só o RELATÓRIO agregado (contagens e uma
-# amostra de revisão com nomes de estabelecimentos), no resumo do job e como comentário no PR.
+# B3 do FOMO 2.0: base de lugares da CIDADE de São Paulo (Overture, S3 público).
+# - Sempre: extrai, classifica, prova a importação em bancos descartáveis (PGlite e PostgreSQL 17) e comenta no PR
+#   SÓ ESTATÍSTICAS AGREGADAS (decisão do dono, 24/12): nunca nome, endereço ou coordenada de estabelecimento.
+# - Manual (`publicar_base`): grava public/lugares/base.json no branch fomo2/b3-base-estatica-cidade (Preview do fomo-dev).
+#   É o arquivo que o app serve: só [id, nome, tipo, lon, lat], com o crédito da Overture.
+# - Manual (`importar_fomo_dev`): importa no fomo-dev (NUNCA produção) pelo segredo FOMO_DEV_DB_URL, se o dono o criar.
 name: Base de lugares (B3)
 
 on:
   workflow_dispatch:
     inputs:
       release:
-        description: Release do Overture (vazio = 2026-12-16.0, o do piloto)
+        description: Release do Overture (vazio = 2026-12-16.0)
         required: false
+      publicar_base:
+        description: Gravar public/lugares/base.json no branch do Preview (fomo2/b3-base-estatica-cidade)
+        type: boolean
+        default: false
+      importar_fomo_dev:
+        description: Importar no fomo-dev (exige o segredo FOMO_DEV_DB_URL; recusa qualquer outro banco)
+        type: boolean
+        default: false
   push:
     branches: [fomo2/b3-pipeline-cidade]
     paths: [scripts/places/**, .github/workflows/base-cidade.yml, supabase/migrations/**]
@@ -22,6 +32,9 @@ jobs:
   cidade:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write        # só usado pelo passo "Publicar base" (execução manual)
+      pull-requests: write
     services:
       postgres:
         image: postgres:17
@@ -51,26 +64,63 @@ jobs:
           sha256sum out/run1/importar.sql out/run2/importar.sql out/run1/relatorio.json out/run2/relatorio.json | tee out/hashes.txt
           cmp out/run1/importar.sql out/run2/importar.sql
           cmp out/run1/relatorio.json out/run2/relatorio.json
+      - name: Revisão humana → SQL (só ids e decisões)
+        run: node --input-type=module -e "import {reviewSql} from './scripts/places/base-cidade.mjs'; import {readFileSync, writeFileSync} from 'node:fs'; writeFileSync('out/revisao.sql', reviewSql(JSON.parse(readFileSync('scripts/places/revisao-centro.json','utf8'))))"
+      # Em caso de erro, só a primeira linha "error: ..." até o primeiro parêntese entra no relatório: a linha do SQL
+      # com o registro (nome, endereço) nunca vai para o comentário público.
       - name: Importar num banco descartável — PGlite
         run: |
-          set -o pipefail
-          node scripts/places/import-check.mjs out/run1/importar.sql > out/pglite.json 2> out/pglite.err || { grep -E '^(error|Error)' out/pglite.err | head -3 >> out/pglite.json; tail -c 600 out/pglite.err | grep -v '^ *at ' >> out/pglite.json; exit 1; }
+          node scripts/places/import-check.mjs out/run1/importar.sql out/revisao.sql > out/pglite.json 2> out/pglite.err \
+            || { grep -oE '^error: [^(]*' out/pglite.err | head -1 > out/pglite.json; exit 1; }
           cat out/pglite.json
       - name: Importar num banco descartável — PostgreSQL 17
         env: { DATABASE_URL: 'postgres://postgres:teste@localhost:5432/base' }
         run: |
-          set -o pipefail
-          node scripts/places/import-check.mjs out/run1/importar.sql > out/pg17.json 2> out/pg17.err || { grep -E '^(error|Error)' out/pg17.err | head -3 >> out/pg17.json; tail -c 600 out/pg17.err | grep -v '^ *at ' >> out/pg17.json; exit 1; }
+          node scripts/places/import-check.mjs out/run1/importar.sql out/revisao.sql > out/pg17.json 2> out/pg17.err \
+            || { grep -oE '^error: [^(]*' out/pg17.err | head -1 > out/pg17.json; exit 1; }
           cat out/pg17.json
-      - name: Relatório
+      - name: Base estática (public/lugares/base.json)
+        run: |
+          node scripts/places/base-cidade.mjs out/cidade.jsonl scripts/places/curados-fomo-dev.json scripts/places/revisao-centro.json out/base.json | tee out/base-resumo.json
+          gzip -9 -k out/base.json && echo "{\"gzip_bytes\": $(stat -c%s out/base.json.gz)}" | tee -a out/base-resumo.json
+      - name: Publicar base no branch do Preview (fomo-dev)
+        if: github.event_name == 'workflow_dispatch' && inputs.publicar_base
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --depth=1 origin fomo2/b3-base-estatica-cidade
+          git worktree add ../base FETCH_HEAD
+          mkdir -p ../base/public/lugares && cp out/base.json ../base/public/lugares/base.json
+          cd ../base && git add public/lugares/base.json
+          if git diff --cached --quiet; then echo 'base.json sem mudança'; exit 0; fi
+          git commit -m "B3: base estática da cidade (Overture $REL, revisão $(node -p "require('$GITHUB_WORKSPACE/scripts/places/revisao-centro.json').versao"))" \
+            -m "Gerada pelo workflow Base de lugares (B3), execução $GITHUB_RUN_ID. © Overture Maps Foundation (CDLA-Permissive-2.0)."
+          git push origin HEAD:fomo2/b3-base-estatica-cidade
+      - name: Importar no fomo-dev
+        if: github.event_name == 'workflow_dispatch' && inputs.importar_fomo_dev
+        env: { FOMO_DEV_DB_URL: '${{ secrets.FOMO_DEV_DB_URL }}' }
+        run: |
+          if [ -z "$FOMO_DEV_DB_URL" ]; then echo '{"fomo_dev":"segredo FOMO_DEV_DB_URL ausente: nada importado"}' > out/dev.json; exit 1; fi
+          # trava de ambiente: só o projeto fomo-dev; recusa produção
+          case "$FOMO_DEV_DB_URL" in *eecdustglctcjirfbsrr*) echo '{"fomo_dev":"RECUSADO: aponta para produção"}' > out/dev.json; exit 1;; esac
+          case "$FOMO_DEV_DB_URL" in *wxgedfotamcfqvewbfxh*) ;; *) echo '{"fomo_dev":"RECUSADO: não é o fomo-dev"}' > out/dev.json; exit 1;; esac
+          sudo apt-get -qq install -y postgresql-client >/dev/null
+          psql "$FOMO_DEV_DB_URL" -v ON_ERROR_STOP=1 -qf out/run1/importar.sql 2> out/dev.err || { grep -oE 'ERROR: [^(]*' out/dev.err | head -1 > out/dev.json; exit 1; }
+          psql "$FOMO_DEV_DB_URL" -v ON_ERROR_STOP=1 -qf out/run1/importar.sql 2>> out/dev.err || { grep -oE 'ERROR: [^(]*' out/dev.err | head -1 > out/dev.json; exit 1; }
+          psql "$FOMO_DEV_DB_URL" -v ON_ERROR_STOP=1 -qf out/revisao.sql 2>> out/dev.err || { grep -oE 'ERROR: [^(]*' out/dev.err | head -1 > out/dev.json; exit 1; }
+          psql "$FOMO_DEV_DB_URL" -Atc "select json_build_object('fomo_dev', 'importado duas vezes + revisão', 'lugares', (select count(*) from private.base_places), 'fontes', (select count(*) from private.base_place_sources), 'lotes', (select count(*) from private.place_import_batches), 'curados', (select count(*) from public.venues), 'estado', (select json_object_agg(status, n) from (select status, count(*) n from private.base_places group by 1) x))" > out/dev.json
+          cat out/dev.json
+      - name: Relatório (só agregados)
         if: always()
         run: |
           {
-            cat out/run1/relatorio.md
+            cat out/run1/relatorio.md 2>/dev/null
             echo; echo '### Reprodutibilidade e idempotência'
             echo '```'; cat out/digital.txt out/hashes.txt 2>/dev/null; echo '```'
-            echo '**PGlite:**'; echo '```json'; cat out/pglite.json 2>/dev/null; echo '```'
-            echo '**PostgreSQL 17:**'; echo '```json'; cat out/pg17.json 2>/dev/null; echo '```'
+            echo '**PGlite:**'; echo '```json'; grep -v curados_hash out/pglite.json 2>/dev/null; echo '```'
+            echo '**PostgreSQL 17:**'; echo '```json'; grep -v curados_hash out/pg17.json 2>/dev/null; echo '```'
+            echo '**Base estática:**'; echo '```json'; cat out/base-resumo.json 2>/dev/null; echo '```'
+            if [ -f out/dev.json ]; then echo '**fomo-dev:**'; echo '```json'; cat out/dev.json; echo '```'; fi
           } > out/relatorio-final.md
           cat out/relatorio-final.md >> "$GITHUB_STEP_SUMMARY"
       - name: Comentar no PR
