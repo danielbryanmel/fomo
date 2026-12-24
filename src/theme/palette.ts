@@ -100,6 +100,12 @@ export const darkColors = widen({
   /** Fundos de avatar sem foto. */
   tint: { 0: '#3A2340', 1: '#2A2346', 2: '#3D2233', 3: '#22303F', 4: '#33283F' },
 
+  /**
+   * Três níveis de lugar no mapa (E1/D0): base = importado e nunca confirmado (ponto pequeno);
+   * known = curado ou confirmado, sem relato agora (anel + glifo); ao vivo = cor da lotação (heat).
+   */
+  pin: { base: '#6E6877', known: '#A9A3B2', knownFill: '#1C1B20' },
+
   overlay: 'rgba(10,10,11,0.82)',
   glass: 'rgba(20,19,23,0.92)',
   pressed: 'rgba(255,255,255,0.06)',
@@ -156,6 +162,8 @@ export const lightColors: typeof darkColors = {
   signal: { popularity: '#57515F', experience: brand.violeta, credibility: '#4C7300' },
 
   tint: { 0: '#F1D3E3', 1: '#DDD3F7', 2: '#F6D6DC', 3: '#D3E2F1', 4: '#E5DAF0' },
+
+  pin: { base: '#8A8494', known: '#57515F', knownFill: '#FFFFFF' },
 
   overlay: 'rgba(10,10,11,0.55)',
   glass: 'rgba(255,255,255,0.94)',
