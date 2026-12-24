@@ -52,3 +52,20 @@ Mesclar com "merge" (não squash) preserva a cadeia e evita rebase em cascata. C
 - **Cadeia longa** (8 PRs empilhados): cada mudança numa base exige rebase acima. Quanto antes 1–3 entrarem, menor o custo.
 - **#9 B2** tem 56 arquivos de build (`.auth-dist/`) e `__pycache__` commitados por engano: limpar antes de mesclar.
 - Nada disto foi visto no Preview publicado nem em aparelho por mim.
+
+
+## Atualização (24/12, tarde) — R5, R6, R4 e Design system
+
+Entraram na árvore: #24 R5 Feed, #25 R6 Perfil, #26 R4 Salvar lugar, #27 Design system (todos irmãos sobre #22).
+
+| Passo | Resultado |
+| --- | --- |
+| Conflitos | só **linhas novas no CI** (cada PR acrescenta seu teste no mesmo ponto: manter todas) e **manifesto de migrações** + teste do manifesto (registro-1.1 marca as três migrações de 20/12 como aplicadas; R4 acrescenta `saved_venues` pendente). Resolvidos na integração |
+| `tsc` | ok |
+| Testes de script | 21 arquivos, todos passando (inclui a11y, catraca do DS, feed, perfil, salvar lugar, ficha) |
+| Banco (PGlite) | **525** passando, 0 falhas; manifesto: 47 migrações, **1 pendente (`saved_venues`, não aplicada)** |
+| Varredura | 100 telas, **0** violações sérias do axe; sem rolagem lateral |
+| Presença | 6 toques, sem duplicar |
+| Salvar lugar (modo demonstração) | salvar → Quero ir · Lugares → tirar, nos dois temas |
+
+Ordem de merge atualizada: … → #22 → (#24, #25, #27 em qualquer ordem) → #17 R3 → **#26 R4 só junto com a migração aplicada** (sem ela o botão some, mas o PR carrega a migração pendente no manifesto).
