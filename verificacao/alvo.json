@@ -1,7 +1,10 @@
 {
- "descricao": "1.2 publicada: merge ab9ee8e (PR #3 @ 1eeca1b)",
+ "descricao": "1.1 publicada: merge 9633f63 (PR #8 @ d47ed95), com a 1.2 já no ar",
  "url": "https://fomo-ten-tau.vercel.app/",
  "presentes": [
+  "venue_friends_now",
+  "leave_venue",
+  "venue_live",
   "is_private, level, xp, credibility_score",
   "my_profile",
   "eecdustglctcjirfbsrr"
@@ -10,5 +13,5 @@
   "profiles(*)",
   "wxgedfotamcfqvewbfxh"
  ],
- "nota": "o sha do commit não vai no pacote de produção; a versão é identificada pelos marcadores que só existem na 1.2 (PROFILE_COLS e my_profile) e pelo status da Vercel no commit ab9ee8e"
+ "nota": "o sha do commit não vai no pacote de produção; a 1.1 é identificada pelas 3 chamadas novas (venue_live, venue_friends_now, leave_venue), e a 1.2 continua presente"
 }
