@@ -20,6 +20,7 @@ const TINT: Record<GlyphKind | 'ponto', readonly [string, string]> = {
   rooftop: ['#172A33', '#213C49'],
   pub: ['#2F2618', '#453722'],
   boteco: ['#331A27', '#4A2638'],
+  restaurante: ['#2A2418', '#3C3322'],
   ponto: ['#1E1D22', '#2C2A32'],
 };
 const INK = '#F4F1F6';
