@@ -28,7 +28,7 @@ import { lab } from '@/config/env';
 import { glyphSvg } from '@/features/categories/glyphs';
 import { glyphFor } from '@/components/icons/CategoryGlyph';
 import { pinSpec } from '@/features/map/pinSpec';
-import { applyMapTheme, FOMO_MAP_STYLE, MAP_ATTRIBUTION } from './fomoMapStyle';
+import { applyMapTheme, BASE_ATTRIBUTION, FOMO_MAP_STYLE, MAP_ATTRIBUTION } from './fomoMapStyle';
 
 export type { ExploreMapHandle, ExploreMapProps } from './ExploreMap.types';
 
@@ -247,6 +247,8 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
   const userMarker = useRef<Marker | null>(null);
   const latest = useRef({ events, selectedId, userLocation, userAccuracyM, founderIds, liveVenues, selectedVenueId, basePlaces, baseRender });
   latest.current = { events, selectedId, userLocation, userAccuracyM, founderIds, liveVenues, selectedVenueId, basePlaces, baseRender };
+  const attrib = useRef<maplibregl.AttributionControl | null>(null);
+  const attribHasBase = useRef(false);
   const cb = useRef({ onSelect, onRegionChangeComplete, onVenuePress, onVenueSelect, onBasePress });
   cb.current = { onSelect, onRegionChangeComplete, onVenuePress, onVenueSelect, onBasePress };
   const baseDom = useRef(new Map<string, Marker>());
@@ -425,6 +427,13 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       ...lv.map((it) => ({ id: it.v.id, lon: it.v.longitude, lat: it.v.latitude })),
       ...evs.map((e) => ({ id: e.id, lon: e.longitude, lat: e.latitude })),
     ];
+    // Crédito obrigatório da base aberta (CDLA-Permissive-2.0): entra na atribuição assim que houver lugar da base no mapa.
+    if (base.length > 0 && !attribHasBase.current && attrib.current) {
+      map.removeControl(attrib.current);
+      attrib.current = new maplibregl.AttributionControl({ compact: true, customAttribution: `${MAP_ATTRIBUTION} · ${BASE_ATTRIBUTION}` });
+      map.addControl(attrib.current, 'top-left');
+      attribHasBase.current = true;
+    }
     const vis = visibleBase(base, anchors);
     const src = map.getSource('base') as GeoJSONSource | undefined;
     if (mode === 'dom') {
@@ -491,7 +500,8 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       fadeDuration: 200,
     });
     map.touchZoomRotate.disableRotation();
-    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: MAP_ATTRIBUTION }), 'top-left');
+    attrib.current = new maplibregl.AttributionControl({ compact: true, customAttribution: MAP_ATTRIBUTION });
+    map.addControl(attrib.current, 'top-left');
     // atribuição obrigatória, mas recolhida no botão (i) para não cobrir os pins
     const collapseAttrib = () => {
       const a = el.querySelector('.maplibregl-ctrl-attrib');

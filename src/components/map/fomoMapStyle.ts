@@ -129,3 +129,7 @@ export const MAP_ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · ' +
   '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · ' +
   '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
+
+/** Crédito da base aberta de lugares (Overture, CDLA-Permissive-2.0): obrigatório quando a camada de base está no mapa. */
+export const BASE_ATTRIBUTION =
+  '<a href="https://overturemaps.org" target="_blank" rel="noopener">© Overture Maps Foundation</a> (<a href="https://cdla.dev/permissive-2-0/" target="_blank" rel="noopener">CDLA-Permissive-2.0</a>)';
