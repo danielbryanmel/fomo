@@ -86,8 +86,15 @@ def main():
     if cmd == 'extrair':
         import pyarrow.fs as pafs
         rel, out = sys.argv[2], sys.argv[3]
+        import os
+        from urllib.parse import urlparse
+        kw = {}
+        px = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
+        if px:  # o SDK da AWS não lê HTTPS_PROXY sozinho; o certificado vem de AWS_CA_BUNDLE
+            u = urlparse(px)
+            kw['proxy_options'] = {'scheme': u.scheme or 'http', 'host': u.hostname, 'port': u.port or 80}
         fs = pafs.S3FileSystem(anonymous=True, region='us-west-2', force_virtual_addressing=True,
-                               endpoint_override='s3.us-west-2.amazonaws.com', scheme='https')
+                               endpoint_override='s3.us-west-2.amazonaws.com', scheme='https', **kw)
         ds = pads.dataset(f'overturemaps-us-west-2/release/{rel}/theme=places/type=place/', filesystem=fs, format='parquet')
         write(rows_from(ds, rel), out)
     elif cmd == 'arquivo':
