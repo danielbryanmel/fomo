@@ -37,7 +37,28 @@ Estado: **preparado, nada aplicado.** Nenhuma migração foi aplicada em produç
 - Ordem de aplicação: `20261224000100_base_places` → `20261226000100_base_places_revisao`.
 - Rollback: o arquivo em `supabase/rollback/` remove funções, índice e colunas e devolve `approved` → `candidate`.
 
-## Números
+## Números reais (workflow `base-cidade.yml`, Overture 2026-12-16.0, município inteiro)
 
-- Reais, medidos (B1, release 2026-12-16.0): 9.102 lugares de noite com confiança ≥ 0,6 no município; piloto do centro expandido 3.639 → 3.548 candidatos, 25 iguais a curados, 49 duplicatas internas, 17 para revisão.
-- Cidade inteira classificada (aproveitáveis, duplicatas): **ainda não medido**. Sai do workflow `base-cidade.yml` como comentário agregado no PR.
+Extração: 9.102 linhas, sha256 `68d91795…a108d`. Duas execuções do pipeline (entrada invertida) → SQL e relatório idênticos (`e8b66f3e…`, `584df955…`).
+
+| | n |
+| --- | ---: |
+| Entrada (noite, confiança ≥ 0,6) | 9.102 |
+| Excluídos por licença | 0 |
+| **Aproveitáveis (candidatos limpos)** | **8.960** |
+| Para revisão humana | 31 |
+| Iguais a curados | 30 (28 dos 69 curados achados) |
+| Duplicatas internas | 81 |
+
+Por tipo (aproveitáveis): bar 7.502 · música ao vivo 1.002 · balada 358 · casa de show 98.
+Confiança: ≥ 0,8 = 5.006 · 0,7–0,8 = 2.509 · 0,6–0,7 = 1.445.
+Região: 5.955 (66%) só por zona aproximada; os 27 bairros dos curados cobrem o resto.
+Sinais: 1.026 "confirmar música ao vivo", 503 sem contato, 277 sem endereço, 196 categoria genérica.
+
+Importação no banco descartável, 3 aplicações: PGlite 18.7 e **PostgreSQL 17.12** → 9.102 lugares, 18.205 fontes, 1 lote nas duas; idempotente; decisão humana preservada; curados intocados; ~0,5–0,7 s.
+
+### Problemas de qualidade vistos na amostra
+- "Bar do Beco" (curado) não pareou com o "Bar do Beco" da base e foi sugerido como par do "Beco do Batman": o par certo ficou além dos 150 m ou o nome do curado está diferente. Revisar coordenada do curado.
+- Categoria do Overture é ruidosa: "Creche Azul" e "Chácara do Jonas - Bofete SP" como música ao vivo; razões sociais ("… Ltda ME") como bar. Os sinais pegam parte disso; música ao vivo precisa de revisão humana antes de virar etiqueta.
+- 41 curados sem par: casas grandes (Allianz, Espaço Unimed, Vibra) e rooftops que o Overture classifica como outra coisa. Esperado.
+- Achado e corrigido: CEP com mais de 20 caracteres derrubava a importação real (teste novo).
