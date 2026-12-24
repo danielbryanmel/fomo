@@ -144,6 +144,11 @@ export function report(rows, venues) {
     total: rows.length, status: by('status'), tipo: by('fomo_kind'), categoria_overture: by('source_category'), sinais: flags,
     curados_encontrados_na_base: matched.size, curados_total: venues.length,
     curados_sem_par: venues.filter((v) => !matched.has(v.id)).map((v) => v.name),
+    pares_com_curados: rows.filter((r) => r.matched_venue_id).map((r) => r.match_reason + ` ← "${r.name}"`),
+    amostra_revisao: rows.filter((r) => r.status === 'needs_review').slice(0, 15)
+      .map((r) => `${r.name} [${r.source_category}] ${r.review_flags.join(', ')}${r.match_reason ? ' · ' + r.match_reason : ''}`),
+    duplicatas_internas: rows.filter((r) => r.status === 'duplicate_internal').length,
+    fora_de_sp: rows.filter((r) => r.review_flags.includes('coordenada_fora_de_sp')).length,
   };
 }
 
