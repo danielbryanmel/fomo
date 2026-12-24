@@ -25,6 +25,9 @@ import type { ExploreMapProps } from './ExploreMap.types';
 import { BASE_LAYER, toGeoJSON, visibleBase, type Anchor, type BasePlace } from '@/features/map/baseLayer';
 import { darkColors, lightColors } from '@/theme/palette';
 import { lab } from '@/config/env';
+import { glyphSvg } from '@/features/categories/glyphs';
+import { glyphFor } from '@/components/icons/CategoryGlyph';
+import { pinSpec } from '@/features/map/pinSpec';
 import { applyMapTheme, FOMO_MAP_STYLE, MAP_ATTRIBUTION } from './fomoMapStyle';
 
 export type { ExploreMapHandle, ExploreMapProps } from './ExploreMap.types';
@@ -120,18 +123,26 @@ function pinHtml(e: MapEvent, selected: boolean, founder = false) {
   }${founder ? `<div class="fomo-pin-founder" title="Tem fundador aqui" style="width:${size + 10}px;height:${size + 10}px"></div>` : ''}<div class="fomo-pin-dot${later ? ' later' : ''}" style="${dot}"></div></div>${label}`;
 }
 
+/**
+ * Pin de lugar (E2): disco no tamanho do pinSpec com o ÍCONE da categoria confirmada dentro.
+ * Ao vivo: disco na cor da lotação, ícone na tinta de texto daquela cor; conhecido: disco escuro com aro e ícone discreto.
+ * Categoria = forma; cor = movimento.
+ */
 function liveVenueHtml({ v, view }: LiveVenueItem, selected: boolean) {
-  const live = view.freshness !== 'none';
-  const color = view.crowd ? heatScale[view.crowd].dot : live ? colors.text : colors.textMuted;
-  const size = selected ? 20 : live ? 16 : 9;
-  const dot = live
-    ? `width:${size}px;height:${size}px;background:${color};border:${selected ? 3 : 0}px solid ${colors.text};`
-    : `width:${size}px;height:${size}px;background:${colors.background};border:${selected ? 3 : 2}px solid ${selected ? colors.text : color};`;
-  const halo = view.crowd === 4 && view.freshness === 'fresh'
-    ? `<div class="fomo-pin-halo" style="left:-7px;top:-7px;width:${size + 14}px;height:${size + 14}px;background:${color}"></div>` : '';
+  const spec = pinSpec({ origin: 'curated', freshness: view.freshness, crowd: view.crowd ?? null }, { reduceMotion: reduceMotion() });
+  const live = spec.tier === 'live';
+  const heat = live && view.crowd ? heatScale[view.crowd] : null;
+  const d = selected ? spec.size + 4 : spec.size;
+  const fill = heat ? heat.dot : colors.pin.knownFill;
+  const ink = heat ? heat.fg : colors.pin.known;
+  const ring = selected ? `3px solid ${colors.text}` : live ? (spec.ring ? `2px solid ${colors.borderStrong}` : '0') : `1.5px solid ${colors.pin.known}`;
+  const g = glyphFor(v.kind);
+  const halo = spec.pulse
+    ? `<div class="fomo-pin-halo" style="left:-7px;top:-7px;width:${d + 14}px;height:${d + 14}px;background:${fill}"></div>` : '';
+  const dot = `width:${d}px;height:${d}px;background:${fill};border:${ring};opacity:${spec.opacity};display:flex;align-items:center;justify-content:center;`;
   const state = live
-    ? `<b style="color:${view.crowd ? heatScale[view.crowd].ink : colors.text}">${esc(liveTitle(view))}</b><i>${esc(ageLabel(view.ageMin))}</i>` : '';
-  return `<div class="d" style="${dot}">${halo}</div><div class="fomo-pin-label${selected ? ' sel' : ''}"><span class="n">${esc(v.name)}</span>${state}</div>`;
+    ? `<b style="color:${heat ? heat.ink : colors.text}">${esc(liveTitle(view))}</b><i>${esc(ageLabel(view.ageMin))}</i>` : '';
+  return `<div class="d" style="${dot}">${halo}${glyphSvg(g, ink, Math.round(d * 0.56), 2.2)}</div><div class="fomo-pin-label${selected ? ' sel' : ''}"><span class="n">${esc(v.name)}</span>${state}</div>`;
 }
 
 function regionOf(map: MLMap): Region {
@@ -335,6 +346,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       inner.innerHTML = liveVenueHtml(it, isSel);
       inner.setAttribute('role', 'button');
       inner.setAttribute('aria-label', liveA11y(it.v.name, view));
+      inner.setAttribute('data-kind', it.v.kind);
       inner.style.animation = `fomoPinIn .45s cubic-bezier(.2,1.4,.4,1) ${Math.min(i, 14) * 25}ms both`;
       el.appendChild(inner);
       el.addEventListener('click', (ev) => {

@@ -4,6 +4,8 @@ import { Redirect } from 'expo-router';
 import { BadgeCheck, Flame, Users } from 'lucide-react-native';
 import { FomoMark } from '@/components/brand/FomoMark';
 import { CategoryGlyph, GLYPH_KINDS, GLYPH_LABEL } from '@/components/icons/CategoryGlyph';
+import { CategoryBadge } from '@/components/icons/CategoryBadge';
+import { CATEGORY } from '@/features/categories/catalog';
 import { VenueCover } from '@/components/VenueCover';
 import { VenuePin } from '@/components/map/VenuePin';
 import { pinSpec } from '@/features/map/pinSpec';
@@ -62,15 +64,35 @@ export default function DesignSystemScreen() {
         ))}
       </Section>
 
-      <Section title="Glifos de categoria">
+      <Section title="Família de ícones (E2)">
+        <Text variant="caption" tone="muted">A forma identifica o lugar; a cor é sempre a do movimento. Grade 24, traço 2, pontas arredondadas.</Text>
         <View style={styles.glyphs}>
           {GLYPH_KINDS.map((k) => (
             <View key={k} style={styles.glyph}>
               <View style={styles.glyphTile}><CategoryGlyph kind={k} size={28} decorative /></View>
               <Text variant="caption" tone="secondary" align="center" numberOfLines={2}>{GLYPH_LABEL[k]}</Text>
+              {CATEGORY[k].status === 'futura' ? <Text variant="micro" tone="muted" align="center">futura</Text> : null}
             </View>
           ))}
         </View>
+        <View style={styles.sizes}>
+          {[16, 20, 24, 32].map((n) => (
+            <View key={n} style={styles.sizeRow}>
+              {GLYPH_KINDS.map((k) => <CategoryGlyph key={k} kind={k} size={n} decorative color={colors.textSecondary} />)}
+              <Text variant="micro" tone="muted">{n}px</Text>
+            </View>
+          ))}
+        </View>
+      </Section>
+
+      <Section title="Categoria confirmada × importada">
+        <View style={styles.badges}>
+          <CategoryBadge id="bar" origin="confirmed" />
+          <CategoryBadge id="bar" origin="imported" />
+          <CategoryBadge id="musica_ao_vivo" origin="confirmed" />
+          <CategoryBadge id="musica_ao_vivo" origin="imported" />
+        </View>
+        <Text variant="caption" tone="muted">Importada: sem ícone, tracejada, sempre “segundo a base”. "Casa com palco" só vira "Música ao vivo" com confirmação.</Text>
       </Section>
 
       <Section title="Lugares no mapa: 3 níveis">
@@ -168,6 +190,9 @@ function Signal({ icon, label, value }: { icon: ReactNode; label: string; value:
 }
 
 const styles = StyleSheet.create({
+  sizes: { gap: spacing.sm, marginTop: spacing.md },
+  sizeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   content: { paddingVertical: spacing.xl, gap: spacing.xxl },
   center: { alignItems: 'center', gap: spacing.sm },
   marks: { flexDirection: 'row', gap: spacing.xl },
