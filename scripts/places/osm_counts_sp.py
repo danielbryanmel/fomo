@@ -27,14 +27,19 @@ QUERIES = {
 
 def count(body):
     q = f'[out:json][timeout:120];{AREA}({body});out count;'
-    for attempt in range(3):
-        r = requests.post(URL, data={'data': q}, timeout=180,
-                          headers={'User-Agent': 'fomo-b1-medicao (github actions; contato no repositorio)'})
-        if r.status_code == 200:
-            t = r.json()['elements'][0]['tags']
-            return {k: int(t[k]) for k in ('nodes', 'ways', 'relations', 'total')}
+    erro = 'sem resposta'
+    for attempt in range(4):
+        try:
+            r = requests.post(URL, data={'data': q}, timeout=180,
+                              headers={'User-Agent': 'fomo-b1-medicao (github actions; contato no repositorio)'})
+            if r.status_code == 200:
+                t = r.json()['elements'][0]['tags']
+                return {k: int(t[k]) for k in ('nodes', 'ways', 'relations', 'total')}
+            erro = f'HTTP {r.status_code}'
+        except requests.RequestException as e:  # rede do runner instável: tenta de novo
+            erro = type(e).__name__
         time.sleep(20 * (attempt + 1))
-    return {'erro': f'HTTP {r.status_code}'}
+    return {'erro': erro}
 
 
 def main():
