@@ -57,8 +57,10 @@ Sinais: 1.026 "confirmar música ao vivo", 503 sem contato, 277 sem endereço, 1
 
 Importação no banco descartável, 3 aplicações: PGlite 18.7 e **PostgreSQL 17.12** → 9.102 lugares, 18.205 fontes, 1 lote nas duas; idempotente; decisão humana preservada; curados intocados; ~0,5–0,7 s.
 
-### Problemas de qualidade vistos na amostra
-- "Bar do Beco" (curado) não pareou com o "Bar do Beco" da base e foi sugerido como par do "Beco do Batman": o par certo ficou além dos 150 m ou o nome do curado está diferente. Revisar coordenada do curado.
-- Categoria do Overture é ruidosa: "Creche Azul" e "Chácara do Jonas - Bofete SP" como música ao vivo; razões sociais ("… Ltda ME") como bar. Os sinais pegam parte disso; música ao vivo precisa de revisão humana antes de virar etiqueta.
-- 41 curados sem par: casas grandes (Allianz, Espaço Unimed, Vibra) e rooftops que o Overture classifica como outra coisa. Esperado.
+### Problemas de qualidade vistos na amostra (sem nomes: documento público)
+- Um par curado × importado ficou errado: o importado de mesmo nome do curado não pareou (coordenada do curado a mais de 150 m) e foi sugerido como par de outro curado vizinho. Revisar coordenadas dos curados com `geo_precision = rua`.
+- Categoria do Overture é ruidosa: estabelecimentos sem relação com música (ex.: escola infantil, chácara fora da cidade) aparecem como `music_venue`; razões sociais ("… Ltda ME") aparecem como bar. Música ao vivo exige revisão humana antes de virar etiqueta.
+- 41 curados sem par: casas de show grandes e rooftops que o Overture classifica em outra categoria. Esperado.
 - Achado e corrigido: CEP com mais de 20 caracteres derrubava a importação real (teste novo).
+
+Regra de publicação (decisão do dono, 24/12): comentários e textos públicos do GitHub só com estatísticas agregadas.

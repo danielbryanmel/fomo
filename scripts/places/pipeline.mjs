@@ -147,6 +147,7 @@ export function fullReport({ rows, excluded }, curated, { release, scope, input 
   };
 }
 
+/** Relatório PÚBLICO (comentário do PR): somente agregados. */
 export function reportMarkdown(r) {
   const t = (o) => Object.entries(o).map(([k, v]) => `| ${k} | ${v} |`).join('\n');
   return [`## Base de lugares · ${r.escopo} · Overture ${r.release}`, '',
@@ -158,10 +159,9 @@ export function reportMarkdown(r) {
     '| Confiança (aproveitáveis) | n |\n| --- | ---: |', t(r.confianca_aproveitaveis), '',
     '| Etiqueta sugerida | n |\n| --- | ---: |', t(r.etiquetas_sugeridas), '',
     '| Sinal de qualidade | n |\n| --- | ---: |', t(r.sinais), '',
-    `Curados sem par na base (${r.curados.sem_par.length}): ${r.curados.sem_par.join(' · ')}`, '',
-    '### Pares com curados', ...r.pares_com_curados.map((x) => `- ${x}`), '',
-    '### Amostra para conferência humana (determinística)', '| Nome | Tipo | Região | Conf. | Estado | Sinais / motivo |\n| --- | --- | --- | ---: | --- | --- |',
-    ...r.amostra.map((a) => `| ${a.nome} | ${a.tipo} | ${a.regiao} | ${a.confianca} | ${a.estado} | ${[...a.sinais, a.motivo].filter(Boolean).join(', ')} |`),
+    `Curados sem par na base: ${r.curados.sem_par.length} · pares com curados: ${r.pares_com_curados.length}`, '',
+    // Decisão do dono (24/12): comentário público só com estatísticas — nunca nome, endereço ou coordenada de estabelecimento.
+    '_Relatório público: só contagens. A amostra para revisão humana fica no banco do fomo-dev (fila de moderação)._',
   ].join('\n');
 }
 

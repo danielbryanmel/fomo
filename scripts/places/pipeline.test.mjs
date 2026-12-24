@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { batchIdOf, placeId, regionOf, runPipeline, stableUuid, suggestedTags, toIdempotentSql } from './pipeline.mjs';
+import { batchIdOf, placeId, regionOf, reportMarkdown, runPipeline, stableUuid, suggestedTags, toIdempotentSql } from './pipeline.mjs';
 
 const curated = JSON.parse(readFileSync(new URL('./curados-fomo-dev.json', import.meta.url), 'utf8'));
 const REL = '2026-12-16.0';
@@ -112,4 +112,14 @@ test('campos longos do Overture são cortados para caber nas regras da tabela (a
   const r = rows.find((x) => x.external_id === row.id);
   assert.ok(r.name.length <= 200 && r.address.length <= 300 && r.locality.length <= 120);
   assert.ok(r.postcode === null || r.postcode.length <= 20);
+});
+
+test('relatório público não contém nome, endereço nem coordenada de estabelecimento', () => {
+  const rows = [0, 1, 2].map((k) => ({ id: `pub-00000000${k}`, nome: `Bar Secreto Número ${k}`, cat: 'bar', confidence: 0.65, lat: -23.5501 - k * 0.01, lon: -46.6301,
+    release: '2026-12-16.0', enderecos: [{ freeform: `Rua Escondida ${k}, 123`, postcode: '01310-100' }], sites: [], telefones: [], redes: [],
+    fontes: [{ dataset: 'meta', record_id: 'r', property: '', license: 'CDLA-Permissive-2.0' }] }));
+  const twin = { ...rows[0], id: 'pub-twin00001', nome: curated[0].name, lat: curated[0].latitude, lon: curated[0].longitude };
+  const md = reportMarkdown(runPipeline([...rows, twin], curated, { release: '2026-12-16.0', scope: 'teste-publico' }).report);
+  assert.ok(!/Bar Secreto|Rua Escondida|01310|-23\.5|-46\.6/.test(md), md);
+  assert.ok(!md.includes(curated[0].name) && !md.includes(curated[5].name));
 });
