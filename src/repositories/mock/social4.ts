@@ -4,6 +4,7 @@
  */
 import { demoPhoto } from '@/lib/demoPhotos';
 import * as db from '@/mocks/data';
+import { mockCall } from './testHooks';
 import type { CheckinVisibility, EventPresence, GroupLocation, Story, StoryGroup } from '@/types/domain';
 import type { CheckinsRepository, GroupsRepository, ProfilesRepository, StoriesRepository } from '../types';
 
@@ -29,6 +30,7 @@ export const mockCheckins: CheckinsRepository = {
   },
   async checkIn(eventId, visibility, revealMinutes) {
     await delay();
+    mockCall('checkIn');
     const m = checkins.get(eventId) ?? new Map();
     m.set(ME, { visibility, revealAt: revealMinutes > 0 ? new Date(Date.now() + revealMinutes * 60_000).toISOString() : null, createdAt: new Date().toISOString() });
     checkins.set(eventId, m);

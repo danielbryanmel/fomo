@@ -230,19 +230,35 @@ export async function readOnce(): Promise<GeoPoint | null> {
 
 /** Leitura precisa e fresca para validar relato no local (não usa cache). */
 export async function readPreciseOnce(): Promise<GeoPoint | null> {
+  return (await readPreciseFix())?.point ?? null;
+}
+
+/** Como readPreciseOnce, mas devolve também a precisão (R2a: o relato decide se a leitura do "Tô aqui" ainda serve). */
+export async function readPreciseFix(): Promise<Fix | null> {
   try {
     // web: a própria leitura pede a permissão (pedir antes gerava DOIS pedidos no iPhone)
     if (Platform.OS === 'web') {
       const f = await webBestFix(10000);
       if (f) void remember(f);
-      return f?.point ?? null;
+      return f;
     }
     const perm = await Location.requestForegroundPermissionsAsync();
     if (!perm.granted) return null;
     const cur = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-    return { latitude: cur.coords.latitude, longitude: cur.coords.longitude };
+    return { point: { latitude: cur.coords.latitude, longitude: cur.coords.longitude }, accuracyM: cur.coords.accuracy != null ? Math.round(cur.coords.accuracy) : null };
   } catch {
     return null;
+  }
+}
+
+/** Depois de uma leitura que falhou: foi a permissão negada (denied) ou o aparelho não conseguiu (unavailable)? */
+export async function locationFailureReason(): Promise<'denied' | 'unavailable'> {
+  try {
+    if (Platform.OS === 'web') return (await permissionState()) === 'denied' ? 'denied' : 'unavailable';
+    const perm = await Location.getForegroundPermissionsAsync();
+    return perm.granted ? 'unavailable' : 'denied';
+  } catch {
+    return 'unavailable';
   }
 }
 

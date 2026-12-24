@@ -59,6 +59,9 @@ export function ConsentHost() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // R2a: a folha sobe por baixo do dedo. Um toque duplo no botão que a abriu caía em "Agora não" (mesma altura)
+  // e recusava os Termos sem a pessoa ver. Fechar sem aceitar só vale depois de um instante.
+  const openedAt = useRef(0);
   useEffect(() => {
     registerConsentPrompt(
       () =>
@@ -68,6 +71,7 @@ export function ConsentHost() {
           setTerms(false);
           setError(null);
           setReading(false);
+          openedAt.current = Date.now();
           setOpen(true);
         }),
     );
@@ -86,6 +90,7 @@ export function ConsentHost() {
   }, [path, reading]);
 
   function finish(ok: boolean) {
+    if (!ok && Date.now() - openedAt.current < 600) return;
     pending.current?.(ok);
     pending.current = null;
     setOpen(false);

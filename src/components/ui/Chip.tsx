@@ -12,6 +12,8 @@ type Props = {
   disabled?: boolean;
   /** Lugar para um ponto/ícone antes do rótulo (ex.: o ponto lima de "Agora"). */
   leading?: ReactNode;
+  /** 'radio' dentro de um grupo de escolha única (accessibilityRole="radiogroup"): leitor de tela anuncia "marcado". */
+  role?: 'button' | 'radio';
   demoState?: DemoState;
 };
 
@@ -20,7 +22,7 @@ type Props = {
  * (a faixa transparente em volta conta como toque, inclusive na web, onde hitSlop não existe).
  * Selecionado = fundo branco, texto preto (no claro, o inverso).
  */
-export function Chip({ label, selected, onPress, disabled, leading, demoState }: Props) {
+export function Chip({ label, selected, onPress, disabled, leading, role = 'button', demoState }: Props) {
   const [down, setDown] = useState(false);
   const pressed = (down || demoState === 'pressed') && !disabled;
   const bg = selected ? (pressed ? colors.selectedPressed : colors.selected) : pressed ? colors.surfaceRaised : colors.surface;
@@ -32,8 +34,9 @@ export function Chip({ label, selected, onPress, disabled, leading, demoState }:
       onPressOut={() => setDown(false)}
       disabled={disabled}
       scaleTo={0.96}
-      accessibilityRole="button"
-      accessibilityState={{ selected: !!selected, disabled: !!disabled }}
+      accessibilityRole={role}
+      accessibilityState={role === 'radio' ? { checked: !!selected, disabled: !!disabled } : { selected: !!selected, disabled: !!disabled }}
+      {...(role === 'radio' ? { 'aria-checked': !!selected } : null)}
       dataSet={{ focusring: '1' }}
       style={[styles.hit, demoState === 'focus' && styles.focusDemo]}
     >

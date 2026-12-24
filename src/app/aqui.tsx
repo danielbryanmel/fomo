@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Appear } from '@/components/motion';
 import { Button, Screen, StateView, Text, useToast } from '@/components/ui';
-import { readPreciseOnce } from '@/features/location/useLocation';
+import { readPreciseFix } from '@/features/location/useLocation';
+import { rememberPresenceFix } from '@/features/presence/presenceFix';
 import { nearbyNightPlaces, searchPlaces, type OsmPlace } from '@/features/places/osm';
 import { distanceM } from '@/lib/geo';
 import { repositories } from '@/repositories';
@@ -35,8 +36,11 @@ export default function HereScreen() {
 
   const locate = useCallback(async () => {
     setLocState('loading');
-    const p = await readPreciseOnce();
-    if (!p) return setLocState('denied');
+    const f = await readPreciseFix();
+    if (!f) return setLocState('denied');
+    const p = f.point;
+    // R2a: esta leitura vale para o relato logo depois do check-in (memória, 3 min), sem pedir a localização de novo
+    rememberPresenceFix(p, f.accuracyM);
     setMe(p);
     setLocState('ok');
     setLoading(true);
