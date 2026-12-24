@@ -102,3 +102,14 @@ test('relatório: aproveitáveis = só candidatos limpos; amostra determinístic
   assert.ok(r.report.amostra.length > 0 && r.report.amostra.length <= 40);
   assert.deepEqual(runPipeline(rows, curated, { release: REL, scope: 'teste' }).report.amostra, r.report.amostra);
 });
+
+test('campos longos do Overture são cortados para caber nas regras da tabela (achado da cidade inteira)', () => {
+  const longo = (n) => 'x'.repeat(n);
+  const row = { id: 'long-0000000001', nome: longo(250), cat: 'bar', confidence: 0.9, lat: -23.55, lon: -46.63, release: '2026-12-16.0',
+    enderecos: [{ freeform: longo(400), locality: longo(200), postcode: '01310-100 / 01310-200 / 01310-300' }], sites: [], telefones: ['1'], redes: [],
+    fontes: [{ dataset: 'meta', record_id: 'r', property: '', license: 'CDLA-Permissive-2.0' }] };
+  const { rows } = runPipeline([row], curated, { release: '2026-12-16.0', scope: 'teste-longo' });
+  const r = rows.find((x) => x.external_id === row.id);
+  assert.ok(r.name.length <= 200 && r.address.length <= 300 && r.locality.length <= 120);
+  assert.ok(r.postcode === null || r.postcode.length <= 20);
+});

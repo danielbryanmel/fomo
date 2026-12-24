@@ -87,6 +87,7 @@ const GRAVE = new Set(['coordenada_fora_de_sp', 'nome_curto', 'nome_de_empresa',
 export function classify(overture, venues, { release, batchId = randomUUID(), idFor = () => randomUUID() } = {}) {
   const rows = [], sources = [], excluded = [];
   const seen = new Map(); // external_id → row (o mesmo id duas vezes no arquivo)
+  const cep = (v) => { if (!v) return null; const m = String(v).match(/\d{5}-?\d{3}/); return m ? m[0] : String(v).length <= 20 ? String(v) : null; };
   const sorted = [...overture].sort((a, b) => b.confidence - a.confidence || String(a.id).localeCompare(String(b.id)));
   for (const r of sorted) {
     if (!KIND[r.cat]) continue; // fora do escopo desta fase (ex.: restaurante)
@@ -96,7 +97,9 @@ export function classify(overture, venues, { release, batchId = randomUUID(), id
     const row = {
       id: idFor(r.id), batch_id: batchId, provider: 'overture', external_id: r.id, name: String(r.nome ?? '').slice(0, 200),
       source_category: r.cat, fomo_kind: KIND[r.cat], confidence: Number(r.confidence.toFixed(4)), latitude: r.lat, longitude: r.lon,
-      address: a.freeform ? String(a.freeform).slice(0, 300) : null, locality: a.locality ?? null, postcode: a.postcode ?? null,
+      address: a.freeform ? String(a.freeform).slice(0, 300) : null, locality: a.locality ? String(a.locality).slice(0, 120) : null,
+      // CEP: o Overture às vezes junta vários; fica o primeiro no formato brasileiro, ou nada (nunca derruba a importação)
+      postcode: cep(a.postcode),
       websites: arr(r.sites), phones: arr(r.telefones), socials: arr(r.redes), release, last_seen_release: release,
       status: 'candidate', matched_venue_id: null, duplicate_of: null, match_score: null, match_reason: null, review_flags: flags,
     };
