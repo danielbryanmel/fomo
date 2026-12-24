@@ -1,0 +1,16 @@
+{
+  "step": "3",
+  "migration": "20261220000300_private_exec_hardening.sql",
+  "keys": [
+    "f:private.dispatch_push()",
+    "f:private.enqueue_push_from_notification()",
+    "f:private.reward_inviter_checkin()",
+    "f:private.reward_inviter_post()"
+  ],
+  "after": {
+    "f:private.dispatch_push()": "cf627e5c3cf640d0",
+    "f:private.enqueue_push_from_notification()": "341a5720fb0221bb",
+    "f:private.reward_inviter_checkin()": "c8eb72ff76c35628",
+    "f:private.reward_inviter_post()": "c8eb721d16d635df"
+  }
+}

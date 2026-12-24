@@ -283,8 +283,15 @@ export type Venue = {
 export type VenueTag = { slug: string; label: string };
 
 /** Estado ao vivo de um lugar (agregado no servidor; nunca traz quem relatou). */
+export type LiveConfidence = 'alta' | 'media' | 'baixa';
+
 export type VenueLive = {
+  /** Pessoas distintas com relato válido (um voto por pessoa — 1.1). */
   reportsCount: number;
+  /** Total bruto de relatos válidos (a mesma pessoa pode repetir). */
+  reportsTotal?: number;
+  /** Calculado no servidor a partir de pessoas e idade; null sem relato. */
+  confidence?: LiveConfidence | null;
   /** Mínimo de relatos para o servidor mostrar lotação. */
   minReports: number;
   lastReportAt: ISODateString | null;
@@ -311,6 +318,29 @@ export type LiveVenuesResult = {
   /** Até quanto tempo o relato é "recente" (min); depois, "envelhecendo". */
   freshMin: number;
   venues: LiveVenue[];
+};
+
+/** Bloco "Agora" da ficha do lugar (venue_live). */
+/** "Amigos lá agora" (1.1): só amigos mútuos com check-in visível; os demais só como contagem (≥ 3). Sem localização. */
+export type VenueFriendNow = { id: string; username: string; displayName: string | null; avatarUrl: string | null; sinceMin: number };
+export type VenueFriendsNow = {
+  venueId: string;
+  serverTime: ISODateString;
+  ttlMin: number;
+  friends: VenueFriendNow[];
+  othersCount: number | null;
+  me: { sinceMin: number; visibility: 'public' | 'friends' | 'followers' | 'private' } | null;
+};
+
+export type VenueNow = {
+  venueId: string;
+  serverTime: ISODateString;
+  ttlMin: number;
+  freshMin: number;
+  live: VenueLive;
+  /** Só horas com relato (nada inventado), um voto por pessoa por hora. */
+  timeline: { hour: string; crowd: CrowdLevel; people: number }[];
+  checkinsNow: number | null;
 };
 
 export type LiveVenueQuery = { bounds: GeoBounds; origin: GeoPoint | null; chip: string | null; query: string };

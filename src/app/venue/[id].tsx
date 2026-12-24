@@ -8,6 +8,7 @@ import { PostGrid } from '@/components/post/PostGrid';
 import { Appear } from '@/components/motion';
 import { Button, Screen, Skeleton, StateView, Text, useToast } from '@/components/ui';
 import { VENUE_KIND } from '@/features/venues/labels';
+import { VenueNowBlock } from '@/features/venues/VenueNowBlock';
 import { useAsync } from '@/hooks/useAsync';
 import { repositories } from '@/repositories';
 import { colors, radius, spacing } from '@/theme';
@@ -93,6 +94,8 @@ export default function VenueScreen() {
             </Text>
           ) : null}
         </Appear>
+
+        <VenueNowBlock venueId={v.id} />
 
         {isMod ? (
           <Text variant="caption" tone="muted" onPress={() => void takeDown()} accessibilityRole="button" style={{ textDecorationLine: 'underline' }}>

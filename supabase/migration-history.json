@@ -51,7 +51,10 @@
     "20261219000100_app_events_map_ready.sql": { "prod": "20261219224011", "sha": "5eb71e8edbabdec58a8e56c0ce30a42a" },
     "20261219000200_venues_live_perf.sql": { "prod": "20261219224117", "sha": "15a704888c611d7f57c6d4856e2440a4" },
     "20261219000300_app_events_optout.sql": { "prod": "20261219224342", "sha": "efa4b52746ccc6a0bfc62ab574cd7425" },
-    "20261221000100_profile_privacy.sql": { "prod": null }
+    "20261220000100_ao_vivo.sql": { "prod": null },
+    "20261220000200_amigos_agora.sql": { "prod": null },
+    "20261220000300_private_exec_hardening.sql": { "prod": null },
+    "20261221000100_profile_privacy.sql": { "prod": "20261224002214", "sha": "645a7bf15b077b9e040e099c6a543143" }
   },
   "prodOnly": {
     "20261122220436": "seed_config: dados de configuração, hoje em supabase/seed.sql",

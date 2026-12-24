@@ -64,6 +64,7 @@ import { mockGroups, mockMessages, mockProfilesExtra } from './social2';
 import { mockCheckins, mockGroupsSafety, mockStories, mockSuggest } from './social4';
 
 const ME = db.CURRENT_USER_ID;
+let mockHereAt: string | null = null; // demonstração: lugar do último check-in desta sessão
 const PAGE_SIZE = 5;
 const delay = (ms = 350) => new Promise((r) => setTimeout(r, ms));
 
@@ -561,6 +562,31 @@ export const mockRepositories: Repositories = {
         .sort((a, z) => Number(z.live.reportsCount > 0) - Number(a.live.reportsCount > 0) || (a.distanceM ?? 0) - (z.distanceM ?? 0));
       return { serverTime: new Date(now).toISOString(), ttlMin: LIVE_RULES.reportTtlMin, freshMin: 30, venues };
     },
+    async live(venueId) {
+      // demonstração: reaproveita o mapa vivo fictício; sem linha do tempo inventada
+      const v = VENUES.find((x) => x.id === venueId);
+      if (!v) return null;
+      const pad = 0.01;
+      const r = await mockRepositories.venues.liveInBounds({ bounds: { north: v.latitude + pad, south: v.latitude - pad, east: v.longitude + pad, west: v.longitude - pad }, origin: null, chip: null, query: '' });
+      const it = r.venues.find((x) => x.id === venueId);
+      if (!it) return null;
+      const people = it.live.reportsCount;
+      const age = it.live.lastReportAt ? (Date.now() - Date.parse(it.live.lastReportAt)) / 60000 : 999;
+      const confidence = people === 0 ? null : people >= 3 && age < 30 ? 'alta' : people >= 2 && age < 60 ? 'media' : 'baixa';
+      return { venueId, serverTime: r.serverTime, ttlMin: r.ttlMin, freshMin: r.freshMin, live: { ...it.live, reportsTotal: people, confidence }, timeline: [], checkinsNow: null };
+    },
+    async friendsNow(venueId) {
+      // demonstração: lugares com relato agora mostram 2 amigos fictícios; "Saí" vale só nesta sessão
+      await delay(70);
+      const now = await mockRepositories.venues.live(venueId);
+      if (!now) return null;
+      const on = now.live.reportsCount > 0 && (now.live.crowd ?? 0) >= 3; // demonstração coerente: amigos onde está cheio
+      const friends = on ? db.profiles.filter((u) => u.id !== ME).slice(0, 2)
+        .map((u, i) => ({ id: u.id, username: u.username, displayName: u.displayName, avatarUrl: u.avatarUrl, sinceMin: 12 + i * 31 })) : [];
+      return { venueId, serverTime: new Date().toISOString(), ttlMin: 180, friends, othersCount: on ? 4 : null,
+        me: mockHereAt === venueId ? { sinceMin: 5, visibility: 'friends' as const } : null };
+    },
+    async leave(venueId) { await delay(60); if (mockHereAt === venueId) mockHereAt = null; },
     async tags() {
       await delay(30);
       return MOCK_TAGS.map(({ slug, label }) => ({ slug, label }));
