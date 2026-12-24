@@ -192,6 +192,12 @@ function circle(p: GeoPoint, meters: number): GeoJSON.FeatureCollection {
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
+/** Densidade do canvas do mapa: a da tela, no máximo 2. */
+export const MAX_MAP_PIXEL_RATIO = 2;
+export function mapPixelRatio(dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1, max = MAX_MAP_PIXEL_RATIO) {
+  return Math.max(1, Math.min(dpr, max));
+}
+
 /** Cores cruas da camada de base (a pintura do MapLibre não lê variáveis CSS). */
 const baseColors = (mode: 'dark' | 'light') => {
   const c = mode === 'light' ? lightColors : darkColors;
@@ -480,6 +486,9 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
     const map = new maplibregl.Map({
       container: el,
       style: FOMO_MAP_STYLE,
+      // Telas 3x: o canvas do mapa desenha em 2x (≈44% menos pixels por quadro). Pins, nomes e etiquetas do FOMO são
+      // HTML e continuam na nitidez total da tela; só o fundo (ruas, quadras) fica em 2x. Medido: docs/mapa-desempenho.md
+      pixelRatio: mapPixelRatio(),
       bounds: [[r.longitude - r.longitudeDelta / 2, r.latitude - r.latitudeDelta / 2], [r.longitude + r.longitudeDelta / 2, r.latitude + r.latitudeDelta / 2]],
       fitBoundsOptions: { padding: pad() },
       minZoom: 9,
