@@ -52,15 +52,22 @@ jobs:
           cmp out/run1/importar.sql out/run2/importar.sql
           cmp out/run1/relatorio.json out/run2/relatorio.json
       - name: Importar num banco descartável — PGlite
-        run: node scripts/places/import-check.mjs out/run1/importar.sql | tee out/pglite.json
+        run: |
+          set -o pipefail
+          node scripts/places/import-check.mjs out/run1/importar.sql > out/pglite.json 2> out/pglite.err || { grep -E '^(error|Error)' out/pglite.err | head -3 >> out/pglite.json; tail -c 600 out/pglite.err | grep -v '^ *at ' >> out/pglite.json; exit 1; }
+          cat out/pglite.json
       - name: Importar num banco descartável — PostgreSQL 17
         env: { DATABASE_URL: 'postgres://postgres:teste@localhost:5432/base' }
-        run: node scripts/places/import-check.mjs out/run1/importar.sql | tee out/pg17.json
+        run: |
+          set -o pipefail
+          node scripts/places/import-check.mjs out/run1/importar.sql > out/pg17.json 2> out/pg17.err || { grep -E '^(error|Error)' out/pg17.err | head -3 >> out/pg17.json; tail -c 600 out/pg17.err | grep -v '^ *at ' >> out/pg17.json; exit 1; }
+          cat out/pg17.json
       - name: Testes do banco também em PostgreSQL 17
         env: { DATABASE_URL: 'postgres://postgres:teste@localhost:5432/testes' }
         run: |
           PGPASSWORD=teste psql -h localhost -U postgres -d base -c 'create database testes'
-          cd supabase/tests && node run.mjs | tail -3
+          set -o pipefail
+          cd supabase/tests && node run.mjs | tail -3 | tee ../../out/pg17-testes.txt
       - name: Relatório
         if: always()
         run: |
@@ -70,6 +77,7 @@ jobs:
             echo '```'; cat out/digital.txt out/hashes.txt 2>/dev/null; echo '```'
             echo '**PGlite:**'; echo '```json'; cat out/pglite.json 2>/dev/null; echo '```'
             echo '**PostgreSQL 17:**'; echo '```json'; cat out/pg17.json 2>/dev/null; echo '```'
+            echo '**Suíte do banco em PostgreSQL 17:**'; echo '```'; cat out/pg17-testes.txt 2>/dev/null; echo '```'
           } > out/relatorio-final.md
           cat out/relatorio-final.md >> "$GITHUB_STEP_SUMMARY"
       - name: Comentar no PR

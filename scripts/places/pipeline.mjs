@@ -150,7 +150,7 @@ export function fullReport({ rows, excluded }, curated, { release, scope, input 
 export function reportMarkdown(r) {
   const t = (o) => Object.entries(o).map(([k, v]) => `| ${k} | ${v} |`).join('\n');
   return [`## Base de lugares · ${r.escopo} · Overture ${r.release}`, '',
-    `Entrada: **${r.entrada}** · gravéveis: **${r.gravaveis}** · aproveitáveis (candidatos limpos): **${r.aproveitaveis}** · excluídos por licença: ${r.excluidos_por_licenca} · duplicatas internas: ${r.duplicatas_internas}`,
+    `Entrada: **${r.entrada}** · graváveis: **${r.gravaveis}** · aproveitáveis (candidatos limpos): **${r.aproveitaveis}** · excluídos por licença: ${r.excluidos_por_licenca} · duplicatas internas: ${r.duplicatas_internas}`,
     `Curados achados na base: **${r.curados.achados_na_base} de ${r.curados.total}**`, '',
     '| Estado | n |\n| --- | ---: |', t(r.estado), '',
     '| Tipo (aproveitáveis) | n |\n| --- | ---: |', t(r.tipo_aproveitaveis), '',
