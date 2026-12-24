@@ -13,7 +13,7 @@ import type { Repositories } from '../types';
 import { demoPhoto, isDemoPath } from '@/lib/demoPhotos';
 import { groupsRepo, messagesRepo, profilesExtra } from './social2';
 import { checkinsRepo, groupsSafety, profilesSuggest, storiesRepo } from './social4';
-import { friendlyError, presenceOf, toCategory, toEventView, toLive, toMapEvent, toPost, toProfile } from './mappers';
+import { friendlyError, PROFILE_COLS, presenceOf, toCategory, toEventView, toLive, toMapEvent, toPost, toProfile } from './mappers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
@@ -34,8 +34,23 @@ function check<T>(res: { data: T; error: unknown }): T {
   return res.data;
 }
 
+/** Própria linha completa por my_profile() (1.2). Enquanto o banco ainda não tem a função (app publicado antes da
+ * migração), cai na leitura direta antiga das mesmas colunas: publicação sem janela de indisponibilidade. */
+async function myProfileRow(): Promise<Row> {
+  const r = await sb().rpc('my_profile');
+  if (!r.error && r.data) return r.data as Row;
+  if (r.error && (r.error.code === 'PGRST202' || /my_profile/.test(r.error.message))) {
+    const me = await uid(); // legado pré-1.2: só roda enquanto o banco não tem my_profile (depois, o banco recusa)
+    return check(await sb().from('profiles')
+      .select('display_name, bio, city, avatar_url, is_private, default_checkin_visibility, is_moderator, username_changes, discreet_mode, push_nudges, pronoun')
+      .eq('id', me).single()) as Row;
+  }
+  if (r.error) throw friendlyError(r.error);
+  throw new Error('Perfil não encontrado.');
+}
+
 const POST_SELECT = `*,
-  author:profiles!posts_author_id_fkey(*),
+  author:profiles!posts_author_id_fkey(${PROFILE_COLS}),
   event:events(*, category:event_categories(*)),
   category:event_categories(*),
   media:post_media(storage_path, width, height, position),
@@ -102,7 +117,6 @@ const toSettings = (r: Row): ProfileSettings => ({
   usernameChangesLeft: Math.max(0, 1 - (r.username_changes ?? 0)),
   discreetMode: !!r.discreet_mode,
 });
-const SETTINGS_COLS = 'display_name, bio, city, avatar_url, is_private, default_checkin_visibility, is_moderator, username_changes, discreet_mode';
 
 const EVENT_SELECT = '*, category:event_categories(*)';
 
@@ -162,7 +176,7 @@ export const supabaseRepositories: Repositories = {
       return toEventView(row, !!saved.data);
     },
     async listReviews(eventId) {
-      const rows = check(await sb().from('reviews').select('*, author:profiles!reviews_author_id_fkey(*)').eq('event_id', eventId).order('created_at', { ascending: false }).limit(30)) as Row[];
+      const rows = check(await sb().from('reviews').select(`*, author:profiles!reviews_author_id_fkey(${PROFILE_COLS})`).eq('event_id', eventId).order('created_at', { ascending: false }).limit(30)) as Row[];
       return rows.map(toReview);
     },
     async toggleSave(eventId) {
@@ -213,7 +227,7 @@ export const supabaseRepositories: Repositories = {
     },
     async myReview(eventId) {
       const me = await uid();
-      const r = check(await sb().from('reviews').select('*, author:profiles!reviews_author_id_fkey(*)').eq('event_id', eventId).eq('author_id', me).maybeSingle()) as Row | null;
+      const r = check(await sb().from('reviews').select(`*, author:profiles!reviews_author_id_fkey(${PROFILE_COLS})`).eq('event_id', eventId).eq('author_id', me).maybeSingle()) as Row | null;
       return r ? toReview(r) : null;
     },
     async saveReview(eventId, rating, body, aspects = []) {
@@ -222,7 +236,7 @@ export const supabaseRepositories: Repositories = {
       const q = existing.data
         ? sb().from('reviews').update({ rating, body: body?.trim() || null, aspects }).eq('id', existing.data.id)
         : sb().from('reviews').insert({ author_id: me, event_id: eventId, rating, body: body?.trim() || null, aspects });
-      const r = check(await q.select('*, author:profiles!reviews_author_id_fkey(*)').single()) as Row;
+      const r = check(await q.select(`*, author:profiles!reviews_author_id_fkey(${PROFILE_COLS})`).single()) as Row;
       return toReview(r);
     },
   },
@@ -346,15 +360,15 @@ export const supabaseRepositories: Repositories = {
   profiles: {
     async me() {
       const me = await uid();
-      const row = check(await sb().from('profiles').select('*').eq('id', me).single()) as Row;
+      const row = check(await sb().from('profiles').select(PROFILE_COLS).eq('id', me).single()) as Row;
       return relationshipFor(toProfile(row));
     },
     async getByUsername(username) {
-      const row = check(await sb().from('profiles').select('*').ilike('username', username).maybeSingle()) as Row | null;
+      const row = check(await sb().from('profiles').select(PROFILE_COLS).ilike('username', username).maybeSingle()) as Row | null;
       return row ? relationshipFor(toProfile(row)) : null;
     },
     async listReviews(userId) {
-      const rows = check(await sb().from('reviews').select('*, author:profiles!reviews_author_id_fkey(*)').eq('author_id', userId).order('created_at', { ascending: false }).limit(30)) as Row[];
+      const rows = check(await sb().from('reviews').select(`*, author:profiles!reviews_author_id_fkey(${PROFILE_COLS})`).eq('author_id', userId).order('created_at', { ascending: false }).limit(30)) as Row[];
       return rows.map(toReview);
     },
     async toggleFollow(userId) {
@@ -366,8 +380,9 @@ export const supabaseRepositories: Repositories = {
       return ins.status;
     },
     async settings() {
-      const me = await uid();
-      return toSettings(check(await sb().from('profiles').select(SETTINGS_COLS).eq('id', me).single()) as Row);
+      await uid();
+      // colunas privadas (modo discreto, visibilidade padrão, moderação) só pela própria linha, no servidor (1.2)
+      return toSettings(await myProfileRow());
     },
     async updateSettings(patch) {
       const me = await uid();
@@ -378,9 +393,8 @@ export const supabaseRepositories: Repositories = {
       if (patch.avatarUrl !== undefined) upd.avatar_url = patch.avatarUrl;
       if (patch.isPrivate !== undefined) upd.is_private = patch.isPrivate;
       if (patch.defaultCheckinVisibility !== undefined) upd.default_checkin_visibility = patch.defaultCheckinVisibility;
-      const row = check(await sb().from('profiles').update(upd).eq('id', me)
-        .select(SETTINGS_COLS).single()) as Row;
-      return toSettings(row);
+      check(await sb().from('profiles').update(upd).eq('id', me));
+      return toSettings(await myProfileRow());
     },
     async uploadAvatar(photo) {
       const me = await uid();
@@ -439,7 +453,7 @@ export const supabaseRepositories: Repositories = {
     async listComments(postId) {
       const me = await uid();
       const [rows, post] = await Promise.all([
-        sb().from('comments').select('id, post_id, body, created_at, author_id, author:profiles!comments_author_id_fkey(*)').eq('post_id', postId).order('created_at').limit(200),
+        sb().from('comments').select(`id, post_id, body, created_at, author_id, author:profiles!comments_author_id_fkey(${PROFILE_COLS})`).eq('post_id', postId).order('created_at').limit(200),
         sb().from('posts').select('author_id').eq('id', postId).maybeSingle(),
       ]);
       const postAuthor = post.data?.author_id;
@@ -448,7 +462,7 @@ export const supabaseRepositories: Repositories = {
     async addComment(postId, body) {
       const me = await uid();
       const r = check(await sb().from('comments').insert({ post_id: postId, author_id: me, body: body.trim() })
-        .select('id, post_id, body, created_at, author_id, author:profiles!comments_author_id_fkey(*)').single()) as Row;
+        .select(`id, post_id, body, created_at, author_id, author:profiles!comments_author_id_fkey(${PROFILE_COLS})`).single()) as Row;
       return toComment(r, me, null);
     },
     async deleteComment(commentId) {
@@ -456,7 +470,7 @@ export const supabaseRepositories: Repositories = {
     },
     async notifications() {
       const rows = check(await sb().from('notifications')
-        .select('id, type, entity_type, entity_id, read_at, created_at, actor:profiles!notifications_actor_id_fkey(*)')
+        .select(`id, type, entity_type, entity_id, read_at, created_at, actor:profiles!notifications_actor_id_fkey(${PROFILE_COLS})`)
         .order('created_at', { ascending: false }).limit(60)) as Row[];
       // nome do grupo nas notificações de grupo ("vai no Sextou no Baile"); RLS só devolve grupos de que faço parte
       const gids = [...new Set(rows.filter((r) => r.entity_type === 'group' && r.entity_id).map((r) => r.entity_id as string))];
@@ -495,7 +509,7 @@ export const supabaseRepositories: Repositories = {
     },
     async followRequests() {
       const me = await uid();
-      const rows = check(await sb().from('follows').select('follower:profiles!follows_follower_id_fkey(*)')
+      const rows = check(await sb().from('follows').select(`follower:profiles!follows_follower_id_fkey(${PROFILE_COLS})`)
         .eq('followee_id', me).eq('status', 'pending').order('created_at', { ascending: false })) as Row[];
       return rows.filter((r) => r.follower).map((r) => toProfile(r.follower));
     },

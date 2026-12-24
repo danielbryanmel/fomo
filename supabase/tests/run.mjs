@@ -942,6 +942,38 @@ ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.e
   await db.query('update profiles set is_demo = false where id = $1', [DM]);
 }
 
+// ── 1.2 Privacidade dos perfis: colunas privadas fora da API para anon e para outras contas
+{
+  const PRIV = ['discreet_mode', 'invited_by', 'invite_rewarded', 'default_checkin_visibility', 'push_nudges', 'pronoun', 'is_moderator', 'username_changes', 'updated_at'];
+  for (const c of PRIV) {
+    ok(`1.2 perfil: visitante sem conta não lê ${c}`, !!(await fails('anon', `select ${c} from profiles limit 1`)));
+    ok(`1.2 perfil: outra conta não lê ${c} (nem a própria, direto)`, !!(await fails(A, `select ${c} from profiles where id <> auth.uid() limit 1`))
+      && !!(await fails(A, `select ${c} from profiles where id = auth.uid()`)));
+  }
+  ok('1.2 perfil: "select *" não abre colunas privadas', !!(await fails('anon', 'select * from profiles limit 1')) && !!(await fails(B, 'select * from profiles limit 1')));
+  const pub = await as('anon', 'select id, username, display_name, avatar_url, bio, city, is_private, level, xp, credibility_score, total_experiences, total_reviews, followers_count, following_count, created_at, is_demo from profiles');
+  ok('1.2 perfil: colunas públicas seguem legíveis sem conta (prévias e convites)', pub.rows.length > 0);
+  ok('1.2 perfil: prévia de post sem conta (como api/og.js) continua funcionando',
+    !(await fails('anon', 'select p.body, pr.username from posts p left join profiles pr on pr.id = p.author_id limit 1')));
+  const mine = (await one(B, 'select my_profile() j')).j;
+  ok('1.2 perfil: my_profile devolve a própria linha completa', mine.id === B && 'discreet_mode' in mine && 'default_checkin_visibility' in mine);
+  ok('1.2 perfil: my_profile não existe para visitante sem conta', !!(await fails('anon', 'select my_profile()')));
+  ok('1.2 perfil: auxiliar interno fechado', !!(await fails(A, "select private.public_profile_json('{}')")));
+  // as 8 funções que devolviam o perfil inteiro de outras pessoas
+  const leaks = (j) => PRIV.filter((c) => JSON.stringify(j).includes(`"${c}"`));
+  const sug = (await one(A, 'select suggested_people(30) j')).j;
+  ok('1.2 perfil: sugestões sem colunas privadas', Array.isArray(sug) && leaks(sug).length === 0, leaks(sug).join());
+  const inb = (await one(A, 'select inbox() j')).j;
+  ok('1.2 perfil: conversas sem colunas privadas', leaks(inb).length === 0 && (inb.length === 0 || !!(inb[0].other ?? inb[0].members)), leaks(inb).join());
+  const tray = (await one(A, 'select stories_tray() j')).j;
+  ok('1.2 perfil: stories sem colunas privadas', leaks(tray).length === 0, leaks(tray).join());
+  const src = (await db.query(`select string_agg(p.proname, ',') f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and regexp_replace(p.prosrc, 'public_profile_json\\(to_jsonb\\([a-z]+\\)\\)', '', 'g') ~ 'to_jsonb\\(\\s*(p|c|pr|prof|u)\\s*\\)' and p.prosrc ~ 'profiles' and p.proname <> 'my_profile'`)).rows[0].f;
+  ok('1.2 perfil: nenhuma função privilegiada devolve o perfil inteiro de outra pessoa', !src, src);
+  ok('1.2 perfil: a própria pessoa ainda edita o perfil', !(await fails(B, "update profiles set bio = 'oi' where id = auth.uid()"))
+    && (await one(B, 'select my_profile() j')).j.bio === 'oi');
+}
+
 // ── Termos exigidos no servidor (sem atalho pelo app)
 const GATED_RPC = ['add_place', 'add_to_group_chat', 'check_in', 'create_group', 'create_group_chat', 'create_poll', 'create_post',
   'create_story', 'invite_to_group', 'open_venue_night', 'reply_story', 'share_group_location', 'start_conversation',
@@ -952,7 +984,7 @@ const EXEMPT_RPC = ['accept_terms', 'answer_invite', 'arrived_home', 'change_use
   'set_preferences', 'set_pronoun', 'set_push_nudges', 'set_usage_metrics', 'toggle_story_like', 'view_story'];
 const READ_RPC = ['beta_metrics', 'conversation_info', 'event_friends', 'event_going', 'event_presence', 'events_in_bounds', 'feed',
   'founder_spots', 'group_json', 'group_locations_json', 'hall_of_fame', 'hall_showcase', 'inbox', 'live_status', 'my_groups',
-  'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_status', 'my_usage_metrics', 'my_year', 'night_ranking', 'profile_honors',
+  'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_profile', 'my_status', 'my_usage_metrics', 'my_year', 'night_ranking', 'profile_honors',
   'profile_relationship', 'stories_tray', 'story_viewers', 'suggested_people', 'unaccent_text', 'venue_credit', 'venues_live_in_bounds'];
 const GATED_TABLES = ['check_ins', 'comments', 'events', 'messages', 'reviews'];
 const EXEMPT_TABLES = ['blocks', 'follows', 'likes', 'reports', 'review_votes', 'saved_events', 'saved_posts'];

@@ -1,0 +1,32 @@
+{
+  "step": "1",
+  "migration": "20261221000100_profile_privacy.sql",
+  "keys": [
+    "f:private.public_profile_json(j jsonb)",
+    "f:public.conversation_info(p_conv uuid)",
+    "f:public.event_friends(p_event_id uuid)",
+    "f:public.group_json(p_group uuid)",
+    "f:public.group_locations_json(p_group uuid)",
+    "f:public.inbox()",
+    "f:public.my_profile()",
+    "f:public.stories_tray()",
+    "f:public.story_viewers(p_story uuid)",
+    "f:public.suggested_people(p_limit integer)",
+    "g:profiles",
+    "gc:profiles"
+  ],
+  "after": {
+    "f:private.public_profile_json(j jsonb)": "44d05d17e791ebc8",
+    "f:public.conversation_info(p_conv uuid)": "0c6e91f66bf836d9",
+    "f:public.event_friends(p_event_id uuid)": "c863990823a3d306",
+    "f:public.group_json(p_group uuid)": "28064bdb3dce247d",
+    "f:public.group_locations_json(p_group uuid)": "70d8bfa70a64d68b",
+    "f:public.inbox()": "aedd86f13d3c9f0e",
+    "f:public.my_profile()": "598899ad01d60904",
+    "f:public.stories_tray()": "5982c301f96d4ffb",
+    "f:public.story_viewers(p_story uuid)": "3d4d708c7636984e",
+    "f:public.suggested_people(p_limit integer)": "fcb66cec75d81fdb",
+    "g:profiles": "f10de773537349d7",
+    "gc:profiles": "160a40080835f3c9"
+  }
+}

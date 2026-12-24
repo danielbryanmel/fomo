@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // Testes do comparador antes/depois e do mapa de migrações.
 // Rodar: cd supabase/tests && npm ci && cd ../.. && node --test scripts/schema-diff.test.mjs
 // Simula "produção" no PGlite: retrato antes, aplica a migração (às vezes com algo a mais), retrato depois.
@@ -130,7 +131,7 @@ test('mapa: repositório atual está completo e o SQL aplicado da M1 está intac
   const r = checkManifest();
   assert.equal(r.ok, true, r.problems.join('\n'));
   // pendentes = o que ainda não foi aplicado em produção (atualizar a cada passo aplicado)
-  assert.deepEqual(r.pending, ['20261218000100_mapa_vivo.sql', '20261219000100_app_events_map_ready.sql', '20261219000200_venues_live_perf.sql', '20261219000300_app_events_optout.sql']);
+  assert.deepEqual(r.pending, ['20261221000100_profile_privacy.sql']); // 1.0 aplicada em 19/12 (supabase/applied/prod/1.0)
   assert.equal(loadManifest().files[M2].prod !== null, true, 'M2 aplicada em produção em 19/12');
   assert.equal(sqlChecksum(sql(M1)), loadManifest().files[M1].sha);
 });
@@ -188,4 +189,7 @@ test('checksum aceita o arquivo com ou sem a quebra de linha final (como foi env
   assert.equal(a, sqlChecksums('select 1;')[0]);
   assert.notEqual(a, b);
   assert.ok(sqlChecksums('select 1;\n').includes(b));
+  // linhas em branco extras no fim do arquivo, enviadas como uma só quebra (1.0, passo 2)
+  assert.ok(sqlChecksums('select 1;\n\n').includes(createHash('md5').update('select 1;\n').digest('hex')));
 });
+
