@@ -2,17 +2,18 @@ import { useAppSize } from '@/components/web/WebFrame';
 import { Appear } from '@/components/motion';
 import BottomSheet, { BottomSheetFlatList, type BottomSheetFlatListMethods } from '@gorhom/bottom-sheet';
 import { router } from 'expo-router';
-import { CalendarDays, ChevronDown, LocateFixed, Search, SearchX, SlidersHorizontal, X } from 'lucide-react-native';
-import { PressableScale } from '@/components/motion/PressableScale';
-import { LiveNowCard } from '@/features/explore/LiveNowCard';
+import { LocateFixed, SearchX } from 'lucide-react-native';
+import { MapFilterChips } from '@/features/explore/MapFilterChips';
+import { MapNowBlock } from '@/features/explore/MapNowBlock';
+import { MapSearchField } from '@/features/explore/MapSearchField';
+import { MapTopBar } from '@/features/explore/MapTopBar';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FomoLockup } from '@/components/brand/FomoLockup';
 import { LiveEventRow } from '@/components/live/LiveEventRow';
 import { LiveVenueRow } from '@/components/live/LiveVenueRow';
 import { ExploreMap, type ExploreMapHandle } from '@/components/map/ExploreMap';
-import { Button, Chip, IconButton, LiveDot, Skeleton, StateView, Text } from '@/components/ui';
+import { Button, IconButton, StateView, Text } from '@/components/ui';
 import { activeFilterCount, FilterSheet } from '@/features/explore/FilterSheet';
 import { PlacePicker } from '@/features/explore/PlacePicker';
 import { useExploreMap } from '@/features/explore/useExploreMap';
@@ -25,7 +26,7 @@ import { BasePeekCard } from '@/features/map/BasePeekCard';
 import { useAsync } from '@/hooks/useAsync';
 import { DEFAULT_REGION, regionAround } from '@/lib/geo';
 import { repositories } from '@/repositories';
-import { colors, controlHeight, radius, spacing, TAB_BAR_SPACE, typography } from '@/theme';
+import { colors, controlHeight, radius, spacing, TAB_BAR_SPACE } from '@/theme';
 import type { MapEvent } from '@/types/domain';
 
 /**
@@ -33,9 +34,11 @@ import type { MapEvent } from '@/types/domain';
  * polegar; o topo só informa (marca + quantos lugares estão ao vivo). Recolhida, a folha mostra busca, filtros e o
  * carrossel "Acontecendo agora"; aberta, a lista completa. Tocar num lugar troca a folha pelo cartão do lugar.
  */
-const COLLAPSED = 268;
-const SNAPS = [COLLAPSED, '50%', '88%'];
+/** Folha recolhida: com o carrossel ao vivo, 276; sem relato agora, só busca, filtros e o convite (R1.1). */
+const COLLAPSED_LIVE = 276;
+const COLLAPSED_QUIET = 204;
 const SNAP_RATIO = [0, 0.5, 0.88];
+// a altura recolhida depende de haver algo ao vivo; as outras duas são fixas
 
 /** Linhas da folha "Agora": lugares (ao vivo primeiro), divisória dos sem relato e, se ligados, os rolês. */
 type Row =
@@ -97,7 +100,10 @@ export default function ExploreScreen() {
 
   const topOverlayH = insets.top + 64;
   const barSpace = TAB_BAR_SPACE - spacing.md + Math.max(insets.bottom - spacing.md, 0);
-  const sheetH = sheetIndex === 0 ? COLLAPSED + barSpace : (height - barSpace) * (SNAP_RATIO[sheetIndex] ?? 0.5) + barSpace;
+  // carregando (esqueleto do carrossel) também usa a altura cheia: evita a folha encolher e crescer de novo na abertura
+  const collapsed = live.liveCount > 0 || (live.loading && !live.items.length) ? COLLAPSED_LIVE : COLLAPSED_QUIET;
+  const snaps = useMemo(() => [collapsed, '50%', '88%'], [collapsed]);
+  const sheetH = sheetIndex === 0 ? collapsed + barSpace : (height - barSpace) * (SNAP_RATIO[sheetIndex] ?? 0.5) + barSpace;
 
   // rolês com fundador presente (anel no pino); atualiza a cada 2 min
   const [founderIds, setFounderIds] = useState<ReadonlySet<string>>(new Set());
@@ -195,100 +201,42 @@ export default function ExploreScreen() {
   const header = (
     <View style={styles.sheetHeader}>
       {/* Busca: no alcance do polegar. Focar abre a folha inteira, para o teclado não cobrir os resultados. */}
-      <View style={styles.searchRow}>
-        <View style={[styles.search, searchFocus && styles.searchOn]}>
-          <Search size={18} color={colors.textSecondary} />
-          <TextInput
-            ref={inputRef}
-            value={searchInput}
-            onChangeText={setSearchInput}
-            onFocus={() => { setSearchFocus(true); openSearch(); }}
-            onBlur={() => setSearchFocus(false)}
-            placeholder={`Buscar em ${placeLabel}`}
-            placeholderTextColor={colors.textMuted}
-            style={styles.input}
-            returnKeyType="search"
-            accessibilityLabel="Buscar lugar por nome ou bairro"
-          />
-          {searchInput ? (
-            <IconButton label="Limpar busca" icon={<X size={18} color={colors.textSecondary} />} onPress={() => setSearchInput('')} />
-          ) : (
-            <Pressable onPress={() => setPlaceOpen(true)} style={styles.placePill} accessibilityRole="button" accessibilityLabel={`Região: ${placeLabel}. Alterar`} {...focusRing}>
-              <Text variant="small" style={styles.placeText} numberOfLines={1}>{placeLabel}</Text>
-              <ChevronDown size={14} color={colors.textSecondary} />
-            </Pressable>
-          )}
-        </View>
-        {searching ? <Button label="Cancelar" variant="ghost" size="md" onPress={cancelSearch} /> : null}
-      </View>
+      <MapSearchField
+        inputRef={inputRef}
+        value={searchInput}
+        onChangeText={setSearchInput}
+        focused={searchFocus}
+        onFocus={() => { setSearchFocus(true); openSearch(); }}
+        onBlur={() => setSearchFocus(false)}
+        placeLabel={placeLabel}
+        onPickPlace={() => setPlaceOpen(true)}
+        searching={searching}
+        onCancel={cancelSearch}
+      />
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipsScroll}>
-        <Chip
-          label={withReport > 0 ? `Agora · ${withReport}` : 'Agora'}
-          selected={liveOnly}
-          leading={<View style={[styles.chipDot, { backgroundColor: liveOnly ? colors.onSelected : colors.liveInk }]} />}
-          onPress={() => {
-            const next = !liveOnly;
-            setLiveOnly(next);
-            setVenueId(null);
-            if (next) repositories.analytics.log('chip_selected', { chip: 'agora' });
-          }}
-        />
-        <Chip label="Tudo" selected={chip === null} onPress={() => setChip(null)} />
-        {(tags.data ?? []).map((t) => (
-          <Chip
-            key={t.slug}
-            label={t.label}
-            selected={chip === t.slug}
-            onPress={() => {
-              const next = chip === t.slug ? null : t.slug;
-              setChip(next);
-              setVenueId(null);
-              if (next) repositories.analytics.log('chip_selected', { chip: next });
-            }}
-          />
-        ))}
-        <Chip
-          label="Rolês"
-          selected={showEvents}
-          leading={<CalendarDays size={14} color={showEvents ? colors.onSelected : colors.chipText} />}
-          onPress={() => { setShowEvents((x) => !x); setSelectedId(null); }}
-        />
-        {showEvents ? (
-          <Chip
-            label={filterCount ? `Filtros · ${filterCount}` : 'Filtros'}
-            selected={filterCount > 0}
-            leading={<SlidersHorizontal size={14} color={filterCount > 0 ? colors.onSelected : colors.chipText} />}
-            onPress={() => setFiltersOpen(true)}
-          />
-        ) : null}
-      </ScrollView>
+      <MapFilterChips
+        liveOnly={liveOnly}
+        onToggleLive={() => {
+          const next = !liveOnly;
+          setLiveOnly(next);
+          setVenueId(null);
+          if (next) repositories.analytics.log('chip_selected', { chip: 'agora' });
+        }}
+        chip={chip}
+        tags={tags.data ?? []}
+        onChip={(next) => {
+          setChip(next);
+          setVenueId(null);
+          if (next) repositories.analytics.log('chip_selected', { chip: next });
+        }}
+        showEvents={showEvents}
+        onToggleEvents={() => { setShowEvents((x) => !x); setSelectedId(null); }}
+        filterCount={filterCount}
+        onFilters={() => setFiltersOpen(true)}
+      />
 
       {/* Prioridade 1: o que está acontecendo agora (só relato real, com idade sempre visível) */}
-      {withLive.length > 0 && !searching ? (
-        <View style={styles.nowBlock}>
-          <View style={styles.nowHead}>
-            <LiveDot />
-            <Text variant="headline" style={styles.flex}>Acontecendo agora</Text>
-            <Text variant="caption" tone="muted">{clock}</Text>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>
-            {nowCards.map((it) => (
-              <LiveNowCard key={it.v.id} item={it} selected={it.v.id === venueId} onPress={() => selectVenue(it.v.id)} />
-            ))}
-          </ScrollView>
-        </View>
-      ) : live.loading && !live.items.length ? (
-        <View style={styles.cards} accessibilityLabel="Carregando lugares" aria-busy>
-          <Skeleton width={232} height={controlHeight.lg + spacing.sm} rounded={radius.button} />
-          <Skeleton width={120} height={controlHeight.lg + spacing.sm} rounded={radius.button} />
-        </View>
-      ) : !searching ? (
-        <View style={styles.quiet}>
-          <Text variant="label" tone="secondary">Ninguém contou como está nesta área ainda · {clock}</Text>
-          <Text variant="caption" tone="muted">Chegou num lugar? Toque nele e conte como está.</Text>
-        </View>
-      ) : null}
+      {!searching ? <MapNowBlock cards={nowCards} selectedId={venueId} onSelect={selectVenue} clock={clock} loading={live.loading && !live.items.length} /> : null}
 
       <View style={styles.listHead}>
         <Text variant="section" style={styles.flex}>{searching && explore.query ? 'Resultados' : liveOnly ? 'Com relato agora' : 'Lugares nesta área'}</Text>
@@ -351,25 +299,7 @@ export default function ExploreScreen() {
       ) : null}
 
       {/* Topo: só informa. Marca à esquerda; à direita, quantos lugares estão ao vivo agora (toque abre a lista). */}
-      <View style={[styles.top, { paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
-        <View style={styles.topRow} pointerEvents="box-none">
-          <FomoLockup size={20} />
-          <View style={styles.flex} pointerEvents="none" />
-          <PressableScale
-            onPress={openList}
-            scaleTo={0.96}
-            dataSet={{ focusring: '1' }}
-            style={[styles.ticker, withReport > 0 && styles.tickerLive]}
-            accessibilityRole="button"
-            accessibilityLabel={withReport > 0 ? `${withReport} ${withReport === 1 ? 'lugar com relato' : 'lugares com relato'} agora nesta área. Ver lista` : 'Ninguém contou ainda nesta área. Ver lugares'}
-          >
-            <View style={[styles.tickerDot, { backgroundColor: withReport > 0 ? colors.liveInk : colors.textMuted }]} />
-            <Text variant="label" style={styles.tickerText}>
-              {withReport > 0 ? `${withReport} ao vivo · ${clock}` : `Sem relato agora · ${clock}`}
-            </Text>
-          </PressableScale>
-        </View>
-      </View>
+      <MapTopBar top={insets.top + spacing.sm} count={withReport} clock={clock} onPress={openList} />
 
       {/* Localização imprecisa (comum no computador ou com GPS desligado): avisa com honestidade */}
       {!location.neighborhood && location.position && (location.accuracyM ?? 0) > 300 ? (
@@ -405,7 +335,7 @@ export default function ExploreScreen() {
       <BottomSheet
         ref={sheetRef}
         index={0}
-        snapPoints={SNAPS}
+        snapPoints={snaps}
         onChange={(i) => setSheetIndex(Math.max(0, i))}
         bottomInset={barSpace}
         style={styles.sheet}
@@ -461,11 +391,12 @@ export default function ExploreScreen() {
         />
       </BottomSheet>
 
-      {/* Lugar tocado: o cartão toma o lugar da folha (mesma base, mesmo raio); "Ver lugar" abre a ficha */}
+      {/* Lugar tocado: o cartão toma o lugar da folha (mesma base, mesmo raio); "Ver lugar" abre a ficha.
+          R1.1: sobe a partir da base (pin → cartão → ficha) e reanima ao trocar de lugar; com "reduzir movimento", só aparece. */}
       {selectedVenue ? (
-        <Appear kind="fade" style={[styles.peek, { bottom: barSpace }]}>
+        <Appear key={selectedVenue.v.id} kind="up" style={[styles.peek, { bottom: barSpace }]}>
           <View onLayout={(e) => setPeekH(e.nativeEvent.layout.height)}>
-            <VenuePeekCard item={selectedVenue} onClose={() => setVenueId(null)} minHeight={COLLAPSED} />
+            <VenuePeekCard item={selectedVenue} onClose={() => setVenueId(null)} minHeight={collapsed} />
           </View>
         </Appear>
       ) : null}
@@ -488,45 +419,13 @@ export default function ExploreScreen() {
   );
 }
 
-/** data-focusring: anel de foco do teclado na web (R0). */
-const focusRing = { dataSet: { focusring: '1' } } as object;
-
 const styles = StyleSheet.create({
   labBadge: { position: 'absolute', alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.chip, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.borderSubtle },
   peek: { position: 'absolute', left: 0, right: 0, zIndex: 10 },
   divider: { paddingTop: spacing.lg, paddingBottom: spacing.xs, gap: spacing.xxs },
   accuracy: { position: 'absolute', right: spacing.lg + controlHeight.md + spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs + spacing.xxs, borderRadius: radius.pill, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.borderSubtle },
   root: { flex: 1, backgroundColor: colors.background },
-  top: { position: 'absolute', left: 0, right: 0, top: 0 },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, minHeight: controlHeight.md },
   flex: { flex: 1 },
-  ticker: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: controlHeight.md, paddingHorizontal: spacing.md,
-    borderRadius: radius.pill, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.borderSubtle,
-  },
-  tickerLive: { borderColor: colors.liveBorder },
-  tickerDot: { width: 8, height: 8, borderRadius: radius.pill },
-  tickerText: { fontWeight: '800' },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  search: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.md, paddingRight: spacing.xs,
-    minHeight: controlHeight.lg, borderRadius: radius.button, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.borderSubtle,
-  },
-  searchOn: { borderColor: colors.accent },
-  // o contorno rosa do campo já marca o foco; o contorno padrão do navegador dentro dele sai
-  input: { flex: 1, minWidth: 0, color: colors.text, fontSize: typography.body.fontSize, fontFamily: typography.body.fontFamily, minHeight: controlHeight.md, outlineWidth: 0, outlineStyle: 'none' as never },
-  placePill: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.xxs, maxWidth: 140, minHeight: controlHeight.md,
-    paddingHorizontal: spacing.sm, borderRadius: radius.chip, backgroundColor: colors.surfaceHigh,
-  },
-  placeText: { fontWeight: '800', flexShrink: 1 },
-  chipsScroll: { marginHorizontal: -spacing.lg },
-  chips: { gap: spacing.sm, paddingHorizontal: spacing.lg, alignItems: 'center' },
-  chipDot: { width: 7, height: 7, borderRadius: radius.pill },
-  nowBlock: { gap: spacing.sm },
-  nowHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  cards: { flexDirection: 'row', gap: spacing.sm },
-  quiet: { gap: spacing.xxs, paddingVertical: spacing.xs },
   listHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.md },
   locate: { position: 'absolute', right: spacing.lg },
   sheet: { marginHorizontal: 0 },

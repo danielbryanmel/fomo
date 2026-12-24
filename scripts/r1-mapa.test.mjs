@@ -6,7 +6,9 @@ import { test } from 'node:test';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-const screen = code(read('src/app/(tabs)/index.tsx'));
+// R1.1: a tela foi dividida; as regras valem para a tela + as partes que saíram dela
+const screen = ['src/app/(tabs)/index.tsx', 'src/features/explore/MapTopBar.tsx', 'src/features/explore/MapSearchField.tsx', 'src/features/explore/MapFilterChips.tsx', 'src/features/explore/MapNowBlock.tsx']
+  .map((p) => code(read(p))).join('\n');
 const nowCard = code(read('src/features/explore/LiveNowCard.tsx'));
 const peek = code(read('src/features/venues/VenuePeekCard.tsx'));
 const map = read('src/components/map/ExploreMap.web.tsx');
@@ -22,7 +24,8 @@ for (const [name, s] of Object.entries({ 'tela do mapa': screen, LiveNowCard: no
 test('carrossel "Acontecendo agora" só recebe lugares com relato válido', () => {
   assert.match(screen, /const withLive = useMemo\(\(\) => live\.items\.filter\(\(i\) => i\.view\.freshness !== 'none'\)/);
   assert.match(screen, /\[\.\.\.withLive\][\s\S]*?\.sort\(/);
-  assert.match(screen, /nowCards\.map\(/);
+  assert.match(screen, /<MapNowBlock cards=\{nowCards\}/);
+  assert.match(screen, /cards\.map\(/);
 });
 
 test('carrossel ordena pela lotação (Lotado primeiro), não pela ordem da consulta', () => {
@@ -31,11 +34,12 @@ test('carrossel ordena pela lotação (Lotado primeiro), não pela ordem da cons
 
 test('busca fica na folha e abre a folha inteira ao focar (teclado não cobre resultados)', () => {
   assert.match(screen, /onFocus=\{\(\) => \{ setSearchFocus\(true\); openSearch\(\); \}\}/);
+  assert.match(screen, /<MapSearchField/);
   assert.match(screen, /function openSearch\(\) \{\s*sheetRef\.current\?\.snapToIndex\(2\)/);
 });
 
 test('o cartão do lugar ocupa o lugar da folha e mantém as três ações', () => {
-  assert.match(screen, /minHeight=\{COLLAPSED\}/);
+  assert.match(screen, /minHeight=\{collapsed\}/);
   for (const label of ['Contar como está', 'Ver lugar', 'Como chegar']) assert.ok(peek.includes(`label="${label}"`), label);
 });
 
