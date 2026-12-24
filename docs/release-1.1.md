@@ -14,6 +14,14 @@ Branch `fomo2/1.1-ao-vivo` (contém a 1.0 publicada, o registro dela e a 1.2). O
   - funções internas fechadas;
   - RLS em todas as tabelas. Nada aplicado em produção.
 
+## Pré-voo depois da 1.2 publicada (23/12/2026, só leitura)
+- Produção com a 1.2 aplicada (`20261224002214`): **814 objetos**, que é o esperado para o estado pós-1.2.
+- As 18 chaves que a 1.1 toca: **0 divergências**, códigos idênticos aos de 19/12
+  (`supabase/applied/prod/1.1/preflight-2026-12-23-pos-1.2.json`). O script ainda imprime "esperado 812" porque simula o
+  estado pós-1.0; a diferença de 2 objetos são `my_profile` e `public_profile_json`, da 1.2.
+- Branch atualizada com a `main` (merge `ab9ee8e`) e com o registro da 1.2; histórico de migrações: pendentes só as 3 da 1.1.
+- **Não executada.** Depende de autorização específica.
+
 ## O que entra
 - Bloco "Agora" na ficha do lugar: lotação, vibe, fila e som, um voto por pessoa, confiança calculada no servidor,
   linha do tempo só com horas que tiveram relato, aviso de "pode ter mudado" depois de 30 min e sumiço aos 90 min.
