@@ -16,12 +16,15 @@ import { useAsync } from '@/hooks/useAsync';
 import { formatRelative } from '@/lib/format';
 import { repositories } from '@/repositories';
 import { colors, spacing, TAB_BAR_SPACE } from '@/theme';
+import { PersonalMap } from './PersonalMap';
+import { ReputationSummary } from './ReputationSummary';
 import type { PostView, ProfileView as ProfileData } from '@/types/domain';
 
 type Tab = 'posts' | 'experiences' | 'reviews';
+// R6: lugares primeiro (o lugar é a entidade central do FOMO)
 const TABS: { key: Tab; label: string }[] = [
+  { key: 'experiences', label: 'Lugares' },
   { key: 'posts', label: 'Publicações' },
-  { key: 'experiences', label: 'Rolês' },
   { key: 'reviews', label: 'Avaliações' },
 ];
 
@@ -34,7 +37,7 @@ type Props = {
 /** Conteúdo compartilhado entre "Meu perfil" e o perfil público. */
 export function ProfileView({ data, actions, onRefresh }: Props) {
   const { profile, relationship } = data;
-  const [tab, setTab] = useState<Tab>('posts');
+  const [tab, setTab] = useState<Tab>('experiences');
   const [refreshing, setRefreshing] = useState(false);
 
   const posts = useAsync(() => repositories.posts.listByAuthor(profile.id), [profile.id]);
@@ -73,6 +76,7 @@ export function ProfileView({ data, actions, onRefresh }: Props) {
       ) : (
         <>
           {relationship.isSelf ? <FirstSteps profile={profile} /> : null}
+          {relationship.isSelf ? <PersonalMap posts={experiences} /> : null}
           <HighlightsRow profile={profile} isMe={relationship.isSelf} />
           <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
           <View style={styles.list}>
@@ -94,7 +98,7 @@ export function ProfileView({ data, actions, onRefresh }: Props) {
 
             {tab === 'experiences' && posts.data
               ? experiences.length === 0
-                ? <Empty icon={<Sparkles size={24} color={colors.textSecondary} />} text="Nenhum rolê registrado." cta={relationship.isSelf} />
+                ? <Empty icon={<Sparkles size={24} color={colors.textSecondary} />} text={relationship.isSelf ? 'Os lugares por onde você passa aparecem aqui quando você posta um rolê.' : 'Nenhum lugar ainda.'} cta={relationship.isSelf} />
                 : <PlacesList posts={experiences} />
               : null}
 
@@ -123,6 +127,8 @@ export function ProfileView({ data, actions, onRefresh }: Props) {
               )
             ) : null}
           </View>
+          {/* R6: nível, credibilidade e selos — secundários, numa linha no fim */}
+          <ReputationSummary profile={profile} />
         </>
       )}
     </ScrollView>
