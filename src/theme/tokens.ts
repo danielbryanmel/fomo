@@ -13,123 +13,10 @@ import { Platform } from 'react-native';
  *  - selecionado = branco com texto preto.
  */
 
-/** Cores da marca. */
-export const brand = {
-  black: '#0A0A0B',
-  white: '#F4F1F6',
-  magenta: '#E0338F',
-  violeta: '#8A3FFC',
-  lima: '#D9FF42',
-  // compat (nomes antigos)
-  pink: '#E0338F',
-  pinkVivid: '#E0338F',
-  purple: '#8A3FFC',
-  highlight: '#F4F1F6',
-} as const;
+import { brand, darkColors, heatDark, heatLight, lightColors } from './palette';
+import { controlHeight, focusRing, minTouch, radius, spacing, typeScale, typeSpec, type TypeVariant } from './scale';
 
-/** Tipos de cor como string (não o literal do hex), para o tema claro caber no mesmo formato. */
-type Widen<T> = T extends string ? string : T extends readonly unknown[] ? T : { [K in keyof T]: Widen<T[K]> };
-const widen = <T,>(x: T) => x as Widen<T>;
-
-/** Tema noturno (padrão). */
-const darkColors = widen({
-  background: brand.black,
-  surface: '#151417',
-  surfaceRaised: '#1E1D22',
-  border: '#2A2930',
-  borderStrong: '#3A3842',
-
-  text: brand.white,
-  textSecondary: '#A9A3B2',
-  textMuted: '#6E6877',
-  /** Texto de chip não selecionado. */
-  chipText: '#D9D4DE',
-  /** Texto sobre magenta/lima/branco: preto (igual nos dois temas). */
-  textOnAccent: brand.black,
-  textOnLive: brand.black,
-
-  accent: brand.magenta,
-  accentPink: brand.magenta,
-  accentPurple: brand.violeta,
-  /** Sem degradê no redesign: mantido só por compatibilidade (todas as cores iguais = chapado). */
-  brandGradient: [brand.magenta, brand.magenta, brand.magenta] as const,
-
-  /** "Verdadeiro agora" como preenchimento (selo, botão, barra). */
-  live: brand.lima,
-  /** "Verdadeiro agora" como texto/ícone/ponto: no tema claro vira um verde-oliva legível. */
-  liveInk: brand.lima,
-
-  /** Termômetro (lotação 1–4) — mesma cor no mapa, lista, feed, story e grupos. */
-  heat: {
-    none: '#4A4552',
-    1: '#4A4552', // vazio
-    2: brand.violeta, // tranquilo
-    3: brand.magenta, // cheio
-    4: brand.lima, // lotado
-  },
-
-  /** Selecionado: fundo branco, texto preto (no claro, o inverso). */
-  selected: brand.white,
-  onSelected: brand.black,
-
-  success: brand.lima,
-  warning: '#F5B93D',
-  danger: '#FF5A5F',
-
-  signal: {
-    popularity: '#A9A3B2',
-    experience: brand.violeta,
-    credibility: brand.lima,
-  },
-
-  /** Fundos de avatar sem foto. */
-  tint: { 0: '#3A2340', 1: '#2A2346', 2: '#3D2233', 3: '#22303F', 4: '#33283F' },
-
-  overlay: 'rgba(10,10,11,0.82)',
-  glass: 'rgba(21,20,23,0.92)',
-  pressed: 'rgba(255,255,255,0.06)',
-});
-
-/** Tema claro: mesma marca, papel #F4F1F6 no lugar do preto, tinta preta no lugar do branco. */
-const lightColors: typeof darkColors = {
-  background: brand.white,
-  surface: '#FFFFFF',
-  surfaceRaised: '#E9E5EE',
-  border: '#DDD8E3',
-  borderStrong: '#C6C0CE',
-
-  text: brand.black,
-  textSecondary: '#57515F',
-  textMuted: '#8A8494',
-  chipText: '#2C2833',
-  textOnAccent: brand.black,
-  textOnLive: brand.black,
-
-  accent: brand.magenta,
-  accentPink: brand.magenta,
-  accentPurple: brand.violeta,
-  brandGradient: [brand.magenta, brand.magenta, brand.magenta] as const,
-
-  live: brand.lima,
-  liveInk: '#4C7300',
-
-  heat: { none: '#C6C0CE', 1: '#C6C0CE', 2: brand.violeta, 3: brand.magenta, 4: '#B8E000' },
-
-  selected: brand.black,
-  onSelected: brand.white,
-
-  success: '#4C7300',
-  warning: '#B97800',
-  danger: '#D8283A',
-
-  signal: { popularity: '#57515F', experience: brand.violeta, credibility: '#4C7300' },
-
-  tint: { 0: '#F1D3E3', 1: '#DDD3F7', 2: '#F6D6DC', 3: '#D3E2F1', 4: '#E5DAF0' },
-
-  overlay: 'rgba(10,10,11,0.55)',
-  glass: 'rgba(255,255,255,0.94)',
-  pressed: 'rgba(10,10,11,0.06)',
-};
+export { brand, controlHeight, focusRing, minTouch, radius, spacing, typeScale };
 
 /** Chaves que não mudam com o tema (marca e tinta sobre cor). */
 const FIXED = new Set(['textOnAccent', 'textOnLive', 'accent', 'accentPink', 'accentPurple', 'brandGradient']);
@@ -168,19 +55,6 @@ export const rawColors = { dark: darkColors, light: lightColors };
  */
 export const colors: typeof darkColors = Platform.OS === 'web' ? (asVars(darkColors as unknown as Tree) as unknown as typeof darkColors) : darkColors;
 
-/** Escala de lotação (rótulo + cores da etiqueta). `ink` = cor do texto da lotação sobre o fundo do app. */
-const heatDark = widen({
-  1: { label: 'Vazio', bg: '#2A2930', fg: '#A9A3B2', dot: '#4A4552', ink: '#A9A3B2' },
-  2: { label: 'Tranquilo', bg: brand.violeta, fg: brand.white, dot: brand.violeta, ink: '#A57BFF' },
-  3: { label: 'Cheio', bg: brand.magenta, fg: brand.black, dot: brand.magenta, ink: brand.magenta },
-  4: { label: 'Lotado', bg: brand.lima, fg: brand.black, dot: brand.lima, ink: brand.lima },
-});
-const heatLight: typeof heatDark = {
-  1: { label: 'Vazio', bg: '#E4E0E9', fg: '#57515F', dot: '#B5AEBE', ink: '#57515F' },
-  2: { label: 'Tranquilo', bg: brand.violeta, fg: brand.white, dot: brand.violeta, ink: '#6A24D9' },
-  3: { label: 'Cheio', bg: brand.magenta, fg: brand.black, dot: brand.magenta, ink: '#B8186F' },
-  4: { label: 'Lotado', bg: brand.lima, fg: brand.black, dot: '#9BC400', ink: '#4C7300' },
-};
 export function heatDeclarations(mode: 'dark' | 'light'): string {
   const h = mode === 'dark' ? heatDark : heatLight;
   return ([1, 2, 3, 4] as const).flatMap((l) => (['bg', 'fg', 'dot', 'ink'] as const).map((k) => `--h-${l}-${k}:${h[l][k]}`)).join(';');
@@ -188,26 +62,6 @@ export function heatDeclarations(mode: 'dark' | 'light'): string {
 export const heatScale: typeof heatDark = Platform.OS === 'web'
   ? (Object.fromEntries(([1, 2, 3, 4] as const).map((l) => [l, { label: heatDark[l].label, bg: `var(--h-${l}-bg)`, fg: `var(--h-${l}-fg)`, dot: `var(--h-${l}-dot)`, ink: `var(--h-${l}-ink)` }])) as unknown as typeof heatDark)
   : heatDark;
-
-export const spacing = {
-  none: 0,
-  xxs: 2,
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  xxl: 32,
-  xxxl: 48,
-} as const;
-
-export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  pill: 999,
-} as const;
 
 /** Archivo (estática, gerada da variável). Cada peso é uma família — funciona igual no iOS, Android e web. */
 export const fonts = {
@@ -223,27 +77,30 @@ export const fonts = {
 const f = (family: string) => ({ fontFamily: `${family}, Archivo, system-ui, sans-serif` }) as const;
 const fam = Platform.OS === 'web' ? f : (family: string) => ({ fontFamily: family });
 
-/** Tipografia: uma fonte só, frases normais (sem caixa alta espaçada). */
-export const typography = {
-  /** Título de marca (onboarding, login, 404, Minha noite): caixa alta, larga, 900. Demais títulos: largos em frase normal. */
-  brand: { fontSize: 42, lineHeight: 43, letterSpacing: -0.6, textTransform: 'uppercase', ...fam(fonts.brand) },
-  hero: { fontSize: 36, lineHeight: 40, letterSpacing: -0.6, ...fam(fonts.brand) },
-  /** Título de aba (Feed, Quero ir). */
-  display: { fontSize: 28, lineHeight: 33, letterSpacing: -0.5, ...fam(fonts.brand) },
-  /** Título de tela interna. */
-  title: { fontSize: 21, lineHeight: 26, letterSpacing: -0.3, ...fam(fonts.brand) },
-  headline: { fontSize: 17, lineHeight: 22, letterSpacing: -0.2, ...fam(fonts.brand) },
-  body: { fontSize: 15, lineHeight: 21, ...fam(fonts.regular) },
-  bodyStrong: { fontSize: 15, lineHeight: 21, ...fam(fonts.bold) },
-  caption: { fontSize: 13, lineHeight: 18, ...fam(fonts.regular) },
-  label: { fontSize: 13, lineHeight: 17, ...fam(fonts.semibold) },
-  /** Antigo "mono": agora rótulo de seção em frase normal (15/800). */
-  mono: { fontSize: 13, lineHeight: 18, ...fam(fonts.semibold) },
-  /** Título de seção. */
-  section: { fontSize: 15, lineHeight: 20, ...fam(fonts.extrabold) },
+const WEIGHT_FONT = {
+  regular: fonts.regular,
+  semibold: fonts.semibold,
+  bold: fonts.bold,
+  extrabold: fonts.extrabold,
+  black: fonts.black,
+  expanded: fonts.brand,
 } as const;
 
-export type TypographyVariant = keyof typeof typography;
+type TextStyleSpec = { fontSize: number; lineHeight: number; letterSpacing: number; fontFamily: string; textTransform?: 'uppercase' };
+/**
+ * Tipografia (R0): sete tamanhos (44, 34, 22, 16, 15, 13, 12), uma fonte só, frases normais.
+ * Largura expandida só de 22 para cima. Fonte: src/theme/scale.ts.
+ */
+export const typography = Object.fromEntries(
+  (Object.keys(typeSpec) as TypeVariant[]).map((k) => {
+    const t = typeSpec[k] as (typeof typeSpec)[TypeVariant] & { upper?: boolean };
+    const style: TextStyleSpec = { fontSize: t.size, lineHeight: t.line, letterSpacing: t.tracking, ...fam(WEIGHT_FONT[t.weight]) };
+    if (t.upper) style.textTransform = 'uppercase';
+    return [k, style];
+  }),
+) as Record<TypeVariant, TextStyleSpec>;
+
+export type TypographyVariant = TypeVariant;
 
 export const motion = {
   fast: 150,
@@ -259,11 +116,11 @@ export const motion = {
   },
 } as const;
 
-/** Alvo mínimo de toque (Apple HIG 44pt / Material 48dp). */
+/** Alvo de toque padrão dos botões de ícone (≥ minTouch, que é 44). */
 export const hitTarget = 48;
 
 /** Altura reservada para a barra inferior fixa (conteúdo rolável precisa de paddingBottom). */
 export const TAB_BAR_SPACE = 96;
 
-export const tokens = { colors, spacing, radius, typography, motion, hitTarget } as const;
+export const tokens = { colors, spacing, radius, typography, motion, hitTarget, minTouch, controlHeight, typeScale } as const;
 export type Tokens = typeof tokens;
