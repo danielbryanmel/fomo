@@ -28,7 +28,8 @@ export function LiveNowCard({ item: { v, view }, selected, onPress }: { item: Li
         <CategoryGlyph kind={v.kind} size={20} color={h ? h.fg : colors.text} decorative />
       </View>
       <View style={styles.text}>
-        <Text variant="bodyStrong" numberOfLines={1}>{v.name}</Text>
+        {/* R1.1: nome em até duas linhas (antes cortava "Bar do …" em nomes comuns de SP) */}
+        <Text variant="bodyStrong" numberOfLines={2}>{v.name}</Text>
         <Text variant="caption" numberOfLines={1}>
           <Text variant="caption" style={{ color: h ? h.ink : colors.text, fontWeight: '800' }}>{liveTitle(view)}</Text>
           <Text variant="caption" tone="muted">{` · ${ageLabel(view.ageMin)}`}</Text>
@@ -40,7 +41,7 @@ export function LiveNowCard({ item: { v, view }, selected, onPress }: { item: Li
 
 const styles = StyleSheet.create({
   card: {
-    width: 232,
+    width: 248,
     minHeight: controlHeight.lg + spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',

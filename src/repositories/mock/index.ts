@@ -62,6 +62,7 @@ import type { CommentView, NotificationView, ProfileSettings } from '@/types/dom
 import { computeLiveStatus, isHappeningNow, mockLive } from './live';
 import { mockGroups, mockMessages, mockProfilesExtra } from './social2';
 import { mockCheckins, mockGroupsSafety, mockStories, mockSuggest } from './social4';
+import { mockCall } from './testHooks';
 
 const ME = db.CURRENT_USER_ID;
 let mockHereAt: string | null = null; // demonstração: lugar do último check-in desta sessão
@@ -532,6 +533,7 @@ export const mockRepositories: Repositories = {
   },
   venues: {
     async liveInBounds(q) {
+      mockCall('liveInBounds'); // R1.1: o teste de navegador conta as consultas de área (cache por área)
       // medição de desempenho (só demonstração): latência de rede simulada e área densa (até 150, o limite do servidor)
       const perf = (globalThis as { __fomoPerf?: { netMs?: number; venues?: number } }).__fomoPerf;
       await delay(perf?.netMs ?? 90);

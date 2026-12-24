@@ -81,6 +81,11 @@ function injectCss() {
     .fomo-live.aging .d, .fomo-live.aging .fomo-pin-label { opacity: .62; }
     .fomo-live.none .fomo-pin-label { display: none; font-weight: 600; color: ${colors.textSecondary}; }
     .fomo-map.z15 .fomo-live.none .fomo-pin-label, .fomo-live.none.sel .fomo-pin-label { display: flex; }
+    /* R1.1: de longe (abaixo do zoom 14), lugar conhecido sem relato vira um ponto de 10 px sem ícone, para não
+       disputar com o que está ao vivo. A área de toque continua com ~30 px. Selecionado volta ao tamanho cheio. */
+    .fomo-map:not(.z14) .fomo-live.none:not(.sel) { padding: 10px; margin: -10px; }
+    .fomo-map:not(.z14) .fomo-live.none:not(.sel) .d { width: 10px !important; height: 10px !important; border-width: 1.5px !important; }
+    .fomo-map:not(.z14) .fomo-live.none:not(.sel) .d svg { display: none; }
     /* nome encolhe com reticências; estado e idade nunca somem (o que importa é como está agora) */
     .fomo-live .fomo-pin-label { display: flex; gap: 5px; align-items: baseline; max-width: min(250px, 64vw); }
     .fomo-live .fomo-pin-label .n { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -200,15 +205,16 @@ function addBaseLayers(map: MLMap, mode: 'dark' | 'light') {
   map.addLayer({
     id: 'base-cluster', type: 'circle', source: 'base', filter: ['has', 'point_count'],
     paint: {
-      'circle-color': c.cluster, 'circle-opacity': 0.16,
-      'circle-radius': ['step', ['get', 'point_count'], 9, 25, 11, 100, 14, 400, 17],
-      'circle-stroke-color': c.cluster, 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.35,
+      // R1.1: agrupamentos menores e mais nítidos (antes 9–17 px a 16% de opacidade viravam manchas cinzas)
+      'circle-color': c.cluster, 'circle-opacity': 0.26,
+      'circle-radius': ['step', ['get', 'point_count'], 7, 25, 9, 100, 11, 400, 13],
+      'circle-stroke-color': c.cluster, 'circle-stroke-width': 1.5, 'circle-stroke-opacity': 0.55,
     },
   });
   map.addLayer({
     id: 'base-cluster-count', type: 'symbol', source: 'base', filter: ['has', 'point_count'],
-    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true },
-    paint: { 'text-color': c.clusterText, 'text-opacity': 0.8 },
+    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': true },
+    paint: { 'text-color': c.clusterText, 'text-opacity': 0.9 },
   });
   map.addLayer({
     id: 'base-point', type: 'circle', source: 'base', filter: ['!', ['has', 'point_count']],

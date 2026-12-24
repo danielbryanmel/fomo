@@ -175,7 +175,9 @@ export const lightColors: typeof darkColors = {
 export const heatDark = widen({
   1: { label: 'Vazio', bg: '#2A2930', fg: '#A9A3B2', dot: '#4A4552', ink: '#A9A3B2' },
   2: { label: 'Tranquilo', bg: brand.violeta, fg: '#FFFFFF', dot: brand.violeta, ink: '#A57BFF' },
-  3: { label: 'Cheio', bg: brand.magenta, fg: brand.black, dot: brand.magenta, ink: brand.magenta },
+  // R1.1: texto "Cheio" em rosa mais claro: o magenta da marca dava 4,4:1 na folha e 4,1:1 nos cartões (axe color-contrast).
+  // O ponto e o fundo continuam no magenta da marca.
+  3: { label: 'Cheio', bg: brand.magenta, fg: brand.black, dot: brand.magenta, ink: '#F05AA5' },
   4: { label: 'Lotado', bg: brand.lima, fg: brand.black, dot: brand.lima, ink: brand.lima },
 });
 export const heatLight: typeof heatDark = {
