@@ -19,7 +19,7 @@ import { CROWD_LABEL } from '@/config/live';
 import type { LiveVenueItem } from '@/features/explore/useLiveVenues';
 import { ageLabel } from '@/features/live/freshness';
 import { liveA11y, liveTitle } from '@/features/live/liveText';
-import { colors, heatScale, radius, spacing, themeMode, useThemeMode } from '@/theme';
+import { colors, controlHeight, heatScale, radius, spacing, themeMode, useThemeMode } from '@/theme';
 import type { GeoPoint, MapEvent, Venue } from '@/types/domain';
 import type { ExploreMapProps } from './ExploreMap.types';
 import { BASE_LAYER, toGeoJSON, visibleBase, type Anchor, type BasePlace } from '@/features/map/baseLayer';
@@ -57,8 +57,8 @@ function injectCss() {
     .fomo-pin-halo { position: absolute; border-radius: 999px; animation: fomoPulse 2.4s ease-out infinite; }
     .fomo-pin-dot { border-radius: 999px; box-sizing: border-box; transition: transform .25s cubic-bezier(.2,1.4,.4,1); }
     .fomo-pin-wrap:hover .fomo-pin-dot { transform: scale(1.2); }
-    .fomo-pin-label { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 9px;
-      border-radius: 8px; background: ${colors.glass}; color: ${colors.text}; box-shadow: 0 1px 4px rgba(0,0,0,.12); font: 700 13px/1.25 Archivo-Bold, Archivo, system-ui, sans-serif;
+    .fomo-pin-label { box-sizing: border-box; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 9px;
+      border-radius: ${radius.chip}px; background: ${colors.glass}; color: ${colors.text}; border: 1px solid ${colors.borderSubtle}; font: 700 13px/1.25 Archivo-Bold, Archivo, system-ui, sans-serif;
       animation: fomoLabelIn .3s ease both; }
     .fomo-pin-label.sel { border-color: rgba(255,255,255,.28); }
     /* Lugares sem rolê: camada de fundo. Somem de longe, viram um pontinho de perto, nome só bem de perto. */
@@ -86,7 +86,9 @@ function injectCss() {
     .fomo-live .fomo-pin-label .n { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .fomo-live .fomo-pin-label b, .fomo-live .fomo-pin-label i { flex: none; }
     .fomo-live .fomo-pin-label b { font-weight: 800; }
-    .fomo-live .fomo-pin-label i { font-style: normal; font-weight: 600; color: ${colors.textMuted}; }
+    .fomo-live .fomo-pin-label i { font-style: normal; font-weight: 600; font-size: 12px; color: ${colors.textMuted}; }
+    /* R1: perto da borda direita, a etiqueta passa para o lado esquerdo do ponto (nunca corta na borda) */
+    .fomo-live.flip, .fomo-pin-wrap.flip { flex-direction: row-reverse; }
     .fomo-user { position: relative; width: 18px; height: 18px; }
     .fomo-user::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; background: ${colors.text}; opacity: .16; animation: fomoPulse 2.2s ease-out infinite; }
     .fomo-user::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: ${colors.text}; border: 5px solid ${colors.background}; box-sizing: border-box; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
@@ -96,6 +98,17 @@ function injectCss() {
     @media (prefers-reduced-motion: reduce) { .fomo-pin-wrap, .fomo-pin-label { animation: none } .fomo-pin-founder { animation: none } .fomo-pin-halo, .fomo-user::before { animation: none; opacity: .25 } }
   `;
   document.head.appendChild(el);
+}
+
+/** Distância horizontal de `el` até `root` somando offsetLeft (ignora transformações, como a escala da animação). */
+function leftIn(el: HTMLElement, root: HTMLElement): number {
+  let x = 0;
+  let cur: HTMLElement | null = el;
+  while (cur && cur !== root) {
+    x += cur.offsetLeft;
+    cur = cur.offsetParent as HTMLElement | null;
+  }
+  return x;
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -194,7 +207,7 @@ function addBaseLayers(map: MLMap, mode: 'dark' | 'light') {
   });
   map.addLayer({
     id: 'base-cluster-count', type: 'symbol', source: 'base', filter: ['has', 'point_count'],
-    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': true },
+    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true },
     paint: { 'text-color': c.clusterText, 'text-opacity': 0.8 },
   });
   map.addLayer({
@@ -206,7 +219,7 @@ function addBaseLayers(map: MLMap, mode: 'dark' | 'light') {
   });
   map.addLayer({
     id: 'base-label', type: 'symbol', source: 'base', minzoom: BASE_LAYER.labelMinZoom, filter: ['!', ['has', 'point_count']],
-    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-anchor': 'left', 'text-offset': [0.7, 0], 'text-optional': true },
+    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-anchor': 'left', 'text-offset': [0.7, 0], 'text-optional': true },
     paint: { 'text-color': c.label, 'text-halo-color': c.halo, 'text-halo-width': 1.4 },
   });
 }
@@ -246,6 +259,33 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
 
   useImperativeHandle(ref, () => ({ animateTo: (r) => fit(r, true) }));
 
+  /**
+   * R1 · Etiqueta que passaria da borda direita do mapa vai para a esquerda do ponto. O ponto não sai do lugar:
+   * a troca de lado é compensada com `translate` (a animação de entrada usa `transform`, então não conflitam).
+   */
+  const flipAtEdge = (marker: HTMLElement, lab: HTMLElement) => {
+    const inner = marker.firstElementChild as HTMLElement | null;
+    const dot = inner?.querySelector('.d, .fomo-pin-box') as HTMLElement | null;
+    const box = mapRef.current?.getContainer().getBoundingClientRect();
+    if (!inner || !dot || !box || lab.offsetParent === null) return;
+    inner.classList.remove('flip');
+    inner.style.translate = '';
+    lab.style.maxWidth = '';
+    // medidas de layout (offset*), não da tela: o pin pode estar no meio da animação de entrada (escala)
+    const m = marker.getBoundingClientRect();
+    const edge = spacing.sm;
+    const labL = m.left + leftIn(lab, marker);
+    if (labL + lab.offsetWidth <= box.right - edge) return;
+    const dotL = m.left + leftIn(dot, marker);
+    // cabe do lado esquerdo? troca de lado; senão, fica à direita e o nome encolhe com reticências
+    if (dotL - lab.offsetWidth - edge >= box.left + edge) {
+      inner.classList.add('flip');
+      inner.style.translate = `${dotL - (m.left + leftIn(dot, marker))}px 0`;
+    } else {
+      lab.style.maxWidth = `${Math.max(64, box.right - edge - labL)}px`;
+    }
+  };
+
   /** Esconde etiquetas que se sobrepõem (fica a de maior prioridade: selecionado > lotação). O ponto continua visível. */
   const declutter = () => {
     const items = [...markers.current.values()]
@@ -256,6 +296,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       const lab = it.el.querySelector('.fomo-pin-label') as HTMLElement | null;
       if (!lab) continue;
       lab.style.visibility = 'visible';
+      flipAtEdge(it.el, lab);
       const r = lab.getBoundingClientRect();
       const hit = taken.some((t) => !(r.right < t.left - 2 || r.left > t.right + 2 || r.bottom < t.top - 2 || r.top > t.bottom + 2));
       if (hit && it.z < 50) lab.style.visibility = 'hidden';
@@ -627,7 +668,8 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
     <View style={StyleSheet.absoluteFill}>
       <View ref={host as never} style={StyleSheet.absoluteFill} accessibilityLabel="Mapa dos lugares" />
       {/* toque: pinça para aproximar; botões só com mouse (e teclado), para não cobrir os rótulos em 390 px */}
-      {!coarsePointer ? <View style={[styles.zoom, { top: topInset + spacing.md }]}>
+      {/* R1: no desktop, os botões de zoom ficam embaixo à direita, logo acima do de localização (não cobrem etiquetas do topo) */}
+      {!coarsePointer ? <View style={[styles.zoom, { bottom: bottomInset + spacing.md + controlHeight.md + spacing.sm }]}>
         <Pressable onPress={() => mapRef.current?.zoomIn({ duration: reduceMotion() ? 0 : 300 })} style={styles.zoomBtn} accessibilityRole="button" accessibilityLabel="Aproximar">
           <Plus size={18} color={colors.text} />
         </Pressable>
@@ -643,7 +685,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
 const coarsePointer = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 
 const styles = StyleSheet.create({
-  zoom: { position: 'absolute', right: spacing.lg, zIndex: 5, borderRadius: radius.md, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  zoomBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  zoomSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  zoom: { position: 'absolute', right: spacing.lg, zIndex: 5, borderRadius: radius.control, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.borderSubtle, overflow: 'hidden' },
+  zoomBtn: { width: controlHeight.md, height: controlHeight.md, alignItems: 'center', justifyContent: 'center' },
+  zoomSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.borderSubtle },
 });

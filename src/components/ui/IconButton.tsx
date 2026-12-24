@@ -12,8 +12,11 @@ type Props = {
   icon: ReactNode;
   label: string;
   onPress?: () => void;
-  /** plain = só o ícone (48); filled = sobre foto ou mapa (44, raio 14, fundo de vidro). */
-  variant?: 'plain' | 'filled';
+  /**
+   * plain = só o ícone (48); filled = sobre foto (44, raio 14, fundo escuro nos dois temas);
+   * glass = controle sobre o mapa (44, raio 14, vidro do tema: claro no claro, escuro no escuro).
+   */
+  variant?: 'plain' | 'filled' | 'glass';
   selected?: boolean;
   disabled?: boolean;
   /** "Estoura" o ícone quando passa a selecionado (curtir, salvar, seguir). */
@@ -35,12 +38,13 @@ export function IconButton({ icon, label, onPress, variant = 'plain', selected, 
   }, [selected, pop, reduce, burst]);
 
   const filled = variant === 'filled';
+  const glass = variant === 'glass';
   const dim = disabled ? 0.4 : 1;
   const anim = useAnimatedStyle(() => ({
     // movimento reduzido: sem escala, só a troca de fundo
     transform: [{ scale: (reduce ? 1 : 1 - press.value * 0.12) * burst.value }],
     // filled fica sobre foto/mapa: fundo escuro nos dois temas (ícone claro), e só escurece um pouco no toque
-    backgroundColor: filled ? colors.overlay : press.value > 0.01 ? colors.pressed : 'transparent',
+    backgroundColor: filled ? colors.overlay : glass ? (press.value > 0.01 ? colors.surfaceRaised : colors.glass) : press.value > 0.01 ? colors.pressed : 'transparent',
     opacity: (filled ? 1 - press.value * 0.2 : 1) * dim,
   }));
 
@@ -55,7 +59,7 @@ export function IconButton({ icon, label, onPress, variant = 'plain', selected, 
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled, ...(selected === undefined ? null : { selected }) }}
       hitSlop={4}
-      style={[styles.base, anim, filled && styles.filled , demoState === 'focus' && styles.focusDemo]}
+      style={[styles.base, anim, (filled || glass) && styles.filled , demoState === 'focus' && styles.focusDemo]}
     >
       {icon}
     </APressable>

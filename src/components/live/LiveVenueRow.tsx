@@ -43,8 +43,8 @@ export function LiveVenueRow({ item: { v, view }, selected, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radius.md },
-  sel: { backgroundColor: colors.surface },
-  state: { width: 40, height: 40, borderRadius: radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radius.control },
+  sel: { backgroundColor: colors.surfaceRaised },
+  state: { width: 40, height: 40, borderRadius: radius.chip, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1, gap: 1 },
 });

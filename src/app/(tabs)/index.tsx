@@ -3,14 +3,16 @@ import { Appear } from '@/components/motion';
 import BottomSheet, { BottomSheetFlatList, type BottomSheetFlatListMethods } from '@gorhom/bottom-sheet';
 import { router } from 'expo-router';
 import { CalendarDays, ChevronDown, LocateFixed, Search, SearchX, SlidersHorizontal, X } from 'lucide-react-native';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { PressableScale } from '@/components/motion/PressableScale';
+import { LiveNowCard } from '@/features/explore/LiveNowCard';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FomoLockup } from '@/components/brand/FomoLockup';
 import { LiveEventRow } from '@/components/live/LiveEventRow';
 import { LiveVenueRow } from '@/components/live/LiveVenueRow';
 import { ExploreMap, type ExploreMapHandle } from '@/components/map/ExploreMap';
-import { Button, Chip, IconButton, LiveDot, StateView, Text } from '@/components/ui';
+import { Button, Chip, IconButton, LiveDot, Skeleton, StateView, Text } from '@/components/ui';
 import { activeFilterCount, FilterSheet } from '@/features/explore/FilterSheet';
 import { PlacePicker } from '@/features/explore/PlacePicker';
 import { useExploreMap } from '@/features/explore/useExploreMap';
@@ -23,11 +25,17 @@ import { BasePeekCard } from '@/features/map/BasePeekCard';
 import { useAsync } from '@/hooks/useAsync';
 import { DEFAULT_REGION, regionAround } from '@/lib/geo';
 import { repositories } from '@/repositories';
-import { colors, hitTarget, radius, spacing, TAB_BAR_SPACE, typography } from '@/theme';
+import { colors, controlHeight, radius, spacing, TAB_BAR_SPACE, typography } from '@/theme';
 import type { MapEvent } from '@/types/domain';
 
-const SNAPS = ['22%', '50%', '86%'];
-const SNAP_RATIO = [0.22, 0.5, 0.86];
+/**
+ * R1 · Direção C, "comando na base": busca, filtros e o que está acontecendo agora ficam na folha, ao alcance do
+ * polegar; o topo só informa (marca + quantos lugares estão ao vivo). Recolhida, a folha mostra busca, filtros e o
+ * carrossel "Acontecendo agora"; aberta, a lista completa. Tocar num lugar troca a folha pelo cartão do lugar.
+ */
+const COLLAPSED = 268;
+const SNAPS = [COLLAPSED, '50%', '88%'];
+const SNAP_RATIO = [0, 0.5, 0.88];
 
 /** Linhas da folha "Agora": lugares (ao vivo primeiro), divisória dos sem relato e, se ligados, os rolês. */
 type Row =
@@ -64,8 +72,12 @@ export default function ExploreScreen() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sheetIndex, setSheetIndex] = useState(0);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [searchInput, setSearchInput] = useState('');
+  const [searchFocus, setSearchFocus] = useState(false);
+  /** Filtro "Agora": só lugares com relato válido, na lista e no mapa (a base continua por baixo). */
+  const [liveOnly, setLiveOnly] = useState(false);
+  const [peekH, setPeekH] = useState(0);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
 
@@ -83,9 +95,9 @@ export default function ExploreScreen() {
     repositories.analytics.log('search', { query_len: q.length, results: live.items.length, chip: chip ?? 'tudo' });
   }, [explore.query, live.loading, live.items.length, chip]);
 
-  const topOverlayH = insets.top + 112;
+  const topOverlayH = insets.top + 64;
   const barSpace = TAB_BAR_SPACE - spacing.md + Math.max(insets.bottom - spacing.md, 0);
-  const sheetH = (height - barSpace) * (SNAP_RATIO[sheetIndex] ?? 0.22) + barSpace;
+  const sheetH = sheetIndex === 0 ? COLLAPSED + barSpace : (height - barSpace) * (SNAP_RATIO[sheetIndex] ?? 0.5) + barSpace;
 
   // rolês com fundador presente (anel no pino); atualiza a cada 2 min
   const [founderIds, setFounderIds] = useState<ReadonlySet<string>>(new Set());
@@ -101,10 +113,18 @@ export default function ExploreScreen() {
   }, []);
 
   const selected = explore.events.find((e) => e.id === selectedId) ?? null;
+  const withLive = useMemo(() => live.items.filter((i) => i.view.freshness !== 'none'), [live.items]);
+  const mapItems = liveOnly ? withLive : live.items;
+  // carrossel: onde a noite está mais cheia primeiro (Lotado > Cheio > Tranquilo > Vazio), recente antes de envelhecendo
+  const nowCards = useMemo(
+    () => [...withLive]
+      .sort((a, b) => (b.view.crowd ?? 0) - (a.view.crowd ?? 0) || (a.view.freshness === 'fresh' ? 0 : 1) - (b.view.freshness === 'fresh' ? 0 : 1) || (a.view.ageMin ?? 999) - (b.view.ageMin ?? 999))
+      .slice(0, 10),
+    [withLive],
+  );
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
-    const withLive = live.items.filter((i) => i.view.freshness !== 'none');
-    const without = live.items.filter((i) => i.view.freshness === 'none');
+    const without = liveOnly ? [] : live.items.filter((i) => i.view.freshness === 'none');
     for (const item of withLive) out.push({ type: 'venue', key: item.v.id, item });
     if (without.length) {
       out.push({ type: 'divider', key: 'd-none', label: 'Sem relato agora', hint: 'Chegou num desses? Toque e conte como está.' });
@@ -116,13 +136,16 @@ export default function ExploreScreen() {
       for (const event of evs) out.push({ type: 'event', key: `e:${event.id}`, event });
     }
     return out;
-  }, [live.items, showEvents, explore.events, selected]);
+  }, [live.items, withLive, liveOnly, showEvents, explore.events, selected]);
 
   function selectVenue(id: string | null) {
     setBaseId(null);
     setVenueId(id);
     if (id) {
       setSelectedId(null);
+      // a folha recolhe e o cartão do lugar toma o lugar dela
+      sheetRef.current?.snapToIndex(0);
+      inputRef.current?.blur();
       const it = live.items.find((x) => x.v.id === id);
       repositories.analytics.log('venue_card_opened', { venue_id: id, has_live: !!it && it.view.freshness !== 'none' });
     }
@@ -149,21 +172,128 @@ export default function ExploreScreen() {
   const now = new Date();
   const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const withReport = live.liveCount;
+  // o que fica acima da folha (ou do cartão do lugar): botão de localização, avisos
+  const overlayBottom = selectedVenue && peekH ? barSpace + peekH : sheetH;
+  const searching = searchFocus || searchInput.length > 0;
+
+  function openSearch() {
+    sheetRef.current?.snapToIndex(2);
+  }
+  function cancelSearch() {
+    setSearchInput('');
+    explore.setQuery('');
+    inputRef.current?.blur();
+    setSearchFocus(false);
+    sheetRef.current?.snapToIndex(0);
+  }
+  function openList() {
+    setVenueId(null);
+    sheetRef.current?.snapToIndex(1);
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }
 
   const header = (
     <View style={styles.sheetHeader}>
-      <View style={styles.liveLine}>
-        {withReport > 0 ? <LiveDot /> : null}
-        <Text variant="mono" tone={withReport > 0 ? 'live' : 'muted'}>
-          {withReport > 0
-            ? `${withReport} ${withReport === 1 ? 'lugar com relato' : 'lugares com relato'} · ${clock}`
-            : `ninguém contou ainda nesta área · ${clock}`}
-        </Text>
-        {live.loading || explore.loading ? <ActivityIndicator size="small" color={colors.textMuted} style={styles.spinner} /> : null}
+      {/* Busca: no alcance do polegar. Focar abre a folha inteira, para o teclado não cobrir os resultados. */}
+      <View style={styles.searchRow}>
+        <View style={[styles.search, searchFocus && styles.searchOn]}>
+          <Search size={18} color={colors.textSecondary} />
+          <TextInput
+            ref={inputRef}
+            value={searchInput}
+            onChangeText={setSearchInput}
+            onFocus={() => { setSearchFocus(true); openSearch(); }}
+            onBlur={() => setSearchFocus(false)}
+            placeholder={`Buscar em ${placeLabel}`}
+            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            returnKeyType="search"
+            accessibilityLabel="Buscar lugar por nome ou bairro"
+          />
+          {searchInput ? (
+            <IconButton label="Limpar busca" icon={<X size={18} color={colors.textSecondary} />} onPress={() => setSearchInput('')} />
+          ) : (
+            <Pressable onPress={() => setPlaceOpen(true)} style={styles.placePill} accessibilityRole="button" accessibilityLabel={`Região: ${placeLabel}. Alterar`} {...focusRing}>
+              <Text variant="small" style={styles.placeText} numberOfLines={1}>{placeLabel}</Text>
+              <ChevronDown size={14} color={colors.textSecondary} />
+            </Pressable>
+          )}
+        </View>
+        {searching ? <Button label="Cancelar" variant="ghost" size="md" onPress={cancelSearch} /> : null}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.md }}>
-        <Text variant="title" style={{ fontSize: 24, lineHeight: 29, flex: 1 }}>Agora</Text>
-        <Text variant="body" tone="secondary">{live.items.length} {live.items.length === 1 ? 'lugar' : 'lugares'}</Text>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipsScroll}>
+        <Chip
+          label={withReport > 0 ? `Agora · ${withReport}` : 'Agora'}
+          selected={liveOnly}
+          leading={<View style={[styles.chipDot, { backgroundColor: liveOnly ? colors.onSelected : colors.liveInk }]} />}
+          onPress={() => {
+            const next = !liveOnly;
+            setLiveOnly(next);
+            setVenueId(null);
+            if (next) repositories.analytics.log('chip_selected', { chip: 'agora' });
+          }}
+        />
+        <Chip label="Tudo" selected={chip === null} onPress={() => setChip(null)} />
+        {(tags.data ?? []).map((t) => (
+          <Chip
+            key={t.slug}
+            label={t.label}
+            selected={chip === t.slug}
+            onPress={() => {
+              const next = chip === t.slug ? null : t.slug;
+              setChip(next);
+              setVenueId(null);
+              if (next) repositories.analytics.log('chip_selected', { chip: next });
+            }}
+          />
+        ))}
+        <Chip
+          label="Rolês"
+          selected={showEvents}
+          leading={<CalendarDays size={14} color={showEvents ? colors.onSelected : colors.chipText} />}
+          onPress={() => { setShowEvents((x) => !x); setSelectedId(null); }}
+        />
+        {showEvents ? (
+          <Chip
+            label={filterCount ? `Filtros · ${filterCount}` : 'Filtros'}
+            selected={filterCount > 0}
+            leading={<SlidersHorizontal size={14} color={filterCount > 0 ? colors.onSelected : colors.chipText} />}
+            onPress={() => setFiltersOpen(true)}
+          />
+        ) : null}
+      </ScrollView>
+
+      {/* Prioridade 1: o que está acontecendo agora (só relato real, com idade sempre visível) */}
+      {withLive.length > 0 && !searching ? (
+        <View style={styles.nowBlock}>
+          <View style={styles.nowHead}>
+            <LiveDot />
+            <Text variant="headline" style={styles.flex}>Acontecendo agora</Text>
+            <Text variant="caption" tone="muted">{clock}</Text>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>
+            {nowCards.map((it) => (
+              <LiveNowCard key={it.v.id} item={it} selected={it.v.id === venueId} onPress={() => selectVenue(it.v.id)} />
+            ))}
+          </ScrollView>
+        </View>
+      ) : live.loading && !live.items.length ? (
+        <View style={styles.cards} accessibilityLabel="Carregando lugares" aria-busy>
+          <Skeleton width={232} height={controlHeight.lg + spacing.sm} rounded={radius.button} />
+          <Skeleton width={120} height={controlHeight.lg + spacing.sm} rounded={radius.button} />
+        </View>
+      ) : !searching ? (
+        <View style={styles.quiet}>
+          <Text variant="label" tone="secondary">Ninguém contou como está nesta área ainda · {clock}</Text>
+          <Text variant="caption" tone="muted">Chegou num lugar? Toque nele e conte como está.</Text>
+        </View>
+      ) : null}
+
+      <View style={styles.listHead}>
+        <Text variant="section" style={styles.flex}>{searching && explore.query ? 'Resultados' : liveOnly ? 'Com relato agora' : 'Lugares nesta área'}</Text>
+        <Text variant="caption" tone="secondary">{liveOnly ? withLive.length : live.items.length}</Text>
+        {live.loading || explore.loading ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}
       </View>
 
       {showEvents && selected && founderIds.has(selected.id) ? (
@@ -181,12 +311,12 @@ export default function ExploreScreen() {
         </View>
       ) : null}
 
-      {location.status === 'prompt' && !location.neighborhood ? (
+      {location.status === 'prompt' && !location.neighborhood && !searching ? (
         <View style={styles.locCard}>
           <Text variant="caption" tone="secondary" style={styles.flex}>
             Ver distâncias e o que está perto? Usamos sua localização só agora, uma vez.
           </Text>
-          <Button label="Permitir" variant="secondary" onPress={useMyLocation} />
+          <Button label="Permitir" variant="secondary" size="md" onPress={useMyLocation} />
         </View>
       ) : null}
     </View>
@@ -201,128 +331,76 @@ export default function ExploreScreen() {
         selectedId={selectedId}
         onSelect={selectEvent}
         onRegionChangeComplete={explore.setRegion}
-        liveVenues={live.items}
+        liveVenues={mapItems}
         selectedVenueId={venueId}
         onVenueSelect={selectVenue}
         founderIds={founderIds}
         userLocation={location.neighborhood ? null : location.position}
         userAccuracyM={location.neighborhood ? null : location.accuracyM}
         topInset={topOverlayH}
-        bottomInset={sheetH}
+        bottomInset={overlayBottom}
         basePlaces={base.places}
         baseRender={base.render}
         onBasePress={(id) => { setVenueId(null); setSelectedId(null); setBaseId(id); }}
       />
-      {basePick ? <BasePeekCard place={basePick} bottom={sheetH + spacing.md} onClose={() => setBaseId(null)} /> : null}
+      {basePick ? <BasePeekCard place={basePick} bottom={overlayBottom + spacing.md} onClose={() => setBaseId(null)} /> : null}
       {base.label ? (
-        <View pointerEvents="none" style={[styles.labBadge, { top: topOverlayH + spacing.sm }]} accessibilityLabel={base.label}>
-          <Text variant="caption" style={{ fontWeight: '700' }}>{base.label}</Text>
+        <View pointerEvents="none" style={[styles.labBadge, { top: topOverlayH + spacing.xs }]} accessibilityLabel={base.label}>
+          <Text variant="small">{base.label}</Text>
         </View>
       ) : null}
 
-      {/* Topo: marca, região, busca e filtros */}
+      {/* Topo: só informa. Marca à esquerda; à direita, quantos lugares estão ao vivo agora (toque abre a lista). */}
       <View style={[styles.top, { paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
-        <View style={styles.topRow}>
-          {searchOpen ? (
-            <View style={styles.search}>
-              <Search size={18} color={colors.textMuted} />
-              <TextInput
-                autoFocus
-                value={searchInput}
-                onChangeText={setSearchInput}
-                placeholder="Nome do lugar ou bairro"
-                placeholderTextColor={colors.textMuted}
-                style={styles.input}
-                returnKeyType="search"
-                accessibilityLabel="Buscar lugar por nome ou bairro"
-              />
-              <IconButton label="Fechar busca" icon={<X size={18} color={colors.textSecondary} />} onPress={() => { setSearchOpen(false); setSearchInput(''); }} />
-            </View>
-          ) : (
-            <>
-              <FomoLockup size={22} />
-              <View style={styles.flex} />
-              <Pressable onPress={() => setPlaceOpen(true)} style={styles.placePill} accessibilityRole="button" accessibilityLabel={`Região: ${placeLabel}. Alterar`}>
-                <Text variant="mono" style={{ fontWeight: '700' }}>{placeLabel}</Text>
-                <ChevronDown size={14} color={colors.textSecondary} />
-              </Pressable>
-              <Pressable onPress={() => setSearchOpen(true)} style={styles.roundBtn} accessibilityRole="button" accessibilityLabel="Buscar">
-                <Search size={18} color={colors.text} />
-              </Pressable>
-            </>
-          )}
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          <Chip label="Tudo" selected={chip === null} onPress={() => setChip(null)} />
-          {(tags.data ?? []).map((t) => (
-            <Chip
-              key={t.slug}
-              label={t.label}
-              selected={chip === t.slug}
-              onPress={() => {
-                const next = chip === t.slug ? null : t.slug;
-                setChip(next);
-                setVenueId(null);
-                if (next) repositories.analytics.log('chip_selected', { chip: next });
-              }}
-            />
-          ))}
-          <Pressable
-            onPress={() => { setShowEvents((x) => !x); setSelectedId(null); }}
-            style={[styles.filterBtn, showEvents && styles.filterBtnOn]}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: showEvents }}
-            accessibilityLabel="Mostrar rolês marcados"
+        <View style={styles.topRow} pointerEvents="box-none">
+          <FomoLockup size={20} />
+          <View style={styles.flex} pointerEvents="none" />
+          <PressableScale
+            onPress={openList}
+            scaleTo={0.96}
+            dataSet={{ focusring: '1' }}
+            style={[styles.ticker, withReport > 0 && styles.tickerLive]}
+            accessibilityRole="button"
+            accessibilityLabel={withReport > 0 ? `${withReport} ${withReport === 1 ? 'lugar com relato' : 'lugares com relato'} agora nesta área. Ver lista` : 'Ninguém contou ainda nesta área. Ver lugares'}
           >
-            <CalendarDays size={16} color={colors.text} />
-            <Text variant="label">Rolês</Text>
-          </Pressable>
-          {showEvents ? (
-            <Pressable onPress={() => setFiltersOpen(true)} style={[styles.filterBtn, filterCount > 0 && styles.filterBtnOn]} accessibilityRole="button" accessibilityLabel={`Filtros dos rolês${filterCount ? `, ${filterCount} ativos` : ''}`}>
-              <SlidersHorizontal size={16} color={colors.text} />
-              {filterCount ? <Text variant="label">{filterCount}</Text> : null}
-            </Pressable>
-          ) : null}
-        </ScrollView>
+            <View style={[styles.tickerDot, { backgroundColor: withReport > 0 ? colors.liveInk : colors.textMuted }]} />
+            <Text variant="label" style={styles.tickerText}>
+              {withReport > 0 ? `${withReport} ao vivo · ${clock}` : `Sem relato agora · ${clock}`}
+            </Text>
+          </PressableScale>
+        </View>
       </View>
 
       {/* Localização imprecisa (comum no computador ou com GPS desligado): avisa com honestidade */}
       {!location.neighborhood && location.position && (location.accuracyM ?? 0) > 300 ? (
-        <Appear kind="fade" style={[styles.accuracy, { bottom: sheetH + spacing.md + 6 }]}>
-          <Text variant="mono" tone="secondary" style={{ fontSize: 11 }}>
+        <Appear kind="fade" style={[styles.accuracy, { bottom: overlayBottom + spacing.md + 6 }]}>
+          <Text variant="small" tone="secondary">
             precisão ~{(location.accuracyM ?? 0) >= 1000 ? `${((location.accuracyM ?? 0) / 1000).toFixed(1).replace('.', ',')} km` : `${location.accuracyM} m`} · ative o GPS
           </Text>
         </Appear>
       ) : null}
 
-      {/* À noite, perto de um lugar do FOMO: check-in num toque */}
-      {selectedVenue ? (
-        <Appear kind="fade" style={[styles.peek, { bottom: sheetH + spacing.md }]}>
-          <VenuePeekCard item={selectedVenue} onClose={() => setVenueId(null)} />
-        </Appear>
+      {!searching && !location.neighborhood && !selectedVenue ? (
+        <NearbyCheckinCard position={location.position} accuracyM={location.accuracyM} bottom={overlayBottom + spacing.md + controlHeight.md + spacing.sm} />
       ) : null}
 
-      {!searchOpen && !location.neighborhood && !selectedVenue ? (
-        <NearbyCheckinCard position={location.position} accuracyM={location.accuracyM} bottom={sheetH + spacing.md + 64} />
-      ) : null}
-
-      {/* Centralizar na minha localização */}
-      <Pressable
-        onPress={async () => {
-          // mostra a última posição já, e refina com uma leitura nova (precisão alta)
-          if (location.position) mapRef.current?.animateTo(regionAround(location.position, 0.02));
-          const p = await location.request();
-          if (p) {
-            await location.setNeighborhood(null);
-            mapRef.current?.animateTo(regionAround(p, 0.02));
-          } else if (!location.position) setPlaceOpen(true);
-        }}
-        style={[styles.locate, { bottom: sheetH + spacing.md }]}
-        accessibilityRole="button"
-        accessibilityLabel="Centralizar na minha localização"
-      >
-        <LocateFixed size={20} color={colors.text} />
-      </Pressable>
+      {/* Centralizar na minha localização: um controle só, logo acima da folha, no lado do polegar */}
+      {sheetIndex < 2 ? <View style={[styles.locate, { bottom: overlayBottom + spacing.md }]}>
+        <IconButton
+          variant="glass"
+          label="Centralizar na minha localização"
+          icon={<LocateFixed size={20} color={colors.text} />}
+          onPress={async () => {
+            // mostra a última posição já, e refina com uma leitura nova (precisão alta)
+            if (location.position) mapRef.current?.animateTo(regionAround(location.position, 0.02));
+            const p = await location.request();
+            if (p) {
+              await location.setNeighborhood(null);
+              mapRef.current?.animateTo(regionAround(p, 0.02));
+            } else if (!location.position) setPlaceOpen(true);
+          }}
+        />
+      </View> : null}
 
       <BottomSheet
         ref={sheetRef}
@@ -363,18 +441,34 @@ export default function ExploreScreen() {
           ListEmptyComponent={
             live.loading ? undefined : live.error ? (
               <StateView tone="error" title="Não deu para carregar o mapa" description="Verifique a conexão." actionLabel="Tentar de novo" onAction={live.retry} />
+            ) : liveOnly && !explore.query ? (
+              <StateView
+                title="Nenhum relato agora nesta área"
+                description="Ninguém contou como está por aqui recentemente. Os lugares continuam no mapa."
+                actionLabel="Ver todos os lugares"
+                onAction={() => setLiveOnly(false)}
+              />
             ) : (
               <StateView
                 icon={<SearchX size={24} color={colors.textSecondary} />}
                 title="Nenhum lugar nesta área"
                 description={explore.query ? `Nada para "${explore.query}". Tente o nome do lugar ou do bairro.` : 'Afaste o mapa, troque de bairro ou escolha outra categoria.'}
                 actionLabel={chip || explore.query ? 'Limpar busca e categoria' : undefined}
-                onAction={chip || explore.query ? () => { setChip(null); setSearchInput(''); explore.setQuery(''); } : undefined}
+                onAction={chip || explore.query ? () => { setChip(null); setLiveOnly(false); setSearchInput(''); explore.setQuery(''); } : undefined}
               />
             )
           }
         />
       </BottomSheet>
+
+      {/* Lugar tocado: o cartão toma o lugar da folha (mesma base, mesmo raio); "Ver lugar" abre a ficha */}
+      {selectedVenue ? (
+        <Appear kind="fade" style={[styles.peek, { bottom: barSpace }]}>
+          <View onLayout={(e) => setPeekH(e.nativeEvent.layout.height)}>
+            <VenuePeekCard item={selectedVenue} onClose={() => setVenueId(null)} minHeight={COLLAPSED} />
+          </View>
+        </Appear>
+      ) : null}
 
       <FilterSheet visible={filtersOpen} value={explore.filters} hasOrigin={!!location.origin} onChange={explore.setFilters} onClose={() => setFiltersOpen(false)} />
       <PlacePicker
@@ -394,37 +488,54 @@ export default function ExploreScreen() {
   );
 }
 
-const glass = {
-  backgroundColor: colors.glass,
-  borderWidth: 1,
-  borderColor: 'rgba(255,255,255,0.1)',
-} as const;
+/** data-focusring: anel de foco do teclado na web (R0). */
+const focusRing = { dataSet: { focusring: '1' } } as object;
 
 const styles = StyleSheet.create({
-  labBadge: { position: 'absolute', alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: 4, borderRadius: radius.md, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.border },
-  peek: { position: 'absolute', left: spacing.md, right: spacing.md, zIndex: 10 },
-  divider: { paddingTop: spacing.lg, paddingBottom: spacing.xs, gap: 2 },
-  accuracy: { position: 'absolute', right: 72, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(10,10,11,0.82)', borderWidth: 1, borderColor: colors.border },
+  labBadge: { position: 'absolute', alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.chip, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.borderSubtle },
+  peek: { position: 'absolute', left: 0, right: 0, zIndex: 10 },
+  divider: { paddingTop: spacing.lg, paddingBottom: spacing.xs, gap: spacing.xxs },
+  accuracy: { position: 'absolute', right: spacing.lg + controlHeight.md + spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs + spacing.xxs, borderRadius: radius.pill, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.borderSubtle },
   root: { flex: 1, backgroundColor: colors.background },
-  top: { position: 'absolute', left: 0, right: 0, top: 0, gap: spacing.md },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, minHeight: 44 },
+  top: { position: 'absolute', left: 0, right: 0, top: 0 },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, minHeight: controlHeight.md },
   flex: { flex: 1 },
-  placePill: { ...glass, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, height: 40, paddingHorizontal: spacing.md, borderRadius: radius.pill },
-  roundBtn: { ...glass, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  search: { ...glass, flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.md, borderRadius: radius.pill, height: hitTarget },
-  input: { flex: 1, color: colors.text, fontSize: typography.body.fontSize },
-  chips: { gap: spacing.sm, paddingHorizontal: spacing.lg },
-  filterBtn: { ...glass, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, height: 36, paddingHorizontal: spacing.md, borderRadius: radius.pill },
-  filterBtnOn: { borderColor: colors.accentPink },
-  locate: { ...glass, position: 'absolute', right: spacing.lg, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  ticker: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: controlHeight.md, paddingHorizontal: spacing.md,
+    borderRadius: radius.pill, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.borderSubtle,
+  },
+  tickerLive: { borderColor: colors.liveBorder },
+  tickerDot: { width: 8, height: 8, borderRadius: radius.pill },
+  tickerText: { fontWeight: '800' },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  search: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.md, paddingRight: spacing.xs,
+    minHeight: controlHeight.lg, borderRadius: radius.button, backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.borderSubtle,
+  },
+  searchOn: { borderColor: colors.accent },
+  // o contorno rosa do campo já marca o foco; o contorno padrão do navegador dentro dele sai
+  input: { flex: 1, minWidth: 0, color: colors.text, fontSize: typography.body.fontSize, fontFamily: typography.body.fontFamily, minHeight: controlHeight.md, outlineWidth: 0, outlineStyle: 'none' as never },
+  placePill: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.xxs, maxWidth: 140, minHeight: controlHeight.md,
+    paddingHorizontal: spacing.sm, borderRadius: radius.chip, backgroundColor: colors.surfaceHigh,
+  },
+  placeText: { fontWeight: '800', flexShrink: 1 },
+  chipsScroll: { marginHorizontal: -spacing.lg },
+  chips: { gap: spacing.sm, paddingHorizontal: spacing.lg, alignItems: 'center' },
+  chipDot: { width: 7, height: 7, borderRadius: radius.pill },
+  nowBlock: { gap: spacing.sm },
+  nowHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  cards: { flexDirection: 'row', gap: spacing.sm },
+  quiet: { gap: spacing.xxs, paddingVertical: spacing.xs },
+  listHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.md },
+  locate: { position: 'absolute', right: spacing.lg },
   sheet: { marginHorizontal: 0 },
-  sheetBg: { backgroundColor: colors.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderWidth: 1, borderColor: colors.border },
+  sheetBg: { backgroundColor: colors.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, borderWidth: 1, borderColor: colors.borderSubtle },
   handle: { backgroundColor: colors.borderStrong, width: 36 },
-  sheetHeader: { gap: spacing.xs, paddingBottom: spacing.lg },
-  liveLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  spinner: { marginLeft: 'auto' },
-  founderHint: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
-  founderRing: { width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderTopColor: '#FF2E93', borderRightColor: '#8A3FFC', borderBottomColor: '#C6F432', borderLeftColor: '#FF2E93' },
-  locCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface },
+  sheetHeader: { gap: spacing.md, paddingBottom: spacing.xs },
+  founderHint: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.control, backgroundColor: colors.surfaceRaised },
+  // anel de fundador: as três cores da marca (rosa, violeta, lima)
+  founderRing: { width: 18, height: 18, borderRadius: radius.pill, borderWidth: 3, borderTopColor: colors.accent, borderRightColor: colors.accentPurple, borderBottomColor: colors.live, borderLeftColor: colors.accent },
+  locCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.control, backgroundColor: colors.surfaceRaised },
   list: { paddingHorizontal: spacing.lg },
 });
