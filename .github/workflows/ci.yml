@@ -41,6 +41,8 @@ jobs:
       - run: node --test scripts/a11y.test.mjs
       # Primeira experiência: mapa vazio honesto, introdução sem atividade inventada
       - run: node --experimental-strip-types --test scripts/primeira-experiencia.test.mjs
+      # R6: perfil (identidade e lugares primeiro, gamificação discreta, mapa pessoal só para si)
+      - run: node --experimental-strip-types --test scripts/perfil.test.mjs
       # R2a: presença em sequência (leitura reaproveitada, encadeamento, trava de toque duplo)
       - run: node --experimental-strip-types --test scripts/presence.test.mjs
 
