@@ -7,6 +7,8 @@ import { TERMS_VERSION } from '@/features/legal/consent';
 import { VENUES } from './venuesData';
 
 const BASE_VENUES = VENUES;
+/** R4 · lugares salvos no modo demonstração (só nesta sessão do navegador). */
+const mockSavedVenues = new Set<string>();
 let mockUsage = true;
 let dense: { n: number; list: typeof VENUES } | null = null;
 /** Só para medir desempenho: replica os lugares reais com deslocamento determinístico até `n`. */
@@ -608,6 +610,18 @@ export const mockRepositories: Repositories = {
     async recentEventIds(v) {
       await delay(60);
       return db.events.filter((e) => distanceM(v, e) <= 120).map((e) => e.id);
+    },
+    async savedVenues() {
+      await delay(60);
+      return [...mockSavedVenues].reverse().map((id) => VENUES.find((x) => x.id === id)).filter(Boolean)
+        .map((v) => ({ ...v!, category: db.categories.find((c) => c.slug === v!.categorySlug) ?? null }));
+    },
+    async toggleSavedVenue(venueId) {
+      await delay(80);
+      mockCall('toggleSavedVenue');
+      if (mockSavedVenues.has(venueId)) { mockSavedVenues.delete(venueId); return false; }
+      mockSavedVenues.add(venueId);
+      return true;
     },
     async credit(venueId) {
       await delay(40);

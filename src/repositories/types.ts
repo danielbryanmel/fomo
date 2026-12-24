@@ -245,6 +245,13 @@ export interface VenuesRepository {
   recentEventIds(venue: Venue): Promise<string[]>;
   /** Quem colocou o lugar no mapa (só lugares da comunidade). */
   credit(venueId: string): Promise<{ username: string; userId: string } | null>;
+  /**
+   * R4 · Lugares salvos (privados). `null` = recurso ainda indisponível neste banco (migração 20261225000100 não
+   * aplicada): a interface esconde o botão em vez de mostrar erro.
+   */
+  savedVenues(): Promise<Venue[] | null>;
+  /** Salva ou tira dos salvos; devolve o estado novo (true = salvo). */
+  toggleSavedVenue(venueId: string): Promise<boolean>;
 }
 
 export type NewPlace = {

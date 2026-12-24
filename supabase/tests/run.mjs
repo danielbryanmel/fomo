@@ -1100,6 +1100,29 @@ for (const f of ['dispatch_push()', 'enqueue_push_from_notification()', 'reward_
     && (await one(B, 'select my_profile() j')).j.bio === 'oi');
 }
 
+// ── R4 · Lugares salvos (privados)
+{
+  const mk = async (name, active = true) => (await one(null, `insert into venues (name, kind, neighborhood, address, latitude, longitude, is_active)
+     values ($1, 'bar', 'Teste', $1, -12.001, -12.001, $2) returning id`, [name, active])).id;
+  const SV1 = await mk('Salvo Um'), SV2 = await mk('Salvo Dois'), SVX = await mk('Salvo Inativo', false);
+  ok('salvos: salvar um lugar ativo', !(await fails(A, 'insert into saved_venues (user_id, venue_id) values ($1, $2)', [A, SV1])));
+  ok('salvos: não salva duas vezes (chave única)', !!(await fails(A, 'insert into saved_venues (user_id, venue_id) values ($1, $2)', [A, SV1])));
+  ok('salvos: não salva em nome de outra pessoa', !!(await fails(A, 'insert into saved_venues (user_id, venue_id) values ($1, $2)', [B, SV2])));
+  ok('salvos: não salva lugar inativo', !!(await fails(A, 'insert into saved_venues (user_id, venue_id) values ($1, $2)', [A, SVX])));
+  ok('salvos: anônimo não lê nem salva', !!(await fails('anon', 'insert into saved_venues (user_id, venue_id) values ($1, $2)', [A, SV2]))
+    && !!(await fails('anon', 'select * from saved_venues')));
+  await as(B, 'insert into saved_venues (user_id, venue_id) values ($1, $2)', [B, SV2]);
+  ok('salvos: cada um só vê os próprios', (await one(A, 'select count(*)::int n from saved_venues')).n === 1
+    && (await one(B, 'select count(*)::int n from saved_venues')).n === 1);
+  await as(B, 'delete from saved_venues where user_id = $1 and venue_id = $2', [A, SV1]);
+  ok('salvos: não apaga o salvo de outra pessoa', (await one(A, 'select count(*)::int n from saved_venues')).n === 1);
+  await as(A, 'delete from saved_venues where venue_id = $1', [SV1]);
+  ok('salvos: tirar o próprio salvo', (await one(A, 'select count(*)::int n from saved_venues')).n === 0);
+  const lim = await one(null, `select tgname from pg_trigger where tgrelid = 'public.saved_venues'::regclass and not tgisinternal`);
+  ok('salvos: limite por pessoa ativo e função privada sem execução pelo cliente', lim?.tgname === 'saved_venues_limit'
+    && !!(await fails(A, 'select private.saved_venues_limit()')));
+}
+
 // ── Termos exigidos no servidor (sem atalho pelo app)
 const GATED_RPC = ['add_place', 'add_to_group_chat', 'check_in', 'create_group', 'create_group_chat', 'create_poll', 'create_post',
   'create_story', 'invite_to_group', 'open_venue_night', 'reply_story', 'share_group_location', 'start_conversation',
@@ -1113,7 +1136,7 @@ const READ_RPC = ['beta_metrics', 'conversation_info', 'event_friends', 'event_g
   'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_profile', 'my_status', 'my_usage_metrics', 'my_year', 'night_ranking', 'profile_honors',
   'profile_relationship', 'stories_tray', 'story_viewers', 'suggested_people', 'unaccent_text', 'venue_credit', 'venue_friends_now', 'venue_live', 'venues_live_in_bounds'];
 const GATED_TABLES = ['check_ins', 'comments', 'events', 'messages', 'reviews'];
-const EXEMPT_TABLES = ['blocks', 'follows', 'likes', 'reports', 'review_votes', 'saved_events', 'saved_posts'];
+const EXEMPT_TABLES = ['blocks', 'follows', 'likes', 'reports', 'review_votes', 'saved_events', 'saved_posts', 'saved_venues'];
 
 const fnsAuth = (await one(null, `select coalesce(array_agg(p.proname::text order by p.proname), '{}') a
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace
