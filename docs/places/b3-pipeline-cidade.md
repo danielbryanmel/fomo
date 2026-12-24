@@ -1,0 +1,43 @@
+# B3 — Pipeline de importação da cidade e fila de revisão
+
+Estado: **preparado, nada aplicado.** Nenhuma migração foi aplicada em produção ou no fomo-dev; nenhum dado foi gravado em banco real.
+
+## O que existe
+
+| Peça | Arquivo | Testado em |
+| --- | --- | --- |
+| Extração da cidade (Overture, S3 público, polígono do município) | `scripts/places/city_extract.py` | só roda no GitHub Actions (S3 bloqueado nesta sessão) |
+| Pipeline: normaliza, mapeia categoria, dedup geo+nome, licença por fonte, região, etiquetas, relatório, SQL idempotente | `scripts/places/pipeline.mjs` | `pipeline.test.mjs` (9 testes) |
+| Prova de importação em banco descartável (3 aplicações + decisão humana preservada + curados intocados) | `scripts/places/import-check.mjs` | PGlite 18.7 e PostgreSQL 16.15 local; PG17 no workflow |
+| Fila de revisão (região, etiquetas sugeridas, quem/quando/nota, `approved`) | `supabase/migrations/20261226000100_base_places_revisao.sql` | `run.mjs` bloco B3 (12 testes) |
+| Rollback | `supabase/rollback/20261226000100_base_places_revisao.rollback.sql` | `rollback.test.mjs` |
+| Workflow da cidade | `.github/workflows/base-cidade.yml` | sintaxe; execução depende do push |
+| Testes do banco em PostgreSQL 17 a cada push | job `database-pg17` em `ci.yml` | — |
+
+## Regras do pipeline
+
+- Entra só lugar de noite (bar, pub, balada, música ao vivo, casa de show); restaurante fica fora.
+- Fonte com licença ODbL, mista ou desconhecida → o registro inteiro fica fora (não grava nem o nome).
+- Cada registro guarda provedor, release, id original e cada fonte com sua licença (`base_place_sources`).
+- Dedup: a até 150 m de um dos 69 curados com nome parecido → `duplicate_curated`, ligado ao id do curado; entre importados, fica o de maior confiança.
+- Confiança < 0,7 ou sem endereço/contato → `needs_review`.
+- Ids determinísticos (UUID v5 de provedor + id externo): rodar duas vezes gera o mesmo SQL, byte a byte.
+- Reimportar nunca desfaz decisão humana (`approved`, `rejected`, `promoted`) e nunca toca em `public.venues`.
+- Importado nunca vira lugar ativo: `public.venues` só muda por promoção manual (fora deste PR).
+
+## Fila de revisão (migração 20261226000100)
+
+- `base_places_review_queue(status, região, tipo, limite, offset)` e `base_places_review_summary()` — leitura, só moderador.
+- `decide_base_place(id, approved|rejected|candidate, nota)` — só moderador; registra quem, quando e a nota; não decide duplicata.
+- Tudo SECURITY DEFINER com `search_path = ''`, sem acesso para `anon`/`public`. Não muda RLS de nenhuma tabela existente.
+
+## Impacto e rollback
+
+- Só adiciona colunas anuláveis, um índice e três funções em `private.base_places` (tabela vazia em produção — que ainda nem tem a migração B2).
+- Ordem de aplicação: `20261224000100_base_places` → `20261226000100_base_places_revisao`.
+- Rollback: o arquivo em `supabase/rollback/` remove funções, índice e colunas e devolve `approved` → `candidate`.
+
+## Números
+
+- Reais, medidos (B1, release 2026-12-16.0): 9.102 lugares de noite com confiança ≥ 0,6 no município; piloto do centro expandido 3.639 → 3.548 candidatos, 25 iguais a curados, 49 duplicatas internas, 17 para revisão.
+- Cidade inteira classificada (aproveitáveis, duplicatas): **ainda não medido**. Sai do workflow `base-cidade.yml` como comentário agregado no PR.

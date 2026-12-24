@@ -84,7 +84,7 @@ const GRAVE = new Set(['coordenada_fora_de_sp', 'nome_curto', 'nome_de_empresa',
  *  4. outro candidato a ≤ 60 m com nome ≥ 0,85 → duplicate_internal do de maior confiança;
  *  5. regra de qualidade grave → needs_review; senão candidate.
  */
-export function classify(overture, venues, { release, batchId = randomUUID() } = {}) {
+export function classify(overture, venues, { release, batchId = randomUUID(), idFor = () => randomUUID() } = {}) {
   const rows = [], sources = [], excluded = [];
   const seen = new Map(); // external_id → row (o mesmo id duas vezes no arquivo)
   const sorted = [...overture].sort((a, b) => b.confidence - a.confidence || String(a.id).localeCompare(String(b.id)));
@@ -94,7 +94,7 @@ export function classify(overture, venues, { release, batchId = randomUUID() } =
     const a = firstAddr(r);
     const flags = qualityFlags(r);
     const row = {
-      id: randomUUID(), batch_id: batchId, provider: 'overture', external_id: r.id, name: String(r.nome ?? '').slice(0, 200),
+      id: idFor(r.id), batch_id: batchId, provider: 'overture', external_id: r.id, name: String(r.nome ?? '').slice(0, 200),
       source_category: r.cat, fomo_kind: KIND[r.cat], confidence: Number(r.confidence.toFixed(4)), latitude: r.lat, longitude: r.lon,
       address: a.freeform ? String(a.freeform).slice(0, 300) : null, locality: a.locality ?? null, postcode: a.postcode ?? null,
       websites: arr(r.sites), phones: arr(r.telefones), socials: arr(r.redes), release, last_seen_release: release,

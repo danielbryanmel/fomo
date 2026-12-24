@@ -52,10 +52,34 @@ jobs:
       # cada rollback de migração pendente devolve o schema ao estado anterior
       - run: node --test scripts/rollback.test.mjs
       # B2: deduplicação, licenças por fonte e SQL da importação do piloto (grava e desfaz no PGlite)
-      - run: node --test scripts/places/import-pilot.test.mjs scripts/places/base-json.test.mjs
+      - run: node --test scripts/places/import-pilot.test.mjs scripts/places/base-json.test.mjs scripts/places/pipeline.test.mjs
       # regras, RLS e privacidade (sai com erro se algum teste falhar)
       - run: node run.mjs
         working-directory: supabase/tests
+
+  database-pg17:
+    name: Banco (mesmos testes em PostgreSQL 17, a versão de produção)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: teste, POSTGRES_DB: testes }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: supabase/tests/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: supabase/tests
+      - run: node run.mjs
+        working-directory: supabase/tests
+        env: { DATABASE_URL: 'postgres://postgres:teste@localhost:5432/testes' }
 
   preview-build:
     name: Build de Preview só com o fomo-dev
