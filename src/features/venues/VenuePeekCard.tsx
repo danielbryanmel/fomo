@@ -1,10 +1,11 @@
 import { CategoryGlyph } from '@/components/icons/CategoryGlyph';
 import { router } from 'expo-router';
-import { MapPinned, Navigation, X } from 'lucide-react-native';
+import { Bookmark, MapPinned, Navigation, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { Button, Text } from '@/components/ui';
 import { IconButton } from '@/components/ui/IconButton';
+import { toggleSaved, useSavedVenues } from '@/features/saved/savedVenues';
 import { useToast } from '@/components/ui/Toast';
 import { ConsentDeclinedError } from '@/features/legal/consent';
 import type { LiveVenueItem } from '@/features/explore/useLiveVenues';
@@ -24,6 +25,8 @@ export function directionsUrl(v: { name: string; latitude: number; longitude: nu
 
 /** Cartão ao tocar no pin: estado ao vivo, idade, e as três ações (ver, ir, contar). */
 export function VenuePeekCard({ item: { v, view }, onClose, minHeight }: Props) {
+  const saved = useSavedVenues();
+  const isSaved = saved.list.some((x) => x.id === v.id);
   const toast = useToast();
   const [opening, setOpening] = useState(false);
   const live = view.freshness !== 'none';
@@ -64,6 +67,12 @@ export function VenuePeekCard({ item: { v, view }, onClose, minHeight }: Props) 
           </Text>
           <Text variant="title" numberOfLines={2} accessibilityRole="header">{v.name}</Text>
         </View>
+        {saved.available ? (
+          // R4: salvar fica no cartão (mesmo lugar do "Fechar"); some se o banco ainda não tem o recurso
+          <IconButton label={isSaved ? 'Tirar dos salvos' : 'Salvar lugar'} variant="glass" selected={isSaved}
+            icon={<Bookmark size={18} color={isSaved ? colors.magentaInk : colors.textSecondary} fill={isSaved ? colors.magentaInk : 'transparent'} />}
+            onPress={() => void toggleSaved(v).then((on) => toast(on ? 'Salvo em Quero ir.' : 'Tirado dos salvos.', 'success')).catch((e: Error) => toast(e.message, 'error'))} />
+        ) : null}
         <IconButton label="Fechar" variant="glass" icon={<X size={18} color={colors.textSecondary} />} onPress={onClose} />
       </View>
 

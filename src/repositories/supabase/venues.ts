@@ -69,6 +69,23 @@ export const venuesRepo: VenuesRepository = {
       .order('starts_at', { ascending: false }).limit(60)) as Row[];
     return rows.map((r) => r.id as string);
   },
+  async savedVenues() {
+    const me = (await sb().auth.getUser()).data.user?.id;
+    if (!me) return [];
+    const r = await sb().from('saved_venues').select('created_at, venue:venues(*, category:event_categories(*))').eq('user_id', me)
+      .order('created_at', { ascending: false }).limit(200);
+    // tabela ainda não existe neste banco (migração R4 pendente): recurso indisponível, sem erro na tela
+    if (r.error && /saved_venues|42P01|PGRST205/i.test(`${(r.error as { code?: string }).code ?? ''} ${r.error.message}`)) return null;
+    return (check(r) as Row[]).map((x) => x.venue).filter(Boolean).map(toVenue);
+  },
+  async toggleSavedVenue(venueId) {
+    const me = (await sb().auth.getUser()).data.user?.id;
+    if (!me) throw new Error('Entre na sua conta para salvar lugares.');
+    const del = await sb().from('saved_venues').delete().eq('user_id', me).eq('venue_id', venueId).select('venue_id');
+    if ((del.data ?? []).length) return false;
+    check(await sb().from('saved_venues').insert({ user_id: me, venue_id: venueId }));
+    return true;
+  },
   async credit(venueId) {
     const { data, error } = await sb().rpc('venue_credit', { p_venue: venueId });
     if (error || !data) return null;

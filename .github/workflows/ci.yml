@@ -45,6 +45,8 @@ jobs:
       - run: node --experimental-strip-types --test scripts/feed-agora.test.mjs
       # R6: perfil (identidade e lugares primeiro, gamificação discreta, mapa pessoal só para si)
       - run: node --experimental-strip-types --test scripts/perfil.test.mjs
+      # R4: salvar lugar (migração preparada, app sem quebrar sem ela)
+      - run: node --test scripts/salvar-lugar.test.mjs
       # R2a: presença em sequência (leitura reaproveitada, encadeamento, trava de toque duplo)
       - run: node --experimental-strip-types --test scripts/presence.test.mjs
       # R3: estados da ficha do lugar (lógica pura) e regras da tela
