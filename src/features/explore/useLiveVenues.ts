@@ -20,7 +20,8 @@ const visible = () => (Platform.OS === 'web' ? typeof document === 'undefined' |
  * O servidor agrega e ordena; o app só reaplica a validade ao relógio de agora (app aberto por horas)
  * usando os limites e o relógio do próprio servidor.
  */
-export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: string | null, query: string) {
+/** `measure: false` para usos fora do mapa (ex.: Feed "Agora"): não registra `map_ready`, que mede só a abertura do mapa. */
+export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: string | null, query: string, { measure = true }: { measure?: boolean } = {}) {
   const [venues, setVenues] = useState<LiveVenue[]>([]);
   const [limits, setLimits] = useState<LiveLimits>({ ttlMin: 90, freshMin: 30 });
   const [offsetMs, setOffsetMs] = useState(0);
@@ -55,7 +56,7 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
       setVenues(r.venues);
       setNow(t);
       setLoadedAt(t);
-      if (!measured.current) {
+      if (measure && !measured.current) {
         measured.current = true;
         // Web: desde o início da navegação (inclui baixar o app pela rede do usuário); nativo: desde abrir a tela
         const ms = Platform.OS === 'web' && typeof performance !== 'undefined' ? Math.round(performance.now()) : t - t0.current;
@@ -66,7 +67,7 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
     } finally {
       if (id === req.current) setLoading(false);
     }
-  }, [region, origin, chip, query]);
+  }, [region, origin, chip, query, measure]);
 
   // primeira consulta na hora; as seguintes (arrastar o mapa, digitar) esperam 250 ms para não disparar várias
   const first = useRef(true);
