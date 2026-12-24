@@ -5,6 +5,8 @@ import { BadgeCheck, Flame, Users } from 'lucide-react-native';
 import { FomoMark } from '@/components/brand/FomoMark';
 import { CategoryGlyph, GLYPH_KINDS, GLYPH_LABEL } from '@/components/icons/CategoryGlyph';
 import { VenueCover } from '@/components/VenueCover';
+import { VenuePin } from '@/components/map/VenuePin';
+import { pinSpec } from '@/features/map/pinSpec';
 import { Button, Card, Chip, Screen, Skeleton, Text } from '@/components/ui';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { levelProgress } from '@/config/levels';
@@ -14,6 +16,7 @@ const SWATCHES = [
   ['background', colors.background],
   ['surface', colors.surface],
   ['surfaceRaised', colors.surfaceRaised],
+  ['surfaceSheet', colors.surfaceSheet],
   ['border', colors.border],
   ['accentPink', colors.accentPink],
   ['accent', colors.accent],
@@ -21,6 +24,8 @@ const SWATCHES = [
   ['textMuted', colors.textMuted],
   ['magentaInk', colors.magentaInk],
   ['violetInk', colors.violetInk],
+  ['pin.base', colors.pin.base],
+  ['pin.known', colors.pin.known],
 ] as const;
 
 /** Vitrine de tokens e componentes — só em desenvolvimento. */
@@ -66,6 +71,25 @@ export default function DesignSystemScreen() {
             </View>
           ))}
         </View>
+      </Section>
+
+      <Section title="Lugares no mapa: 3 níveis">
+        <View style={styles.pins}>
+          {([
+            ['Ao vivo · Lotado', pinSpec({ origin: 'curated', freshness: 'fresh', crowd: 4 }), 'casa_de_show', 'Lotado', 'há 5 min'],
+            ['Ao vivo · Cheio', pinSpec({ origin: 'curated', freshness: 'fresh', crowd: 3 }), 'bar', 'Cheio', 'há 8 min'],
+            ['Ao vivo · Tranquilo', pinSpec({ origin: 'imported', freshness: 'fresh', crowd: 2 }), 'samba', 'Tranquilo', 'há 12 min'],
+            ['Esfriando', pinSpec({ origin: 'curated', freshness: 'aging', crowd: 3 }), 'bar', 'Cheio', 'há 40 min'],
+            ['Conhecido · sem relato', pinSpec({ origin: 'curated', freshness: 'none', crowd: null }), 'balada', undefined, undefined],
+            ['Ponto de base', pinSpec({ origin: 'imported', freshness: 'none', crowd: null }), 'bar', undefined, undefined],
+          ] as const).map(([t, s, k, c, a]) => (
+            <View key={t} style={styles.pin}>
+              <View style={styles.pinStage}><VenuePin spec={s} kind={k} name={t} crowdLabel={c} age={a} /></View>
+              <Text variant="caption" tone="secondary" align="center" numberOfLines={2}>{t}</Text>
+            </View>
+          ))}
+        </View>
+        <Text variant="caption" tone="muted">Ao vivo nunca entra em grupo. Base: sem nome até o zoom 16, vira conhecido no 1º relato ou check-in.</Text>
       </Section>
 
       <Section title="Capas ilustradas">
@@ -157,6 +181,9 @@ const styles = StyleSheet.create({
   progress: { marginTop: spacing.lg, gap: spacing.xs },
   glyphs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   glyph: { width: 80, alignItems: 'center', gap: spacing.xs },
+  pins: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  pin: { width: 96, alignItems: 'center', gap: spacing.xs },
+  pinStage: { width: 64, height: 56, borderRadius: radius.md, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   glyphTile: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   coverDemo: { gap: spacing.xs },
   skeletonRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },

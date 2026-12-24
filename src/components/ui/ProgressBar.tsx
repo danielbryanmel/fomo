@@ -18,7 +18,7 @@ export function ProgressBar({ value, height = 6, accessibilityLabel, color = col
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? 'Progresso'}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }}
       style={[styles.track, { height }]}
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
