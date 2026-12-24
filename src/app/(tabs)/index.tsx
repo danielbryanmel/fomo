@@ -18,6 +18,8 @@ import { useLiveVenues, type LiveVenueItem } from '@/features/explore/useLiveVen
 import { VenuePeekCard } from '@/features/venues/VenuePeekCard';
 import { NearbyCheckinCard } from '@/features/places/NearbyCheckinCard';
 import { useLocation } from '@/features/location/useLocation';
+import { useBasePlaces } from '@/features/map/useBasePlaces';
+import { BasePeekCard } from '@/features/map/BasePeekCard';
 import { useAsync } from '@/hooks/useAsync';
 import { DEFAULT_REGION, regionAround } from '@/lib/geo';
 import { repositories } from '@/repositories';
@@ -53,6 +55,9 @@ export default function ExploreScreen() {
   const tags = useAsync(() => repositories.venues.tags(), []);
   const live = useLiveVenues(explore.region, location.origin, chip, explore.query);
   const [venueId, setVenueId] = useState<string | null>(null);
+  const base = useBasePlaces();
+  const [baseId, setBaseId] = useState<string | null>(null);
+  const basePick = baseId ? base.places.find((p) => p.id === baseId) ?? null : null;
   const selectedVenue = live.items.find((i) => i.v.id === venueId) ?? null;
   useEffect(() => { repositories.analytics.log('map_opened'); }, []);
   const neighborhoods = useAsync(() => repositories.events.listNeighborhoods(), []);
@@ -114,6 +119,7 @@ export default function ExploreScreen() {
   }, [live.items, showEvents, explore.events, selected]);
 
   function selectVenue(id: string | null) {
+    setBaseId(null);
     setVenueId(id);
     if (id) {
       setSelectedId(null);
@@ -203,7 +209,16 @@ export default function ExploreScreen() {
         userAccuracyM={location.neighborhood ? null : location.accuracyM}
         topInset={topOverlayH}
         bottomInset={sheetH}
+        basePlaces={base.places}
+        baseRender={base.render}
+        onBasePress={(id) => { setVenueId(null); setSelectedId(null); setBaseId(id); }}
       />
+      {basePick ? <BasePeekCard place={basePick} bottom={sheetH + spacing.md} onClose={() => setBaseId(null)} /> : null}
+      {base.label ? (
+        <View pointerEvents="none" style={[styles.labBadge, { top: topOverlayH + spacing.sm }]} accessibilityLabel={base.label}>
+          <Text variant="caption" style={{ fontWeight: '700' }}>{base.label}</Text>
+        </View>
+      ) : null}
 
       {/* Topo: marca, região, busca e filtros */}
       <View style={[styles.top, { paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
@@ -386,6 +401,7 @@ const glass = {
 } as const;
 
 const styles = StyleSheet.create({
+  labBadge: { position: 'absolute', alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: 4, borderRadius: radius.md, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.border },
   peek: { position: 'absolute', left: spacing.md, right: spacing.md, zIndex: 10 },
   divider: { paddingTop: spacing.lg, paddingBottom: spacing.xs, gap: 2 },
   accuracy: { position: 'absolute', right: 72, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(10,10,11,0.82)', borderWidth: 1, borderColor: colors.border },
