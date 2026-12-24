@@ -27,6 +27,18 @@ test('duplicata de curado é ligada ao curado e não o altera', () => {
   assert.equal(rows[0].matched_venue_id, curados[0].id);
 });
 
+test('nome contido no do curado não junta sozinho: vai para revisão', () => {
+  const { rows } = classify([ov('gers-00000020', 'Sirène Ó do Borogodó', 'bar', -23.5619, -46.6903)], curados, { release: REL });
+  assert.equal(rows[0].status, 'needs_review');
+  assert.ok(rows[0].review_flags.includes('possivel_duplicata_curado'));
+});
+
+test('"Mané Qué Mé" não é nome de empresa; "Bar X Ltda ME" é', () => {
+  const { rows } = classify([ov('gers-00000021', 'Mané Qué Mé', 'bar', -23.58, -46.65), ov('gers-00000022', 'Bar X Ltda ME', 'bar', -23.585, -46.655)], curados, { release: REL });
+  assert.ok(!rows.find((r) => r.name === 'Mané Qué Mé').review_flags.includes('nome_de_empresa'));
+  assert.ok(rows.find((r) => r.name === 'Bar X Ltda ME').review_flags.includes('nome_de_empresa'));
+});
+
 test('perto de curado com nome parecido só pela metade vai para revisão', () => {
   const { rows } = classify([ov('gers-00000002', 'Borogodó Samba Clube Noturno', 'dance_club', -23.5619, -46.6903)], curados, { release: REL });
   assert.ok(['needs_review', 'duplicate_curated'].includes(rows[0].status));

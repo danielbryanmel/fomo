@@ -23,6 +23,14 @@ export const norm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u0
   .replace(/&/g, ' e ').replace(/[^a-z0-9]+/g, ' ').trim();
 export const tokens = (s) => new Set(norm(s).split(' ').filter((t) => t && !STOP.has(t)));
 
+/** Jaccard dos termos que importam (sem "bar", "pub", artigos...). 1 = mesmos termos. */
+export function jaccard(a, b) {
+  const ta = tokens(a), tb = tokens(b);
+  if (!ta.size || !tb.size) return norm(a) && norm(a) === norm(b) ? 1 : 0;
+  const inter = [...ta].filter((t) => tb.has(t)).length;
+  return inter / (ta.size + tb.size - inter);
+}
+
 /** Semelhança de nomes 0..1: igualdade normalizada, contenção ou Jaccard dos termos que importam. */
 export function nameSim(a, b) {
   const na = norm(a), nb = norm(b);
@@ -54,7 +62,7 @@ export function qualityFlags(r) {
   if (!a.freeform) f.push('sem_endereco');
   if (!(r.lon >= SP.xmin && r.lon <= SP.xmax && r.lat >= SP.ymin && r.lat <= SP.ymax)) f.push('coordenada_fora_de_sp');
   if (norm(r.nome).length < 3) f.push('nome_curto');
-  if (/\b(ltda|eireli|me|epp|s a)\b/.test(norm(r.nome)) || /\d{2}\.?\d{3}\.?\d{3}/.test(r.nome ?? '')) f.push('nome_de_empresa');
+  if (/\b(ltda|eireli|epp)\b/.test(norm(r.nome)) || /\d{2}\.?\d{3}\.?\d{3}/.test(r.nome ?? '')) f.push('nome_de_empresa');
   if (r.nome && r.nome === r.nome.toUpperCase() && /[A-Z]{4}/.test(r.nome)) f.push('nome_em_maiusculas');
   if (r.cat === 'music_venue') f.push('confirmar_musica_ao_vivo');
   if (r.cat === 'nightlife_venue' || r.cat === 'alcoholic_beverage_venue') f.push('categoria_generica');
@@ -70,8 +78,9 @@ const GRAVE = new Set(['coordenada_fora_de_sp', 'nome_curto', 'nome_de_empresa',
 /**
  * Deduplica e classifica. Regras (ordem):
  *  1. licença fora da lista ou sem fonte → não é gravado (só o ID externo vai para o relatório);
- *  2. curado a ≤ 80 m com nome ≥ 0,6, ou ≤ 150 m com nome ≥ 0,85 → duplicate_curated (liga ao lugar curado; não o altera);
- *  3. curado a ≤ 80 m com nome entre 0,35 e 0,6 → needs_review (possível duplicata);
+ *  2. curado até 150 m com os mesmos termos no nome, ou até 40 m com Jaccard >= 0,75 → duplicate_curated
+ *     (liga ao lugar curado; não o altera);
+ *  3. curado até 150 m com nome parecido (>= 0,35, inclusive nome contido no outro) → needs_review;
  *  4. outro candidato a ≤ 60 m com nome ≥ 0,85 → duplicate_internal do de maior confiança;
  *  5. regra de qualidade grave → needs_review; senão candidate.
  */
@@ -104,10 +113,13 @@ export function classify(overture, venues, { release, batchId = randomUUID() } =
         const s = nameSim(r.nome, v.name);
         if (!best || s - d / 1000 > best.s - best.d / 1000) best = { v, d, s };
       }
-      if (best && ((best.d <= 80 && best.s >= 0.6) || (best.d <= 150 && best.s >= 0.85))) {
+      // Junção automática só com os MESMOS termos (Jaccard 1) até 150 m, ou quase iguais (>= 0,75) até 40 m.
+      // Nome contido no outro ("Sirène Beco do Batman" x "Beco do Batman") vai para revisão: pode ser outro lugar no mesmo ponto.
+      const jac = best ? jaccard(r.nome, best.v.name) : 0;
+      if (best && ((best.d <= 150 && jac === 1) || (best.d <= 40 && jac >= 0.75))) {
         Object.assign(row, { status: 'duplicate_curated', matched_venue_id: best.v.id, match_score: Number(best.s.toFixed(4)),
           match_reason: `curado "${best.v.name}" a ${Math.round(best.d)} m, nome ${best.s.toFixed(2)}` });
-      } else if (best && best.d <= 80 && best.s >= 0.35) {
+      } else if (best && best.s >= 0.35) {
         Object.assign(row, { status: 'needs_review', match_score: Number(best.s.toFixed(4)),
           match_reason: `talvez seja o curado "${best.v.name}" (${Math.round(best.d)} m, nome ${best.s.toFixed(2)})` });
         row.review_flags = [...flags, 'possivel_duplicata_curado'];
