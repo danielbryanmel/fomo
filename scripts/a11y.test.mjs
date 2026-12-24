@@ -62,3 +62,10 @@ test('aria-label em View sem papel não é permitido nos casos corrigidos (aria-
   assert.match(src['components/post/RatingStars.tsx'], /accessibilityRole="image" accessibilityLabel=\{`Avaliação/);
   assert.match(src['app/onboarding.tsx'], /accessibilityRole="image" accessibilityLabel=\{`Passo/);
 });
+
+test('IconButton "filled" (fundo escuro fixo, para cima de foto/mapa) nunca usa ícone na cor do tema', () => {
+  const bad = [];
+  for (const [f, s] of Object.entries(src)) for (const t of tags(s, 'IconButton')) if (/variant="filled"/.test(t) && /color=\{colors\.text\}/.test(t)) bad.push(f);
+  assert.deepEqual(bad, []);
+  assert.doesNotMatch(src['components/ui/NotificationBell.tsx'], /variant="filled"/);
+});

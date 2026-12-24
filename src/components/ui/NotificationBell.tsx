@@ -29,7 +29,9 @@ export function NotificationBell() {
     <View>
       <IconButton
         label={label}
-        variant="filled"
+        // "filled" é para cima de foto/mapa (fundo escuro fixo); no cabeçalho, com ícone na cor do tema,
+        // o tema claro ficava com ícone escuro sobre cinza-escuro
+        variant="glass"
         onPress={() => router.push('/notifications')}
         icon={<Animated.View style={swing}><Bell size={20} color={colors.text} /></Animated.View>}
       />

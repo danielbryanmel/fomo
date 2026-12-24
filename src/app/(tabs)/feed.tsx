@@ -72,8 +72,8 @@ export default function FeedScreen() {
               title="Feed"
               trailing={
                 <View style={styles.headerBtns}>
-                  <IconButton variant="filled" label="Buscar pessoas" icon={<UserSearch size={19} color={colors.text} />} onPress={() => router.push('/people')} />
-                  <IconButton variant="filled" label="Mensagens" icon={<MessageCircleMore size={19} color={colors.text} />} onPress={() => router.push('/messages')} />
+                  <IconButton variant="glass" label="Buscar pessoas" icon={<UserSearch size={19} color={colors.text} />} onPress={() => router.push('/people')} />
+                  <IconButton variant="glass" label="Mensagens" icon={<MessageCircleMore size={19} color={colors.text} />} onPress={() => router.push('/messages')} />
                   <NotificationBell />
                 </View>
               }

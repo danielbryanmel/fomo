@@ -1,3 +1,4 @@
+import { CategoryGlyph } from '@/components/icons/CategoryGlyph';
 import { router } from 'expo-router';
 import { MapPinned, Navigation, X } from 'lucide-react-native';
 import { useState } from 'react';
@@ -53,11 +54,15 @@ export function VenuePeekCard({ item: { v, view }, onClose, minHeight }: Props) 
     <View style={[styles.card, { minHeight }, live && h && view.freshness === 'fresh' && view.crowd === 4 && styles.hot]} accessibilityViewIsModal={false}>
       <View style={styles.handle} />
       <View style={styles.head}>
+        {/* continuidade pin → cartão → ficha: o mesmo ícone de categoria nos três (forma = categoria) */}
+        <View style={[styles.tile, h && live && { backgroundColor: h.bg }]}>
+          <CategoryGlyph kind={v.kind} size={20} color={h && live ? h.fg : colors.text} decorative />
+        </View>
         <View style={styles.flex}>
           <Text variant="caption" tone="secondary" numberOfLines={1}>
             {[VENUE_KIND[v.kind], v.neighborhood, formatDistance(v.distanceM)].filter(Boolean).join(' · ')}
           </Text>
-          <Text variant="title" numberOfLines={1} accessibilityRole="header">{v.name}</Text>
+          <Text variant="title" numberOfLines={2} accessibilityRole="header">{v.name}</Text>
         </View>
         <IconButton label="Fechar" variant="glass" icon={<X size={18} color={colors.textSecondary} />} onPress={onClose} />
       </View>
@@ -76,8 +81,8 @@ export function VenuePeekCard({ item: { v, view }, onClose, minHeight }: Props) 
         </View>
       </View>
 
-      <Button label="Contar como está" icon={<MapPinned size={18} color={colors.text} />} onPress={report} loading={opening} fullWidth
-        accessibilityHint="Lotação, vibe e fila em três toques" />
+      <Button label="Contar como está" icon={<MapPinned size={18} color={colors.textOnAccent} />} onPress={report} loading={opening} fullWidth
+        accessibilityHint="Lotação, fila e vibe de onde você está" />
       <View style={styles.actions}>
         <View style={styles.flex}>
           <Button label="Ver lugar" variant="secondary" size="md" onPress={openVenue} fullWidth accessibilityHint="Abre a página do lugar" />
@@ -102,6 +107,7 @@ export function VenuePeekCard({ item: { v, view }, onClose, minHeight }: Props) 
 }
 
 const styles = StyleSheet.create({
+  tile: { width: 40, height: 40, borderRadius: radius.chip, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   // R1: o cartão ocupa o lugar da folha (mesma borda superior, mesmo raio), em vez de flutuar sobre o mapa
   card: {
     gap: spacing.md,
