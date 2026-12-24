@@ -1,0 +1,23 @@
+# Confere o pacote web PUBLICADO (só leitura): baixa o index e os JS do site e roda verify-bundle.
+# Dispara só por push nesta branch; o alvo e o que procurar ficam em verificacao/alvo.json.
+name: Verificar pacote publicado
+
+on:
+  push:
+    branches: [fomo2/verificar-pacote]
+    paths: [verificacao/**, .github/workflows/verificar-pacote.yml, scripts/fetch-bundle.mjs]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/fetch-bundle.mjs verificacao/alvo.json pacote
+      - run: node scripts/verify-bundle.mjs pacote prod
