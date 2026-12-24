@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { MapPinned, Navigation, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { Button, Text } from '@/components/ui';
 import { IconButton } from '@/components/ui/IconButton';
 import { useToast } from '@/components/ui/Toast';
@@ -13,7 +13,7 @@ import { formatDistance } from '@/lib/geo';
 import { repositories } from '@/repositories';
 import { colors, heatScale, radius, spacing } from '@/theme';
 
-type Props = { item: LiveVenueItem; onClose: () => void };
+type Props = { item: LiveVenueItem; onClose: () => void; /** Altura mínima: cobre a folha recolhida inteira. */ minHeight?: number };
 
 export function directionsUrl(v: { name: string; latitude: number; longitude: number }) {
   return Platform.OS === 'ios'
@@ -22,11 +22,10 @@ export function directionsUrl(v: { name: string; latitude: number; longitude: nu
 }
 
 /** Cartão ao tocar no pin: estado ao vivo, idade, e as três ações (ver, ir, contar). */
-export function VenuePeekCard({ item: { v, view }, onClose }: Props) {
+export function VenuePeekCard({ item: { v, view }, onClose, minHeight }: Props) {
   const toast = useToast();
   const [opening, setOpening] = useState(false);
   const live = view.freshness !== 'none';
-  const color = view.crowd ? heatScale[view.crowd].dot : live ? colors.text : colors.textMuted;
 
   async function report() {
     if (opening) return;
@@ -45,67 +44,81 @@ export function VenuePeekCard({ item: { v, view }, onClose }: Props) {
     }
   }
 
+  const h = view.crowd ? heatScale[view.crowd] : null;
+  const openVenue = () => {
+    repositories.analytics.log('venue_opened', { venue_id: v.id, source: 'map_card', has_live: live });
+    router.push({ pathname: '/venue/[id]', params: { id: v.id } });
+  };
   return (
-    <View style={styles.card} accessibilityViewIsModal={false}>
+    <View style={[styles.card, { minHeight }, live && h && view.freshness === 'fresh' && view.crowd === 4 && styles.hot]} accessibilityViewIsModal={false}>
+      <View style={styles.handle} />
       <View style={styles.head}>
         <View style={styles.flex}>
-          <Text variant="headline" numberOfLines={1}>{v.name}</Text>
           <Text variant="caption" tone="secondary" numberOfLines={1}>
             {[VENUE_KIND[v.kind], v.neighborhood, formatDistance(v.distanceM)].filter(Boolean).join(' · ')}
           </Text>
+          <Text variant="title" numberOfLines={1} accessibilityRole="header">{v.name}</Text>
         </View>
-        <IconButton label="Fechar" icon={<X size={18} color={colors.textSecondary} />} onPress={onClose} />
+        <IconButton label="Fechar" variant="glass" icon={<X size={18} color={colors.textSecondary} />} onPress={onClose} />
       </View>
 
-      <View style={[styles.state, { borderColor: live ? color : colors.border }]} accessible accessibilityLabel={`${liveTitle(view)}. ${liveDetail(view)}`}>
-        <View style={[styles.dot, { backgroundColor: live ? color : 'transparent', borderColor: live ? 'transparent' : colors.textMuted }]} />
+      <View style={styles.state} accessible accessibilityLabel={`${liveTitle(view)}. ${liveDetail(view)}`}>
+        {live ? (
+          <Text variant="display" style={{ color: h ? h.ink : colors.text, opacity: view.freshness === 'aging' ? 0.75 : 1 }} numberOfLines={1}>
+            {liveTitle(view)}
+          </Text>
+        ) : (
+          <Text variant="headline" tone="secondary">{liveTitle(view)}</Text>
+        )}
         <View style={styles.flex}>
-          <Text variant="bodyStrong" style={{ color: live ? colors.text : colors.textSecondary }}>{liveTitle(view)}</Text>
           <Text variant="caption" tone={view.freshness === 'aging' ? 'secondary' : 'muted'}>{liveDetail(view)}</Text>
           {v.checkinsNow ? <Text variant="caption" tone="secondary">{`${v.checkinsNow} pessoas com check-in agora`}</Text> : null}
         </View>
       </View>
 
+      <Button label="Contar como está" icon={<MapPinned size={18} color={colors.text} />} onPress={report} loading={opening} fullWidth
+        accessibilityHint="Lotação, vibe e fila em três toques" />
       <View style={styles.actions}>
         <View style={styles.flex}>
-          <Button label="Contar como está" icon={<MapPinned size={18} color={colors.text} />} onPress={report} loading={opening} fullWidth
-            accessibilityHint="Lotação, vibe e fila em três toques" />
+          <Button label="Ver lugar" variant="secondary" size="md" onPress={openVenue} fullWidth accessibilityHint="Abre a página do lugar" />
         </View>
-      </View>
-      <View style={styles.actions}>
-        <Pressable
-          style={styles.link}
-          accessibilityRole="link"
-          onPress={() => {
-            repositories.analytics.log('venue_opened', { venue_id: v.id, source: 'map_card', has_live: live });
-            router.push({ pathname: '/venue/[id]', params: { id: v.id } });
-          }}
-        >
-          <Text variant="bodyStrong">Ver lugar</Text>
-        </Pressable>
-        <Pressable
-          style={styles.link}
-          accessibilityRole="link"
-          accessibilityLabel={`Como chegar em ${v.name}`}
-          onPress={() => {
-            repositories.analytics.log('directions', { venue_id: v.id, source: 'map_card' });
-            void Linking.openURL(directionsUrl(v));
-          }}
-        >
-          <Navigation size={16} color={colors.text} />
-          <Text variant="bodyStrong">Como chegar</Text>
-        </Pressable>
+        <View style={styles.flex}>
+          <Button
+            label="Como chegar"
+            variant="secondary"
+            size="md"
+            fullWidth
+            icon={<Navigation size={16} color={colors.text} />}
+            onPress={() => {
+              repositories.analytics.log('directions', { venue_id: v.id, source: 'map_card' });
+              void Linking.openURL(directionsUrl(v));
+            }}
+            accessibilityHint={`Rota até ${v.name} no app de mapas`}
+          />
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.xl, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.borderStrong },
+  // R1: o cartão ocupa o lugar da folha (mesma borda superior, mesmo raio), em vez de flutuar sobre o mapa
+  card: {
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: colors.borderSubtle,
+  },
+  hot: { borderColor: colors.liveBorder },
+  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: radius.pill, backgroundColor: colors.borderStrong },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  flex: { flex: 1 },
-  state: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1.5, backgroundColor: colors.surface },
-  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5 },
+  flex: { flex: 1, minWidth: 0 },
+  state: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   actions: { flexDirection: 'row', gap: spacing.sm },
-  link: { flex: 1, flexDirection: 'row', gap: spacing.xs, alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
 });

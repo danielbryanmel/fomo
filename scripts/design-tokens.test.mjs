@@ -102,3 +102,10 @@ test('controles com alvo de toque >= 44', () => {
   assert.equal(minTouch, 44);
   assert.ok(controlHeight.lg >= minTouch && controlHeight.md >= minTouch);
 });
+
+for (const [nome, [c]] of Object.entries(THEMES)) {
+  test(`${nome}: marcadores do mapa >= 3:1 contra o fundo e base ≠ conhecido`, () => {
+    for (const k of ['base', 'known']) assert.ok(ratio(c.pin[k], c.background) >= 3, `pin ${k} ${ratio(c.pin[k], c.background).toFixed(2)}`);
+    assert.ok(ratio(c.pin.base, c.pin.known) >= 1.5, 'base e conhecido se distinguem por luminância');
+  });
+}

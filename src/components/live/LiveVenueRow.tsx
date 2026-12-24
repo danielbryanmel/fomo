@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { CategoryGlyph } from '@/components/icons/CategoryGlyph';
 import { Text } from '@/components/ui';
 import type { LiveVenueItem } from '@/features/explore/useLiveVenues';
 import { liveA11y, liveDetail, liveTitle } from '@/features/live/liveText';
@@ -12,7 +13,11 @@ type Props = { item: LiveVenueItem; selected?: boolean; onPress: () => void };
 /** Linha da folha "Agora": estado ao vivo em destaque, idade sempre visível, sem relato identificado com clareza. */
 export function LiveVenueRow({ item: { v, view }, selected, onPress }: Props) {
   const live = view.freshness !== 'none';
-  const dot = view.crowd ? heatScale[view.crowd].dot : live ? colors.text : 'transparent';
+  // tile: forma = categoria (glifo), cor = movimento (estado ao vivo). Sem relato: grafite.
+  const h = view.crowd ? heatScale[view.crowd] : null;
+  const tileBg = h && live ? h.bg : colors.surfaceRaised;
+  const tileBorder = h && live ? h.bg : live ? colors.text : colors.border;
+  const ink = h && live ? h.fg : live ? colors.text : colors.textSecondary;
   return (
     <Pressable
       onPress={onPress}
@@ -20,8 +25,8 @@ export function LiveVenueRow({ item: { v, view }, selected, onPress }: Props) {
       accessibilityLabel={liveA11y(v.name, view)}
       style={({ pressed }) => [styles.row, selected && styles.sel, pressed && { opacity: 0.85 }]}
     >
-      <View style={[styles.state, { borderColor: live ? dot : colors.border, opacity: view.freshness === 'aging' ? 0.7 : 1 }]}>
-        <View style={[styles.dot, { backgroundColor: dot, borderColor: live ? 'transparent' : colors.textMuted }]} />
+      <View style={[styles.state, { backgroundColor: tileBg, borderColor: tileBorder, opacity: view.freshness === 'aging' ? 0.7 : 1 }]}>
+        <CategoryGlyph kind={v.kind} size={20} color={ink} decorative />
       </View>
       <View style={styles.flex}>
         <Text variant="bodyStrong" numberOfLines={1}>{v.name}</Text>
@@ -38,9 +43,8 @@ export function LiveVenueRow({ item: { v, view }, selected, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radius.md },
-  sel: { backgroundColor: colors.surface },
-  state: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radius.control },
+  sel: { backgroundColor: colors.surfaceRaised },
+  state: { width: 40, height: 40, borderRadius: radius.chip, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1, gap: 1 },
 });

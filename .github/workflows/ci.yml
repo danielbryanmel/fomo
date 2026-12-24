@@ -31,6 +31,10 @@ jobs:
       - run: node --experimental-strip-types --test scripts/design-tokens.test.mjs
       # R0: componentes migrados sem valores soltos, com foco e estado acessível
       - run: node --test scripts/ui-components.test.mjs
+      # E1/E2 (trazidos para a R1): 3 níveis de lugar, camada de base pela GPU e categorias
+      - run: node --experimental-strip-types --test scripts/pinSpec.test.mjs scripts/baseLayer.test.mjs scripts/categories.test.mjs
+      # R1: regras da tela do mapa (tokens, carrossel só ao vivo, busca na folha, etiquetas na borda)
+      - run: node --test scripts/r1-mapa.test.mjs
 
   database:
     name: Banco (migrações + testes PGlite)

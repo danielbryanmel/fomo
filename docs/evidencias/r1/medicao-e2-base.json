@@ -1,0 +1,40 @@
+[
+ {
+  "lugares": 9000,
+  "modo": "GPU",
+  "cpu": "4x",
+  "prontoMs": 5604,
+  "elementosDOM": 748,
+  "heapMB": 25,
+  "arrastar": {
+   "fps": 3.2,
+   "quadrosLentos": 9,
+   "piorQuadroMs": 533
+  },
+  "zoom": {
+   "fps": 6.3,
+   "quadrosLentos": 15,
+   "piorQuadroMs": 533
+  },
+  "erros": []
+ },
+ {
+  "lugares": 9000,
+  "modo": "GPU",
+  "cpu": "1x",
+  "prontoMs": 2179,
+  "elementosDOM": 1165,
+  "heapMB": 32,
+  "arrastar": {
+   "fps": 25.5,
+   "quadrosLentos": 5,
+   "piorQuadroMs": 67
+  },
+  "zoom": {
+   "fps": 55.6,
+   "quadrosLentos": 1,
+   "piorQuadroMs": 67
+  },
+  "erros": []
+ }
+]

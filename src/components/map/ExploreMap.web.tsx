@@ -19,9 +19,15 @@ import { CROWD_LABEL } from '@/config/live';
 import type { LiveVenueItem } from '@/features/explore/useLiveVenues';
 import { ageLabel } from '@/features/live/freshness';
 import { liveA11y, liveTitle } from '@/features/live/liveText';
-import { colors, heatScale, radius, spacing, themeMode, useThemeMode } from '@/theme';
+import { colors, controlHeight, heatScale, radius, spacing, themeMode, useThemeMode } from '@/theme';
 import type { GeoPoint, MapEvent, Venue } from '@/types/domain';
 import type { ExploreMapProps } from './ExploreMap.types';
+import { BASE_LAYER, toGeoJSON, visibleBase, type Anchor, type BasePlace } from '@/features/map/baseLayer';
+import { darkColors, lightColors } from '@/theme/palette';
+import { lab } from '@/config/env';
+import { glyphSvg } from '@/features/categories/glyphs';
+import { glyphFor } from '@/components/icons/CategoryGlyph';
+import { pinSpec } from '@/features/map/pinSpec';
 import { applyMapTheme, FOMO_MAP_STYLE, MAP_ATTRIBUTION } from './fomoMapStyle';
 
 export type { ExploreMapHandle, ExploreMapProps } from './ExploreMap.types';
@@ -51,8 +57,8 @@ function injectCss() {
     .fomo-pin-halo { position: absolute; border-radius: 999px; animation: fomoPulse 2.4s ease-out infinite; }
     .fomo-pin-dot { border-radius: 999px; box-sizing: border-box; transition: transform .25s cubic-bezier(.2,1.4,.4,1); }
     .fomo-pin-wrap:hover .fomo-pin-dot { transform: scale(1.2); }
-    .fomo-pin-label { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 9px;
-      border-radius: 8px; background: ${colors.glass}; color: ${colors.text}; box-shadow: 0 1px 4px rgba(0,0,0,.12); font: 700 13px/1.25 Archivo-Bold, Archivo, system-ui, sans-serif;
+    .fomo-pin-label { box-sizing: border-box; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 9px;
+      border-radius: ${radius.chip}px; background: ${colors.glass}; color: ${colors.text}; border: 1px solid ${colors.borderSubtle}; font: 700 13px/1.25 Archivo-Bold, Archivo, system-ui, sans-serif;
       animation: fomoLabelIn .3s ease both; }
     .fomo-pin-label.sel { border-color: rgba(255,255,255,.28); }
     /* Lugares sem rolê: camada de fundo. Somem de longe, viram um pontinho de perto, nome só bem de perto. */
@@ -80,7 +86,9 @@ function injectCss() {
     .fomo-live .fomo-pin-label .n { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .fomo-live .fomo-pin-label b, .fomo-live .fomo-pin-label i { flex: none; }
     .fomo-live .fomo-pin-label b { font-weight: 800; }
-    .fomo-live .fomo-pin-label i { font-style: normal; font-weight: 600; color: ${colors.textMuted}; }
+    .fomo-live .fomo-pin-label i { font-style: normal; font-weight: 600; font-size: 12px; color: ${colors.textMuted}; }
+    /* R1: perto da borda direita, a etiqueta passa para o lado esquerdo do ponto (nunca corta na borda) */
+    .fomo-live.flip, .fomo-pin-wrap.flip { flex-direction: row-reverse; }
     .fomo-user { position: relative; width: 18px; height: 18px; }
     .fomo-user::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; background: ${colors.text}; opacity: .16; animation: fomoPulse 2.2s ease-out infinite; }
     .fomo-user::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: ${colors.text}; border: 5px solid ${colors.background}; box-sizing: border-box; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
@@ -90,6 +98,17 @@ function injectCss() {
     @media (prefers-reduced-motion: reduce) { .fomo-pin-wrap, .fomo-pin-label { animation: none } .fomo-pin-founder { animation: none } .fomo-pin-halo, .fomo-user::before { animation: none; opacity: .25 } }
   `;
   document.head.appendChild(el);
+}
+
+/** Distância horizontal de `el` até `root` somando offsetLeft (ignora transformações, como a escala da animação). */
+function leftIn(el: HTMLElement, root: HTMLElement): number {
+  let x = 0;
+  let cur: HTMLElement | null = el;
+  while (cur && cur !== root) {
+    x += cur.offsetLeft;
+    cur = cur.offsetParent as HTMLElement | null;
+  }
+  return x;
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -117,18 +136,26 @@ function pinHtml(e: MapEvent, selected: boolean, founder = false) {
   }${founder ? `<div class="fomo-pin-founder" title="Tem fundador aqui" style="width:${size + 10}px;height:${size + 10}px"></div>` : ''}<div class="fomo-pin-dot${later ? ' later' : ''}" style="${dot}"></div></div>${label}`;
 }
 
+/**
+ * Pin de lugar (E2): disco no tamanho do pinSpec com o ÍCONE da categoria confirmada dentro.
+ * Ao vivo: disco na cor da lotação, ícone na tinta de texto daquela cor; conhecido: disco escuro com aro e ícone discreto.
+ * Categoria = forma; cor = movimento.
+ */
 function liveVenueHtml({ v, view }: LiveVenueItem, selected: boolean) {
-  const live = view.freshness !== 'none';
-  const color = view.crowd ? heatScale[view.crowd].dot : live ? colors.text : colors.textMuted;
-  const size = selected ? 20 : live ? 16 : 9;
-  const dot = live
-    ? `width:${size}px;height:${size}px;background:${color};border:${selected ? 3 : 0}px solid ${colors.text};`
-    : `width:${size}px;height:${size}px;background:${colors.background};border:${selected ? 3 : 2}px solid ${selected ? colors.text : color};`;
-  const halo = view.crowd === 4 && view.freshness === 'fresh'
-    ? `<div class="fomo-pin-halo" style="left:-7px;top:-7px;width:${size + 14}px;height:${size + 14}px;background:${color}"></div>` : '';
+  const spec = pinSpec({ origin: 'curated', freshness: view.freshness, crowd: view.crowd ?? null }, { reduceMotion: reduceMotion() });
+  const live = spec.tier === 'live';
+  const heat = live && view.crowd ? heatScale[view.crowd] : null;
+  const d = selected ? spec.size + 4 : spec.size;
+  const fill = heat ? heat.dot : colors.pin.knownFill;
+  const ink = heat ? heat.fg : colors.pin.known;
+  const ring = selected ? `3px solid ${colors.text}` : live ? (spec.ring ? `2px solid ${colors.borderStrong}` : '0') : `1.5px solid ${colors.pin.known}`;
+  const g = glyphFor(v.kind);
+  const halo = spec.pulse
+    ? `<div class="fomo-pin-halo" style="left:-7px;top:-7px;width:${d + 14}px;height:${d + 14}px;background:${fill}"></div>` : '';
+  const dot = `width:${d}px;height:${d}px;background:${fill};border:${ring};opacity:${spec.opacity};display:flex;align-items:center;justify-content:center;`;
   const state = live
-    ? `<b style="color:${view.crowd ? heatScale[view.crowd].ink : colors.text}">${esc(liveTitle(view))}</b><i>${esc(ageLabel(view.ageMin))}</i>` : '';
-  return `<div class="d" style="${dot}">${halo}</div><div class="fomo-pin-label${selected ? ' sel' : ''}"><span class="n">${esc(v.name)}</span>${state}</div>`;
+    ? `<b style="color:${heat ? heat.ink : colors.text}">${esc(liveTitle(view))}</b><i>${esc(ageLabel(view.ageMin))}</i>` : '';
+  return `<div class="d" style="${dot}">${halo}${glyphSvg(g, ink, Math.round(d * 0.56), 2.2)}</div><div class="fomo-pin-label${selected ? ' sel' : ''}"><span class="n">${esc(v.name)}</span>${state}</div>`;
 }
 
 function regionOf(map: MLMap): Region {
@@ -160,16 +187,63 @@ function circle(p: GeoPoint, meters: number): GeoJSON.FeatureCollection {
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, onRegionChangeComplete, userLocation, userAccuracyM, bottomInset, topInset, venues = [], onVenuePress, founderIds, liveVenues, selectedVenueId = null, onVenueSelect }: ExploreMapProps) {
+/** Cores cruas da camada de base (a pintura do MapLibre não lê variáveis CSS). */
+const baseColors = (mode: 'dark' | 'light') => {
+  const c = mode === 'light' ? lightColors : darkColors;
+  return { point: c.pin.base, cluster: c.pin.base, clusterText: c.text, halo: c.background, label: c.textMuted };
+};
+
+/** Camada de base (E1): pontos importados pela GPU, agrupados de longe. Ao vivo e conhecidos ficam por cima, como pins. */
+function addBaseLayers(map: MLMap, mode: 'dark' | 'light') {
+  const c = baseColors(mode);
+  map.addSource('base', { type: 'geojson', data: EMPTY, cluster: true, clusterRadius: BASE_LAYER.clusterRadius, clusterMaxZoom: BASE_LAYER.clusterMaxZoom });
+  map.addLayer({
+    id: 'base-cluster', type: 'circle', source: 'base', filter: ['has', 'point_count'],
+    paint: {
+      'circle-color': c.cluster, 'circle-opacity': 0.16,
+      'circle-radius': ['step', ['get', 'point_count'], 9, 25, 11, 100, 14, 400, 17],
+      'circle-stroke-color': c.cluster, 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.35,
+    },
+  });
+  map.addLayer({
+    id: 'base-cluster-count', type: 'symbol', source: 'base', filter: ['has', 'point_count'],
+    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true },
+    paint: { 'text-color': c.clusterText, 'text-opacity': 0.8 },
+  });
+  map.addLayer({
+    id: 'base-point', type: 'circle', source: 'base', filter: ['!', ['has', 'point_count']],
+    paint: {
+      'circle-color': c.point, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, BASE_LAYER.pointRadius - 1, 16, BASE_LAYER.pointRadius],
+      'circle-stroke-color': c.halo, 'circle-stroke-width': 1,
+    },
+  });
+  map.addLayer({
+    id: 'base-label', type: 'symbol', source: 'base', minzoom: BASE_LAYER.labelMinZoom, filter: ['!', ['has', 'point_count']],
+    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-anchor': 'left', 'text-offset': [0.7, 0], 'text-optional': true },
+    paint: { 'text-color': c.label, 'text-halo-color': c.halo, 'text-halo-width': 1.4 },
+  });
+}
+
+function themeBaseLayers(map: MLMap, mode: 'dark' | 'light') {
+  const c = baseColors(mode);
+  const set = (l: string, p: string, v: string) => { if (map.getLayer(l)) map.setPaintProperty(l, p, v); };
+  set('base-cluster', 'circle-color', c.cluster); set('base-cluster', 'circle-stroke-color', c.cluster);
+  set('base-cluster-count', 'text-color', c.clusterText);
+  set('base-point', 'circle-color', c.point); set('base-point', 'circle-stroke-color', c.halo);
+  set('base-label', 'text-color', c.label); set('base-label', 'text-halo-color', c.halo);
+}
+
+export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, onRegionChangeComplete, userLocation, userAccuracyM, bottomInset, topInset, venues = [], onVenuePress, founderIds, liveVenues, selectedVenueId = null, onVenueSelect, basePlaces, onBasePress, baseRender = 'gl' }: ExploreMapProps) {
   const host = useRef<HTMLElement | null>(null);
   const mapRef = useRef<MLMap | null>(null);
   const ready = useRef(false);
   const markers = useRef(new Map<string, { m: Marker; key: string }>());
   const userMarker = useRef<Marker | null>(null);
-  const latest = useRef({ events, selectedId, userLocation, userAccuracyM, founderIds, liveVenues, selectedVenueId });
-  latest.current = { events, selectedId, userLocation, userAccuracyM, founderIds, liveVenues, selectedVenueId };
-  const cb = useRef({ onSelect, onRegionChangeComplete, onVenuePress, onVenueSelect });
-  cb.current = { onSelect, onRegionChangeComplete, onVenuePress, onVenueSelect };
+  const latest = useRef({ events, selectedId, userLocation, userAccuracyM, founderIds, liveVenues, selectedVenueId, basePlaces, baseRender });
+  latest.current = { events, selectedId, userLocation, userAccuracyM, founderIds, liveVenues, selectedVenueId, basePlaces, baseRender };
+  const cb = useRef({ onSelect, onRegionChangeComplete, onVenuePress, onVenueSelect, onBasePress });
+  cb.current = { onSelect, onRegionChangeComplete, onVenuePress, onVenueSelect, onBasePress };
+  const baseDom = useRef(new Map<string, Marker>());
   const venueMarkers = useRef(new Map<string, Marker>());
   const insets = useRef({ top: topInset, bottom: bottomInset });
   insets.current = { top: topInset, bottom: bottomInset };
@@ -185,6 +259,33 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
 
   useImperativeHandle(ref, () => ({ animateTo: (r) => fit(r, true) }));
 
+  /**
+   * R1 · Etiqueta que passaria da borda direita do mapa vai para a esquerda do ponto. O ponto não sai do lugar:
+   * a troca de lado é compensada com `translate` (a animação de entrada usa `transform`, então não conflitam).
+   */
+  const flipAtEdge = (marker: HTMLElement, lab: HTMLElement) => {
+    const inner = marker.firstElementChild as HTMLElement | null;
+    const dot = inner?.querySelector('.d, .fomo-pin-box') as HTMLElement | null;
+    const box = mapRef.current?.getContainer().getBoundingClientRect();
+    if (!inner || !dot || !box || lab.offsetParent === null) return;
+    inner.classList.remove('flip');
+    inner.style.translate = '';
+    lab.style.maxWidth = '';
+    // medidas de layout (offset*), não da tela: o pin pode estar no meio da animação de entrada (escala)
+    const m = marker.getBoundingClientRect();
+    const edge = spacing.sm;
+    const labL = m.left + leftIn(lab, marker);
+    if (labL + lab.offsetWidth <= box.right - edge) return;
+    const dotL = m.left + leftIn(dot, marker);
+    // cabe do lado esquerdo? troca de lado; senão, fica à direita e o nome encolhe com reticências
+    if (dotL - lab.offsetWidth - edge >= box.left + edge) {
+      inner.classList.add('flip');
+      inner.style.translate = `${dotL - (m.left + leftIn(dot, marker))}px 0`;
+    } else {
+      lab.style.maxWidth = `${Math.max(64, box.right - edge - labL)}px`;
+    }
+  };
+
   /** Esconde etiquetas que se sobrepõem (fica a de maior prioridade: selecionado > lotação). O ponto continua visível. */
   const declutter = () => {
     const items = [...markers.current.values()]
@@ -195,6 +296,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       const lab = it.el.querySelector('.fomo-pin-label') as HTMLElement | null;
       if (!lab) continue;
       lab.style.visibility = 'visible';
+      flipAtEdge(it.el, lab);
       const r = lab.getBoundingClientRect();
       const hit = taken.some((t) => !(r.right < t.left - 2 || r.left > t.right + 2 || r.bottom < t.top - 2 || r.top > t.bottom + 2));
       if (hit && it.z < 50) lab.style.visibility = 'hidden';
@@ -285,6 +387,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       inner.innerHTML = liveVenueHtml(it, isSel);
       inner.setAttribute('role', 'button');
       inner.setAttribute('aria-label', liveA11y(it.v.name, view));
+      inner.setAttribute('data-kind', it.v.kind);
       inner.style.animation = `fomoPinIn .45s cubic-bezier(.2,1.4,.4,1) ${Math.min(i, 14) * 25}ms both`;
       el.appendChild(inner);
       el.addEventListener('click', (ev) => {
@@ -302,6 +405,39 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       }
     }
     setTimeout(declutter, 450);
+  };
+
+  /**
+   * Base (E1): só o que NÃO está colado a um pin ao vivo/conhecido vai para a fonte agrupável.
+   * `baseRender = 'dom'` existe só no laboratório, para medir o jeito antigo (um elemento HTML por ponto).
+   */
+  const syncBase = () => {
+    const map = mapRef.current;
+    if (!map || !ready.current) return;
+    const { basePlaces: base = [], liveVenues: lv = [], events: evs, baseRender: mode } = latest.current;
+    const anchors: Anchor[] = [
+      ...lv.map((it) => ({ id: it.v.id, lon: it.v.longitude, lat: it.v.latitude })),
+      ...evs.map((e) => ({ id: e.id, lon: e.longitude, lat: e.latitude })),
+    ];
+    const vis = visibleBase(base, anchors);
+    const src = map.getSource('base') as GeoJSONSource | undefined;
+    if (mode === 'dom') {
+      src?.setData(EMPTY);
+      const keep = new Set(vis.map((p) => p.id));
+      for (const p of vis) {
+        if (baseDom.current.has(p.id)) continue;
+        const el = document.createElement('div');
+        el.className = 'fomo-venue';
+        el.style.display = 'flex';
+        el.innerHTML = `<i></i>`;
+        baseDom.current.set(p.id, new maplibregl.Marker({ element: el, anchor: 'left', offset: [-10, 0] }).setLngLat([p.lon, p.lat]).addTo(map));
+      }
+      for (const [id, m] of baseDom.current) if (!keep.has(id)) { m.remove(); baseDom.current.delete(id); }
+      return;
+    }
+    for (const m of baseDom.current.values()) m.remove();
+    baseDom.current.clear();
+    src?.setData(toGeoJSON(vis));
   };
 
   const syncUser = () => {
@@ -382,10 +518,12 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       map.addSource('accuracy', { type: 'geojson', data: EMPTY });
       map.addLayer({ id: 'accuracy-fill', type: 'fill', source: 'accuracy', paint: { 'fill-color': '#F4F1F6', 'fill-opacity': 0.06 } });
       map.addLayer({ id: 'accuracy-line', type: 'line', source: 'accuracy', paint: { 'line-color': '#F4F1F6', 'line-opacity': 0.2, 'line-width': 1 } });
+      addBaseLayers(map, themeMode());
       applyMapTheme(map, themeMode());
       ready.current = true;
       syncPins();
       syncLive();
+      syncBase();
       syncUser();
       // o "calor da noite" respira devagar — a cidade parece viva sem distrair
       if (!reduceMotion()) {
@@ -401,6 +539,25 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       }
     });
     map.on('moveend', () => cb.current.onRegionChangeComplete(regionOf(map)));
+    // base: toque no grupo aproxima até ele se abrir; toque no ponto abre o lugar
+    map.on('click', 'base-cluster', (ev) => {
+      ev.originalEvent.stopPropagation();
+      const f = ev.features?.[0];
+      const id = f?.properties?.cluster_id as number | undefined;
+      if (!f || id === undefined) return;
+      void (map.getSource('base') as GeoJSONSource).getClusterExpansionZoom(id).then((z) => {
+        map.easeTo({ center: (f.geometry as GeoJSON.Point).coordinates as [number, number], zoom: z + 0.2, duration: reduceMotion() ? 0 : 450 });
+      });
+    });
+    map.on('click', 'base-point', (ev) => {
+      const id = ev.features?.[0]?.properties?.id as string | undefined;
+      if (id) { ev.originalEvent.stopPropagation(); cb.current.onBasePress?.(id); }
+    });
+    for (const l of ['base-cluster', 'base-point']) {
+      map.on('mouseenter', l, () => { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', l, () => { map.getCanvas().style.cursor = ''; });
+    }
+    if (lab) (window as unknown as { __fomoMap?: MLMap }).__fomoMap = map;
     map.on('zoomend', () => requestAnimationFrame(declutter));
     // camadas por zoom: lugares (≥14), rótulo de rolê futuro (≥15), nome de lugar (≥16)
     const zoomClass = () => {
@@ -413,7 +570,9 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
     zoomClass();
     map.on('idle', () => requestAnimationFrame(declutter));
     setTimeout(declutter, 900); // depois da animação de entrada das etiquetas
-    map.on('click', () => {
+    map.on('click', (ev) => {
+      // toque num ponto/grupo da base já foi tratado pela camada: não limpa a seleção por cima
+      if (map.getLayer('base-point') && map.queryRenderedFeatures(ev.point, { layers: ['base-point', 'base-cluster'] }).length) return;
       cb.current.onSelect(null);
       cb.current.onVenueSelect?.(null);
     });
@@ -428,6 +587,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       mapRef.current = null;
       ready.current = false;
       markers.current.clear();
+      baseDom.current.clear();
       userMarker.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -437,6 +597,8 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
   useEffect(syncPins, [events, selectedId, founderIds]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(syncLive, [liveVenues, selectedVenueId]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(syncBase, [basePlaces, baseRender, liveVenues, events]);
   // lugar selecionado entra na área visível
   useEffect(() => {
     const map = mapRef.current;
@@ -455,6 +617,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
     const m = mapRef.current;
     if (m && ready.current) {
       applyMapTheme(m, mode);
+      themeBaseLayers(m, mode);
       const c = mode === 'light' ? '#0A0A0B' : '#F4F1F6';
       if (m.getLayer('accuracy-fill')) m.setPaintProperty('accuracy-fill', 'fill-color', c);
       if (m.getLayer('accuracy-line')) m.setPaintProperty('accuracy-line', 'line-color', c);
@@ -505,7 +668,8 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
     <View style={StyleSheet.absoluteFill}>
       <View ref={host as never} style={StyleSheet.absoluteFill} accessibilityLabel="Mapa dos lugares" />
       {/* toque: pinça para aproximar; botões só com mouse (e teclado), para não cobrir os rótulos em 390 px */}
-      {!coarsePointer ? <View style={[styles.zoom, { top: topInset + spacing.md }]}>
+      {/* R1: no desktop, os botões de zoom ficam embaixo à direita, logo acima do de localização (não cobrem etiquetas do topo) */}
+      {!coarsePointer ? <View style={[styles.zoom, { bottom: bottomInset + spacing.md + controlHeight.md + spacing.sm }]}>
         <Pressable onPress={() => mapRef.current?.zoomIn({ duration: reduceMotion() ? 0 : 300 })} style={styles.zoomBtn} accessibilityRole="button" accessibilityLabel="Aproximar">
           <Plus size={18} color={colors.text} />
         </Pressable>
@@ -521,7 +685,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
 const coarsePointer = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 
 const styles = StyleSheet.create({
-  zoom: { position: 'absolute', right: spacing.lg, zIndex: 5, borderRadius: radius.md, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  zoomBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  zoomSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  zoom: { position: 'absolute', right: spacing.lg, zIndex: 5, borderRadius: radius.control, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.borderSubtle, overflow: 'hidden' },
+  zoomBtn: { width: controlHeight.md, height: controlHeight.md, alignItems: 'center', justifyContent: 'center' },
+  zoomSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.borderSubtle },
 });

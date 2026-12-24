@@ -26,3 +26,6 @@ export const buildCommit = process.env.EXPO_PUBLIC_BUILD_COMMIT ?? '';
  *    Supabase só entrega para e-mails do time do projeto).
  */
 export const authMode: 'password' | 'otp' = process.env.EXPO_PUBLIC_AUTH_MODE === 'otp' ? 'otp' : 'password';
+
+/** Laboratório (Preview e local): ferramentas de teste como `?densidade=9000`. Nunca ligado no build de produção. */
+export const lab = process.env.EXPO_PUBLIC_LAB === '1';
