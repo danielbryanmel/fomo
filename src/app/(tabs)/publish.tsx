@@ -33,7 +33,7 @@ export default function PublishScreen() {
         icon={<Svg width={30} height={30} viewBox="-100 -100 200 200"><Path d={FOMO_CRESCENT} fill={colors.textOnAccent} /></Svg>}
         iconBg={colors.live}
         title="Contar como tá agora"
-        body="Lotação, vibe e fila de onde você tá. Leva 3 toques."
+        body="Lotação, fila e vibe de onde você tá. Vale para todo mundo na hora."
         onPress={async () => {
           // atalho: se a última posição conhecida está a até 200 m de um rolê rolando agora, abre o relato direto.
           // (a tela de relato confere a localização de novo, na hora — o atalho não vale como prova de presença)

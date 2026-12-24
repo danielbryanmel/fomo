@@ -1,0 +1,90 @@
+{
+ "antes-dark": {
+  "passos": 4,
+  "introducao": [
+   {
+    "texto": "Pular\nVAZIO\nTheatro Municipal\nTRANQUILO\nCrema Club\nCHEIO\nCentral 1926\nLOTADO\nBaile da Lua\nDE OLHO NO ROLÊ.\nAbre e vê onde tá bom agora. Lotação, vibe e fila contadas por quem tá lá. Relato velho não vale.\nContinuar\nDEV · mock",
+    "axe": []
+   },
+   {
+    "texto": "Pular\nCentral 1926\n1 de 3\nComo tá agora?\nVazio\nTranquilo\nCheio\nLotado\nTÁ NO ROLÊ? CONTA.\nTrês toques e pronto. A gente confirma uma vez que você tá no local, sem rastrear depois.\nContinuar\nDEV · mock",
+    "axe": []
+   },
+   {
+    "texto": "Pular\nLM\nlia.noturna\n142 relatos desde março\nCredibilidade\nrelatos confirmados\n94%\nExperiência\nfaltam 60 pts\nNível 5\nPopularidade\nseguidores\n1,2 mil\nCONSTRUA SUA REPUTAÇÃO.\nCredibilidade vem da qualidade do que você conta, não de curtida.\nC",
+    "axe": []
+   },
+   {
+    "texto": "Usar minha localização\nSó quando você abre \"Perto de você\"\nOu escolhe o bairro\nAugusta\nPinheiros\nBarra Funda\nVila Madalena\nCentro\nBixiga\nLOCALIZAÇÃO SÓ QUANDO VOCÊ QUISER.\nSem permitir, dá pra escolher o bairro.\nComeçar\nDEV · mock",
+    "axe": []
+   }
+  ],
+  "mapaVazio": "Sem relato agora · 12:45\nSão Paulo\nAgora\nTudo\nBares\nBaladas\nSamba\nShows\nMúsica ao vivo\nRooftops\nRolês\nNinguém contou como está nesta área ainda · 12:45\nChegou num lugar? Toque nele e conte como está.\nLugares nesta área\n0\nVer distâncias e o que está perto? Usamos sua localização só agora, uma vez.\nPermitir\nNenhum lugar nesta área\nAfaste o mapa, troque de bairro ou escolha outra categoria.\nExplorar\nFeed\nQuero ir\nPerfil\nDEV · mock",
+  "axeMapa": []
+ },
+ "antes-light": {
+  "passos": 4,
+  "introducao": [
+   {
+    "texto": "Pular\nVAZIO\nTheatro Municipal\nTRANQUILO\nCrema Club\nCHEIO\nCentral 1926\nLOTADO\nBaile da Lua\nDE OLHO NO ROLÊ.\nAbre e vê onde tá bom agora. Lotação, vibe e fila contadas por quem tá lá. Relato velho não vale.\nContinuar\nDEV · mock",
+    "axe": []
+   },
+   {
+    "texto": "Pular\nCentral 1926\n1 de 3\nComo tá agora?\nVazio\nTranquilo\nCheio\nLotado\nTÁ NO ROLÊ? CONTA.\nTrês toques e pronto. A gente confirma uma vez que você tá no local, sem rastrear depois.\nContinuar\nDEV · mock",
+    "axe": []
+   },
+   {
+    "texto": "Pular\nLM\nlia.noturna\n142 relatos desde março\nCredibilidade\nrelatos confirmados\n94%\nExperiência\nfaltam 60 pts\nNível 5\nPopularidade\nseguidores\n1,2 mil\nCONSTRUA SUA REPUTAÇÃO.\nCredibilidade vem da qualidade do que você conta, não de curtida.\nC",
+    "axe": []
+   },
+   {
+    "texto": "Usar minha localização\nSó quando você abre \"Perto de você\"\nOu escolhe o bairro\nAugusta\nPinheiros\nBarra Funda\nVila Madalena\nCentro\nBixiga\nLOCALIZAÇÃO SÓ QUANDO VOCÊ QUISER.\nSem permitir, dá pra escolher o bairro.\nComeçar\nDEV · mock",
+    "axe": []
+   }
+  ],
+  "mapaVazio": "Sem relato agora · 12:46\nSão Paulo\nAgora\nTudo\nBares\nBaladas\nSamba\nShows\nMúsica ao vivo\nRooftops\nRolês\nNinguém contou como está nesta área ainda · 12:46\nChegou num lugar? Toque nele e conte como está.\nLugares nesta área\n0\nVer distâncias e o que está perto? Usamos sua localização só agora, uma vez.\nPermitir\nNenhum lugar nesta área\nAfaste o mapa, troque de bairro ou escolha outra categoria.\nExplorar\nFeed\nQuero ir\nPerfil\nDEV · mock",
+  "axeMapa": []
+ },
+ "antes-aqui": "Tô aqui\nPrecisamos da sua localização\nPara achar o rolê onde você está, libere a localização para o FOMO (nas configurações do navegador ou do celular) e tente de novo.\nTentar de novo\nDEV · mock",
+ "depois-dark": {
+  "passos": 3,
+  "introducao": [
+   {
+    "texto": "Pular\nEXEMPLO\nLOTADO\nUma balada\nhá 4 min\nCHEIO\nUm bar\nhá 12 min\nTRANQUILO\nUm samba\nhá 25 min\nONDE TÁ BOM AGORA.\nQuem está no lugar conta como tá: lotação, fila e vibe. Todo relato mostra a hora e vale por pouco tempo. Relato velho não passa",
+    "axe": []
+   },
+   {
+    "texto": "Pular\nEXEMPLO\nTô aqui\nConfirma o lugar · localização lida uma vez\nComo tá agora?\nVazio\nTranquilo\nCheio\nLotado\nCHEGOU? TÔ AQUI → COMO TÁ?\nUm toque confirma que você está no lugar; outro diz como tá. A localização é lida uma vez, na hora, e n",
+    "axe": []
+   },
+   {
+    "texto": "Usar minha localização\nPara ver o que está perto. Você escolhe quando.\nOu escolhe o bairro\nAugusta\nPinheiros\nBarra Funda\nVila Madalena\nCentro\nBixiga\nNO COMEÇO, O MAPA É VOCÊ.\nO FOMO é novo. Se o mapa estiver quieto, é porque ninguém contou ",
+    "axe": []
+   }
+  ],
+  "mapaVazio": "Sem relato agora · 12:46\nSão Paulo\nAgora\nTudo\nBares\nBaladas\nSamba\nShows\nMúsica ao vivo\nRooftops\nRolês\nMapa quieto por enquanto\nTô aqui\nOs relatos aparecem quando a galera sai. De noite, quem chega num lugar conta como tá e o mapa acende.\n1\nChegou num lugar? Toque em \"Tô aqui\".\n2\nConfirme o lugar (lemos sua localização uma vez, na hora).\n3\nDiga como tá: lotação, fila e vibe. Pronto — o lugar acende no mapa.\nLugares nesta área\n0\nVer distâncias e o que está perto? Usamos sua localização só agora, u",
+  "axeMapa": []
+ },
+ "depois-light": {
+  "passos": 3,
+  "introducao": [
+   {
+    "texto": "Pular\nEXEMPLO\nLOTADO\nUma balada\nhá 4 min\nCHEIO\nUm bar\nhá 12 min\nTRANQUILO\nUm samba\nhá 25 min\nONDE TÁ BOM AGORA.\nQuem está no lugar conta como tá: lotação, fila e vibe. Todo relato mostra a hora e vale por pouco tempo. Relato velho não passa",
+    "axe": []
+   },
+   {
+    "texto": "Pular\nEXEMPLO\nTô aqui\nConfirma o lugar · localização lida uma vez\nComo tá agora?\nVazio\nTranquilo\nCheio\nLotado\nCHEGOU? TÔ AQUI → COMO TÁ?\nUm toque confirma que você está no lugar; outro diz como tá. A localização é lida uma vez, na hora, e n",
+    "axe": []
+   },
+   {
+    "texto": "Usar minha localização\nPara ver o que está perto. Você escolhe quando.\nOu escolhe o bairro\nAugusta\nPinheiros\nBarra Funda\nVila Madalena\nCentro\nBixiga\nNO COMEÇO, O MAPA É VOCÊ.\nO FOMO é novo. Se o mapa estiver quieto, é porque ninguém contou ",
+    "axe": []
+   }
+  ],
+  "mapaVazio": "Sem relato agora · 12:46\nSão Paulo\nAgora\nTudo\nBares\nBaladas\nSamba\nShows\nMúsica ao vivo\nRooftops\nRolês\nMapa quieto por enquanto\nTô aqui\nOs relatos aparecem quando a galera sai. De noite, quem chega num lugar conta como tá e o mapa acende.\n1\nChegou num lugar? Toque em \"Tô aqui\".\n2\nConfirme o lugar (lemos sua localização uma vez, na hora).\n3\nDiga como tá: lotação, fila e vibe. Pronto — o lugar acende no mapa.\nLugares nesta área\n0\nVer distâncias e o que está perto? Usamos sua localização só agora, u",
+  "axeMapa": [
+   "color-contrast"
+  ]
+ },
+ "depois-aqui": "Tô aqui\nA localização está bloqueada\nO \"Tô aqui\" confirma que você está no lugar com uma leitura da localização, só agora. Libere a localização para o FOMO nos ajustes do navegador ou do celular e tente de novo.\nTentar de novo\nDEV · mock"
+}

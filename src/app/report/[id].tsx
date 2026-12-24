@@ -8,6 +8,7 @@ import { PressableScale } from '@/components/motion';
 import { Button, Chip, IconButton, LiveDot, Skeleton, StateView, Text } from '@/components/ui';
 import { CROWD_LABEL, LIVE_RULES, MUSIC_LABEL, QUEUE_LABEL, VIBE_LABEL } from '@/config/live';
 import { notifyLiveChanged } from '@/features/live/liveEvents';
+import { markReportedHere } from '@/features/firstRun/firstRun';
 import { locationFailureReason, readPreciseFix } from '@/features/location/useLocation';
 import { clearPresenceFix, FIX_MAX_AGE_MS, freshPresenceFix, rememberPresenceFix } from '@/features/presence/presenceFix';
 import { spaceSelects } from '@/features/presence/radioKeys';
@@ -102,6 +103,7 @@ export default function ReportScreen() {
       repositories.analytics.log('report_sent', { event_id: event.data.id, flow: fromCheckin ? 'presenca' : 'direto' });
       clearPresenceFix();
       notifyLiveChanged();
+      markReportedHere(); // primeira experiência: o tutorial do mapa vazio não aparece mais
       setDone({ xp: r.xpPending, verified: r.presenceVerified, presenceXp: r.presenceXp });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Não foi possível enviar agora.';
