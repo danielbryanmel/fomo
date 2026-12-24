@@ -1,6 +1,6 @@
 # B3 — Pipeline de importação da cidade e fila de revisão
 
-Estado: **preparado, nada aplicado.** Nenhuma migração foi aplicada em produção ou no fomo-dev; nenhum dado foi gravado em banco real.
+Estado (24/12, 2ª sprint): **B2 e B3 aplicadas só no fomo-dev** (autorizadas pelo dono; conferência antes/depois: mudaram só os 4 objetos previstos). Produção: nada aplicado. Importação no fomo-dev: pronta no workflow, **bloqueada** até existir o segredo `FOMO_DEV_DB_URL` (ver abaixo).
 
 ## O que existe
 
@@ -64,3 +64,29 @@ Importação no banco descartável, 3 aplicações: PGlite 18.7 e **PostgreSQL 1
 - Achado e corrigido: CEP com mais de 20 caracteres derrubava a importação real (teste novo).
 
 Regra de publicação (decisão do dono, 24/12): comentários e textos públicos do GitHub só com estatísticas agregadas.
+
+## Revisão do centro (centro-1)
+
+- 200 candidatos mais centrais (raio ~705 m de República/Sé/Bixiga), revisados pelo Claude só por nome, tipo e posição, sem visita.
+- 20 rejeitados (10%): comércio que não é de noite (lanchonete, agência, chaveiro, loja), órgão público, escola, praça, lugares de outra cidade, 3 duplicatas.
+- 6 sugestões de categoria (música ao vivo, balada, casa de show) ficam para moderador humano: nada vira categoria definitiva sozinho.
+- Arquivo público `scripts/places/revisao-centro.json`: só ids e decisões.
+
+## Regra nova do pipeline (a partir da revisão)
+
+`nome_nao_noturno`: nome com lanchonete, restaurante, mercado, padaria, igreja, escola, chaveiro, agência, hotel… e SEM palavra de noite (bar, boteco, chopp, club, samba…) → `needs_review`, fora do mapa. Na amostra revisada: 9 de 10 sinalizados eram mesmo erro. Na cidade: 178 lugares. Adega, tabacaria e espetaria ficam de fora da regra (são rolê de verdade na periferia).
+
+## Qualidade na cidade (agregado da base gerada, antes da regra nova)
+
+Nomes com: adega 399 · lanchonete 302 · restaurante 299 · tabacaria/narguilé 258 · espetaria 167 · mercado/padaria 102 · karaokê 65 · teatro 63 · igreja/escola 32 · hotel 9. Pares com o mesmo nome a < 150 m: 10. Lugares em coordenada repetida: 43. Fora do município: 0.
+
+## Base estática (Preview do fomo-dev)
+
+Branch `fomo2/b3-base-estatica-cidade` (gerado pelo workflow, execução manual `publicar_base`). Só `[id, nome, tipo, lon, lat]`; música ao vivo da fonte aparece como "Lugar · segundo a base"; crédito "© Overture Maps Foundation" no arquivo e na atribuição do mapa. Reverter: apagar `public/lugares/base.json` (o mapa volta a não ter camada de base).
+
+## Importar no fomo-dev (depende do dono)
+
+1. Supabase → projeto **fomo-dev** → Connect → copiar a connection string (pooler, sessão).
+2. GitHub → Settings → Secrets and variables → Actions → New secret `FOMO_DEV_DB_URL`.
+3. Actions → "Base de lugares (B3)" → Run workflow → marcar `importar_fomo_dev`.
+O passo recusa qualquer URL que não seja do projeto `wxgedfotamcfqvewbfxh` e qualquer uma de produção; importa duas vezes, aplica a revisão e publica só contagens.

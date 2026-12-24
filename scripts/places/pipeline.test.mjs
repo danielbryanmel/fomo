@@ -123,3 +123,16 @@ test('relatório público não contém nome, endereço nem coordenada de estabel
   assert.ok(!/Bar Secreto|Rua Escondida|01310|-23\.5|-46\.6/.test(md), md);
   assert.ok(!md.includes(curated[0].name) && !md.includes(curated[5].name));
 });
+
+test('nome claramente não noturno vai para revisão; com palavra de noite, não', () => {
+  const mk = (id, nome) => ({ id, nome, cat: 'bar', confidence: 0.95, lat: -23.70 - Number(id.slice(-1)) * 0.01, lon: -46.75, release: '2026-12-16.0',
+    enderecos: [{ freeform: 'Rua A, 1' }], sites: ['x'], telefones: ['1'], redes: [], fontes: [{ dataset: 'meta', record_id: 'r', property: '', license: 'CDLA-Permissive-2.0' }] });
+  const { rows } = runPipeline([mk('nn-000000001', 'Chaveiro Central'), mk('nn-000000002', 'Lanchonete da Praça'), mk('nn-000000003', 'Bar e Lanches do Zé'),
+    mk('nn-000000004', 'Adega do Povo'), mk('nn-000000005', 'Agência Power Travel')], curated, { release: '2026-12-16.0', scope: 'teste-nome' });
+  const st = Object.fromEntries(rows.map((r) => [r.external_id, r.status]));
+  assert.equal(st['nn-000000001'], 'needs_review');
+  assert.equal(st['nn-000000002'], 'needs_review');
+  assert.equal(st['nn-000000005'], 'needs_review');
+  assert.equal(st['nn-000000003'], 'candidate', 'boteco "bar e lanches" continua');
+  assert.equal(st['nn-000000004'], 'candidate', 'adega é rolê na periferia');
+});

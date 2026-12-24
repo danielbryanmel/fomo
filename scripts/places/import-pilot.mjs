@@ -64,6 +64,7 @@ export function qualityFlags(r) {
   if (norm(r.nome).length < 3) f.push('nome_curto');
   if (/\b(ltda|eireli|epp)\b/.test(norm(r.nome)) || /\d{2}\.?\d{3}\.?\d{3}/.test(r.nome ?? '')) f.push('nome_de_empresa');
   if (r.nome && r.nome === r.nome.toUpperCase() && /[A-Z]{4}/.test(r.nome)) f.push('nome_em_maiusculas');
+  if (NAO_NOTURNO.test(norm(r.nome)) && !NOTURNO.test(norm(r.nome))) f.push('nome_nao_noturno');
   if (r.cat === 'music_venue') f.push('confirmar_musica_ao_vivo');
   if (r.cat === 'nightlife_venue' || r.cat === 'alcoholic_beverage_venue') f.push('categoria_generica');
   if (r.confidence < 0.7) f.push('confianca_baixa');
@@ -73,7 +74,12 @@ export function qualityFlags(r) {
   if (lic.some((l) => !LICENSES.has(l))) f.push('licenca_nao_permitida');
   return f;
 }
-const GRAVE = new Set(['coordenada_fora_de_sp', 'nome_curto', 'nome_de_empresa', 'licenca_nao_permitida', 'sem_fonte']);
+const GRAVE = new Set(['coordenada_fora_de_sp', 'nome_curto', 'nome_de_empresa', 'nome_nao_noturno', 'licenca_nao_permitida', 'sem_fonte']);
+// B3 (revisão do centro, 24/12): ~10% dos candidatos centrais não eram lugar de noite (lanchonete, agência, chaveiro, órgão
+// público, escola...). Nome desse tipo SEM nenhuma palavra de noite vai para revisão humana, não para o mapa.
+// Adega, tabacaria e espetaria NÃO entram aqui: na periferia de SP são, muitas vezes, o rolê de verdade.
+export const NAO_NOTURNO = /\b(lanchonete|lanches|restaurante|mercado|minimercado|supermercado|padaria|panificadora|igreja|escola|faculdade|academia|associacao|treinamentos?|chaveiro|agencia|travel|turismo|hotel|motel|coral|consultoria|advocacia|clinica|farmacia|oficina|estacionamento|lava rapido|auto pecas|sucos?)\b/;
+export const NOTURNO = /\b(bar|boteco|botequim|pub|chopp|chope|choperia|cervejaria|cerveja|beer|club|clube|balada|samba|pagode|lounge|drinks?|karaoke|videoke|rock|jazz|forro|disco|danceteria|music|musica|show|night)\b/;
 
 /**
  * Deduplica e classifica. Regras (ordem):
