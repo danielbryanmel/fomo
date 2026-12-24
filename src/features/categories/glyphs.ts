@@ -37,10 +37,10 @@ export const GLYPH_MARKUP: Record<GlyphKind, string> = {
   casa_de_show:
     '<path d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v3a2.5 2.5 0 0 0 0 5v3a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-3a2.5 2.5 0 0 0 0-5v-3A1.5 1.5 0 0 1 4.5 5z"/>' +
     '<path d="M15.5 7.5v1"/><path d="M15.5 11.5v1"/><path d="M15.5 15.5v1"/><path d="m9.5 8.8 1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z"/>',
-  // novo (categoria futura): prato visto de cima com garfo e faca; assinatura = vapor em "S" do letreiro
+  // novo (categoria futura): prato com garfo e faca; assinatura = um fio de vapor. Simplificado após a revisão em 16 px
   restaurante:
-    '<circle cx="12" cy="14" r="6.5"/><circle cx="12" cy="14" r="3.2"/><path d="M3 8v4.5a1.5 1.5 0 0 0 1.5 1.5"/><path d="M4.5 8v13"/>' +
-    '<path d="M6 8v4.5A1.5 1.5 0 0 1 4.5 14"/><path d="M20.5 21V8c-1.5.6-2.2 2.2-2.2 4.2V15h2.2"/><path d="M11 2.5c-1 1 1 2 0 3"/><path d="M13.5 2.5c-1 1 1 2 0 3"/>',
+    '<circle cx="12" cy="14" r="5.5"/><path d="M3 8v4a1.5 1.5 0 0 0 3 0V8"/><path d="M4.5 13.5V21"/>' +
+    '<path d="M20.5 21V8c-1.5.6-2.2 2.2-2.2 4.2V15h2.2"/><path d="M12 3c-1 1.2 1 2.3 0 3.5"/>',
   ponto:
     '<path d="M12 21.5s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10.5" r="2.4"/>',
 };
