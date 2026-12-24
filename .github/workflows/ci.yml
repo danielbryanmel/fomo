@@ -34,7 +34,9 @@ jobs:
       # E1/E2 (trazidos para a R1): 3 níveis de lugar, camada de base pela GPU e categorias
       - run: node --experimental-strip-types --test scripts/pinSpec.test.mjs scripts/baseLayer.test.mjs scripts/categories.test.mjs
       # R1: regras da tela do mapa (tokens, carrossel só ao vivo, busca na folha, etiquetas na borda)
-      - run: node --test scripts/r1-mapa.test.mjs
+      - run: node --test scripts/r1-mapa.test.mjs scripts/r1-1-mapa.test.mjs
+      # R1.1: cache da consulta por área (só reaproveita com filtros, origem, área e idade compatíveis)
+      - run: node --experimental-strip-types --test scripts/area-cache.test.mjs
       # R2a: presença em sequência (leitura reaproveitada, encadeamento, trava de toque duplo)
       - run: node --experimental-strip-types --test scripts/presence.test.mjs
 
