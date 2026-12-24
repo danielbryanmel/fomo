@@ -53,7 +53,7 @@ export function StatusPath() {
               {done ? <Check size={16} color={colors.signal.credibility} /> : null}
               <Text variant="mono" tone={done ? 'secondary' : 'muted'}>{h.toLocaleString('pt-BR')} / {n.toLocaleString('pt-BR')}</Text>
             </View>
-            <ProgressBar value={Math.min(1, n ? h / n : 1)} height={4} />
+            <ProgressBar value={Math.min(1, n ? h / n : 1)} height={4} accessibilityLabel={label} />
           </View>
         );
       })}

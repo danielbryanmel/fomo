@@ -221,7 +221,7 @@ export default function CheckinScreen() {
           ) : photo ? (
             <View style={styles.photoRow}>
               <View style={styles.thumbWrap}>
-                <Image source={{ uri: photo.photo.uri }} style={styles.thumb} contentFit="cover" />
+                <Image accessibilityLabel="" source={{ uri: photo.photo.uri }} style={styles.thumb} contentFit="cover" />
                 <Pressable onPress={() => setPhoto(null)} style={styles.remove} accessibilityRole="button" accessibilityLabel="Remover foto" hitSlop={8}>
                   <X size={14} color={colors.text} />
                 </Pressable>

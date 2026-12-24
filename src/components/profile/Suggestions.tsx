@@ -73,5 +73,6 @@ const styles = StyleSheet.create({
   row: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   card: { width: 156, alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface },
   who: { alignItems: 'center', gap: 4, alignSelf: 'stretch' },
-  dismiss: { position: 'absolute', top: 8, right: 8, zIndex: 2, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  // 44 px de área de toque (visual igual: ícone pequeno no canto)
+  dismiss: { position: 'absolute', top: 0, right: 0, zIndex: 2, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

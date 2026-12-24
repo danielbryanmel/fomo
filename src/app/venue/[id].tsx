@@ -74,7 +74,7 @@ export default function VenueScreen() {
       <ScrollView contentContainerStyle={styles.pad}>
         {cover ? (
           <View style={styles.cover}>
-            <Image source={cover.source} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+            <Image accessibilityLabel="" source={cover.source} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
             <View style={styles.coverShade} />
             <Text variant="caption" style={styles.coverLabel}>Foto da galera</Text>
           </View>

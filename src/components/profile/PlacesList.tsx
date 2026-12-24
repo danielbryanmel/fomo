@@ -42,7 +42,7 @@ export function PlacesList({ posts }: { posts: PostView[] }) {
             style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
           >
             <View style={styles.thumb}>
-              {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" /> : <CoverArt seed={pl.key} rounded={12} style={styles.thumb} />}
+              {photo ? <Image accessibilityLabel="" source={photo} style={StyleSheet.absoluteFill} contentFit="cover" /> : <CoverArt seed={pl.key} rounded={12} style={styles.thumb} />}
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="headline" numberOfLines={1}>{pl.name}</Text>

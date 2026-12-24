@@ -39,6 +39,8 @@ export function OptionGrid<K extends string | number>({ label, options, value, o
               }}
               accessibilityRole="radio"
               accessibilityState={{ checked: active }}
+              aria-checked={active}
+              {...({ dataSet: { focusring: '1' } } as object)}
               style={({ pressed }) => [styles.opt, active && { backgroundColor: c }, pressed && !active && { opacity: 0.8 }]}
             >
               {dot ? <View style={[styles.dot, { backgroundColor: active ? fg : dot(o.key) }]} /> : null}

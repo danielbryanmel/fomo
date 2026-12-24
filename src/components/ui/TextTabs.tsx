@@ -32,6 +32,7 @@ function Tab({ label, active, onPress }: { label: string; active: boolean; onPre
 
 const styles = StyleSheet.create({
   root: { flexDirection: 'row', gap: spacing.xl, borderBottomWidth: 1, borderBottomColor: colors.surfaceRaised },
-  tab: { paddingTop: spacing.sm, paddingBottom: spacing.md },
+  // A11y: altura mínima de 44 (hitSlop não existe na web)
+  tab: { paddingTop: spacing.sm, paddingBottom: spacing.md, minHeight: 44, justifyContent: 'flex-end' },
   line: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 2, backgroundColor: colors.text },
 });

@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, w
 import { FomoBurst } from '@/components/icons/FomoIcons';
 import { Text } from '@/components/ui/Text';
 import { displayRatio } from '@/features/compose/photos';
-import { colors, radius, spacing } from '@/theme';
+import { brand, colors, radius, spacing } from '@/theme';
 import type { PostPhoto } from '@/types/domain';
 
 type Props = {
@@ -59,7 +59,7 @@ export function PhotoCarousel({ photos, onDoubleTap, onPress, rounded = 0, acces
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32}>
         {photos.map((p, i) => (
           <Pressable key={i} onPress={handlePress} style={{ width, height: '100%' }} accessibilityRole="image" accessibilityLabel={`Foto ${i + 1} de ${photos.length}`} accessibilityHint="Toque duas vezes para curtir">
-            <Image source={p.source} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} recyclingKey={typeof p.source === 'number' ? String(p.source) : p.source.uri} />
+            <Image accessibilityLabel="" source={p.source} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} recyclingKey={typeof p.source === 'number' ? String(p.source) : p.source.uri} />
           </Pressable>
         ))}
       </ScrollView>
@@ -71,7 +71,8 @@ export function PhotoCarousel({ photos, onDoubleTap, onPress, rounded = 0, acces
       {photos.length > 1 ? (
         <>
           <View style={styles.counter} pointerEvents="none">
-            <Text variant="mono" style={{ fontSize: 10 }}>{index + 1}/{photos.length}</Text>
+            {/* sobre a foto o selo é sempre escuro: o texto é claro nos dois temas (no claro ficava preto sobre cinza, 2,3:1) */}
+            <Text variant="mono" style={{ fontSize: 10, color: brand.white }}>{index + 1}/{photos.length}</Text>
           </View>
           <View style={styles.dots} pointerEvents="none">
             {photos.map((_, i) => (

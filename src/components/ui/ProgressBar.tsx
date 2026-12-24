@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { colors, radius } from '@/theme';
 
-type Props = { value: number; height?: number; accessibilityLabel?: string; color?: string };
+/** `accessibilityLabel` é obrigatório: barra de progresso sem nome é anunciada só como "barra de progresso" (axe: aria-progressbar-name). */
+type Props = { value: number; height?: number; accessibilityLabel: string; color?: string };
 
 /** Barra de progresso (ex.: XP até o próximo nível). value ∈ [0,1]. Enche ao aparecer. Cor sólida. */
 export function ProgressBar({ value, height = 6, accessibilityLabel, color = colors.accent }: Props) {

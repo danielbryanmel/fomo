@@ -53,7 +53,7 @@ export default function InviteFriendsScreen() {
                 {stats.data.active >= stats.data.goal ? 'Você é Embaixador do FOMO. O selo está no seu perfil.' : `amigos ativos para o selo de Embaixador${stats.data.joined > stats.data.active ? ` · ${stats.data.joined - stats.data.active} entraram e ainda não fizeram o 1º check-in` : ''}`}
               </Text>
             </View>
-            <ProgressBar value={Math.min(1, stats.data.active / stats.data.goal)} height={5} />
+            <ProgressBar value={Math.min(1, stats.data.active / stats.data.goal)} height={5} accessibilityLabel={`Amigos ativos: ${stats.data.active} de ${stats.data.goal}`} />
           </View>
         ) : null}
 

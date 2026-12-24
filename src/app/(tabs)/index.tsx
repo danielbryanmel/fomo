@@ -7,6 +7,7 @@ import { MapFilterChips } from '@/features/explore/MapFilterChips';
 import { MapNowBlock } from '@/features/explore/MapNowBlock';
 import { MapSearchField } from '@/features/explore/MapSearchField';
 import { MapTopBar } from '@/features/explore/MapTopBar';
+import { MapSheetBackground, MapSheetHandle } from '@/features/explore/MapSheetHandle';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,9 +35,9 @@ import type { MapEvent } from '@/types/domain';
  * polegar; o topo só informa (marca + quantos lugares estão ao vivo). Recolhida, a folha mostra busca, filtros e o
  * carrossel "Acontecendo agora"; aberta, a lista completa. Tocar num lugar troca a folha pelo cartão do lugar.
  */
-/** Folha recolhida: com o carrossel ao vivo, 276; sem relato agora, só busca, filtros e o convite (R1.1). */
-const COLLAPSED_LIVE = 276;
-const COLLAPSED_QUIET = 204;
+/** Folha recolhida: com o carrossel ao vivo, 296; sem relato, 224 (R1.1; +20 desde a consolidação: a alça virou botão de 44 px). */
+const COLLAPSED_LIVE = 296;
+const COLLAPSED_QUIET = 224;
 const SNAP_RATIO = [0, 0.5, 0.88];
 // a altura recolhida depende de haver algo ao vivo; as outras duas são fixas
 
@@ -339,8 +340,15 @@ export default function ExploreScreen() {
         onChange={(i) => setSheetIndex(Math.max(0, i))}
         bottomInset={barSpace}
         style={styles.sheet}
-        backgroundStyle={styles.sheetBg}
-        handleIndicatorStyle={styles.handle}
+        // A11y: a folha não é um "slider" (padrão do gorhom = role=slider sem valores e focável, com filhos
+        // interativos). Container sem papel; alça = botão com aria-expanded; fundo decorativo.
+        accessible={false}
+        accessibilityRole={null}
+        accessibilityLabel={null}
+        backgroundComponent={({ style }) => <MapSheetBackground style={[style, styles.sheetBg]} />}
+        handleComponent={(p) => (
+          <MapSheetHandle {...p} expanded={sheetIndex > 0} onToggle={() => sheetRef.current?.snapToIndex(sheetIndex > 0 ? 0 : 1)} />
+        )}
         enableDynamicSizing={false}
       >
         <BottomSheetFlatList<Row>
@@ -430,7 +438,6 @@ const styles = StyleSheet.create({
   locate: { position: 'absolute', right: spacing.lg },
   sheet: { marginHorizontal: 0 },
   sheetBg: { backgroundColor: colors.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, borderWidth: 1, borderColor: colors.borderSubtle },
-  handle: { backgroundColor: colors.borderStrong, width: 36 },
   sheetHeader: { gap: spacing.md, paddingBottom: spacing.xs },
   founderHint: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.control, backgroundColor: colors.surfaceRaised },
   // anel de fundador: as três cores da marca (rosa, violeta, lima)
