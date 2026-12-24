@@ -1,6 +1,7 @@
 import { introShownThisLaunch } from '@/components/brand/LaunchIntro';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
+import { onLiveChanged } from '@/features/live/liveEvents';
 import { compareLive, venueLiveView, type LiveLimits, type VenueLiveView } from '@/features/live/freshness';
 import { regionToBounds, type Region } from '@/lib/geo';
 import { repositories } from '@/repositories';
@@ -77,11 +78,14 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
     const refresh = setInterval(() => { if (visible()) void load(); }, REFRESH_MS);
     const onVisible = () => { if (visible()) { setNow(Date.now()); void load(); } };
     let sub: { remove: () => void } | null = null;
+    // R2a: relato aceito em outra tela → recarrega a área já (o mapa continua montado embaixo da pilha)
+    const offLive = onLiveChanged(() => { setNow(Date.now()); void load(); });
     if (Platform.OS === 'web' && typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
     else sub = AppState.addEventListener('change', onVisible);
     return () => {
       clearInterval(tick);
       clearInterval(refresh);
+      offLive();
       if (Platform.OS === 'web' && typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
       sub?.remove();
     };

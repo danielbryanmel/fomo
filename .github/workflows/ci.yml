@@ -35,6 +35,8 @@ jobs:
       - run: node --experimental-strip-types --test scripts/pinSpec.test.mjs scripts/baseLayer.test.mjs scripts/categories.test.mjs
       # R1: regras da tela do mapa (tokens, carrossel só ao vivo, busca na folha, etiquetas na borda)
       - run: node --test scripts/r1-mapa.test.mjs
+      # R2a: presença em sequência (leitura reaproveitada, encadeamento, trava de toque duplo)
+      - run: node --experimental-strip-types --test scripts/presence.test.mjs
 
   database:
     name: Banco (migrações + testes PGlite)
