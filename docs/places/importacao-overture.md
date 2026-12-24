@@ -25,6 +25,10 @@ Os dois servem os mesmos arquivos. O regional é o recomendado pela AWS e evita 
   baixa extensão do DuckDB.
 - O CI confere que a extração com pyarrow é idêntica à do DuckDB (impressão digital igual) antes de usarmos.
 
+## Impressão digital de referência (release 2026-12-16.0)
+Calculada no CI direto do S3, igual nas duas leituras (DuckDB e pyarrow), run 51478534196:
+`3.639 linhas · sha256 b509e4cb8168d1520a57bff15a9fc8cbe6bd0173e4b2fb3a26fe15fcd413475d`
+
 ## Procedimento A — com o domínio liberado
 1. `python3 scripts/places/extract_pilot.py extrair 2026-12-16.0 piloto.jsonl`
 2. `python3 scripts/places/extract_pilot.py digital piloto.jsonl` → precisa ser igual à impressão digital do CI.
