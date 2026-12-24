@@ -116,7 +116,8 @@ def main():
     rows = con.execute(f"""
         SELECT cat, count(*) n, count(*) FILTER (conf >= 0.6) n06, count(*) FILTER (conf >= 0.8) n08
         FROM p WHERE regexp_matches(coalesce(cat, ''), '{NIGHT_REGEX}') OR cat = 'restaurant'
-        GROUP BY cat ORDER BY n DESC LIMIT 80
+             OR cat IN ({','.join(repr(k) for k in FOMO)})
+        GROUP BY cat ORDER BY n DESC LIMIT 120
     """).fetchall()
     result['categorias_noite_e_restaurante'] = [
         {'categoria': r[0], 'fomo': FOMO.get(r[0], 'restaurante (fora)' if r[0] == 'restaurant' else 'revisar'),
