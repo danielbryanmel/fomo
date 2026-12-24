@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { MapPin, MapPinPlus, Radio, Search, X } from 'lucide-react-native';
+import { CategoryGlyph } from '@/components/icons/CategoryGlyph';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Appear } from '@/components/motion';
@@ -133,7 +134,7 @@ export default function HereScreen() {
         <View style={styles.section}>
           {list.map((o, i) => (
             <Appear key={o.ref} index={i}>
-              <Row icon={<MapPin size={18} color={colors.textSecondary} />} title={o.name} sub={[o.label, o.address].filter(Boolean).join(' · ')} right={fmt(o.distanceM)}
+              <Row icon={<CategoryGlyph kind={o.kind} size={18} color={colors.textSecondary} decorative />} title={o.name} sub={[o.label, o.address].filter(Boolean).join(' · ')} right={fmt(o.distanceM)}
                 busy={busy === o.ref} onPress={() => void addAndGo({ name: o.name, latitude: o.latitude, longitude: o.longitude, address: o.address, kind: o.kind, neighborhood: o.neighborhood, osmRef: o.ref }, o.ref)} />
             </Appear>
           ))}
@@ -160,7 +161,7 @@ export default function HereScreen() {
               <Text variant="mono" tone="muted">no fomo</Text>
               {venues.map((v, i) => (
                 <Appear key={v.id} index={i}>
-                  <Row icon={<MapPin size={18} color={colors.text} />} title={v.name} sub={v.address} right={me ? fmt(v.distanceM ?? distanceM(me, v)) : undefined} busy={busy === v.id} onPress={() => void goVenue(v)} />
+                  <Row icon={<CategoryGlyph kind={v.kind} size={18} color={colors.text} decorative />} title={v.name} sub={v.address} right={me ? fmt(v.distanceM ?? distanceM(me, v)) : undefined} busy={busy === v.id} onPress={() => void goVenue(v)} />
                 </Appear>
               ))}
             </View>
@@ -170,7 +171,7 @@ export default function HereScreen() {
               <Text variant="mono" tone="muted">outros lugares por perto</Text>
               {osm.map((o, i) => (
                 <Appear key={o.ref} index={i}>
-                  <Row icon={<MapPin size={18} color={colors.textSecondary} />} title={o.name} sub={[o.label, o.address].filter(Boolean).join(' · ')} right={fmt(o.distanceM)}
+                  <Row icon={<CategoryGlyph kind={o.kind} size={18} color={colors.textSecondary} decorative />} title={o.name} sub={[o.label, o.address].filter(Boolean).join(' · ')} right={fmt(o.distanceM)}
                     busy={busy === o.ref} onPress={() => void addAndGo({ name: o.name, latitude: o.latitude, longitude: o.longitude, address: o.address, kind: o.kind, neighborhood: o.neighborhood, osmRef: o.ref }, o.ref)} />
                 </Appear>
               ))}
