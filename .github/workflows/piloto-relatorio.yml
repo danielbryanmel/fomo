@@ -23,7 +23,16 @@ jobs:
         with:
           node-version: 22
       - run: pip install duckdb==1.3.2
+      - run: pip install pyarrow==27.0.0
       - run: python scripts/places/pilot_rows.py 2026-12-16.0 /tmp/piloto.jsonl
+      - name: Mesma extração só com pyarrow (um domínio) e impressão digital das duas
+        run: |
+          python scripts/places/extract_pilot.py extrair 2026-12-16.0 /tmp/piloto-pyarrow.jsonl
+          A=$(python scripts/places/extract_pilot.py digital /tmp/piloto.jsonl)
+          B=$(python scripts/places/extract_pilot.py digital /tmp/piloto-pyarrow.jsonl)
+          echo "duckdb:  $A"; echo "pyarrow: $B"
+          { echo '## Impressão digital do piloto'; echo "- duckdb: \`$A\`"; echo "- pyarrow: \`$B\`"; } >> "$GITHUB_STEP_SUMMARY"
+          test "$A" = "$B"
       - name: Classificar (dedup, sinais) e mostrar só o agregado
         run: |
           node scripts/places/import-pilot.mjs /tmp/piloto.jsonl scripts/places/curados-fomo-dev.json /tmp/saida > /dev/null
