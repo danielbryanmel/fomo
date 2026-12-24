@@ -168,7 +168,7 @@ export default function VenueScreen() {
         <View style={styles.flex}>
           <Button label={opening ? 'Abrindo…' : 'Tô aqui'} loading={opening} icon={<UserCheck size={18} color={colors.textOnAccent} />} fullWidth onPress={() => void here()} />
         </View>
-        <IconButton label="Como chegar" variant="filled" icon={<Navigation size={20} color={colors.text} />} onPress={() => void Linking.openURL(maps)} />
+        <IconButton label="Como chegar" variant="glass" icon={<Navigation size={20} color={colors.text} />} onPress={() => void Linking.openURL(maps)} />
       </View>
     </Screen>
   );
