@@ -15,7 +15,7 @@
   },
   "8-reabrir-dark": {
    "leiturasNovas": 1,
-   "mensagem": "Você já informou este rolê há pouco. Dá para atualizar em 30 min.",
+   "mensagem": "Seu relato já está valendo",
    "relatosEnviados": 2,
    "relatosAceitos": 1
   },
@@ -34,7 +34,7 @@
   },
   "8-reabrir-light": {
    "leiturasNovas": 1,
-   "mensagem": "Você já informou este rolê há pouco. Dá para atualizar em 30 min.",
+   "mensagem": "Seu relato já está valendo",
    "relatosEnviados": 2,
    "relatosAceitos": 1
   },
@@ -50,6 +50,11 @@
    "url": "/",
    "checkIn": 1,
    "relatosEnviados": 0
+  },
+  "13-ponto-velho": {
+   "leiturasNovas": 1,
+   "relatosEnviados": 0,
+   "avisoLonge": true
   },
   "2-negada": {
    "texto": "A localização está bloqueada\nLibere a localização para o FOMO nos ajustes do navegador ou do celular. Usamos uma leitura",

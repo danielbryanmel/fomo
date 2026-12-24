@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { clearlyNotLive } from '../src/lib/events.ts';
 import {
   FIX_MAX_ACCURACY_M, FIX_MAX_AGE_MS, PRESENCE_TAP_BUDGET, afterCheckin, clearPresenceFix, freshPresenceFix, isFixFresh, rememberPresenceFix,
 } from '../src/features/presence/presenceFix.ts';
@@ -84,3 +85,26 @@ for (const f of ['src/app/report/[id].tsx', 'src/app/checkin/[id].tsx']) {
     assert.deepEqual(src.match(/borderRadius:\s*\d/g) ?? [], []);
   });
 }
+
+test('relógio errado do aparelho não barra relato que o servidor aceitaria (folga de 30 min)', () => {
+  const start = Date.parse('2026-12-24T23:00:00Z'), end = Date.parse('2026-12-25T04:00:00Z');
+  const e = { status: 'approved', startsAt: new Date(start).toISOString(), endsAt: new Date(end).toISOString() };
+  assert.equal(clearlyNotLive(e, start - 20 * 60_000), false, '20 min antes: deixa o servidor decidir');
+  assert.equal(clearlyNotLive(e, start - 40 * 60_000), true);
+  assert.equal(clearlyNotLive(e, end + 20 * 60_000), false);
+  assert.equal(clearlyNotLive(e, end + 40 * 60_000), true);
+  assert.equal(clearlyNotLive({ ...e, status: 'pending' }, start + 1), true);
+});
+
+test('relato: ponto com mais de 3 min é relido antes de enviar; longe não envia', () => {
+  const src = read('src/app/report/[id].tsx');
+  assert.match(src, /Date\.now\(\) - pointAt\.current > FIX_MAX_AGE_MS/);
+  assert.match(src, /const fresh = await checkLocation\(true\);/);
+  assert.match(src, /> LIVE_RULES\.maxDistanceM\) return;/);
+});
+
+test('relato recusado por intervalo vira "já está valendo", não erro', () => {
+  const src = read('src/app/report/[id].tsx');
+  assert.match(src, /já informou/);
+  assert.match(src, /Seu relato já está valendo/);
+});

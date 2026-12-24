@@ -25,7 +25,7 @@ for (const [name, s] of Object.entries(src)) {
 for (const name of ['Button', 'IconButton', 'Chip']) {
   test(`${name}: papel de botão, estado acessível e anel de foco do teclado`, () => {
     const s = src[name];
-    assert.match(s, /accessibilityRole="button"/);
+    assert.match(s, /accessibilityRole=("button"|\{role\})/);
     assert.match(s, /accessibilityState=/);
     assert.match(s, /focusring/);
   });
@@ -39,6 +39,11 @@ test('Button: altura vem de controlHeight (52 ou 44) e o carregando avisa leitor
 test('Chip: área de toque de 44 mesmo com a parte visível de 36', () => {
   assert.match(src.Chip, /hit: \{ minHeight: minTouch/);
   assert.match(src.Chip, /minHeight: controlHeight\.chip/);
+});
+
+test('Chip: em grupo de escolha única vira rádio com aria-checked', () => {
+  assert.match(src.Chip, /role = 'button'/);
+  assert.match(src.Chip, /'aria-checked': !!selected/);
 });
 
 test('IconButton: respeita movimento reduzido', () => {

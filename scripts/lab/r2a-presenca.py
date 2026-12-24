@@ -60,7 +60,7 @@ def consent(pg):
 
 
 def pick(pg, group, label):
-    pg.get_by_role('radiogroup', name=group).get_by_role('button', name=label, exact=True).click()
+    pg.get_by_role('radiogroup', name=group).get_by_role('radio', name=label, exact=True).click()
 
 
 def calls(pg):
@@ -114,7 +114,7 @@ with sync_playwright() as pw:
             reab['leiturasNovas'] = calls(pg)['geo'] - geo0
             pg.get_by_role('radio', name='Cheio').click(); pick(pg, 'Vibe', 'Bom'); pick(pg, 'Fila na entrada', 'Sem fila')
             pg.get_by_role('button', name='Contar').click(); consent(pg); pg.wait_for_timeout(1500)
-            reab['mensagem'] = pg.get_by_role('alert').last.inner_text()
+            reab['mensagem'] = pg.get_by_text('Seu relato já está valendo').inner_text()
         except Exception as e:
             reab['erro'] = str(e)[:160]
         m = calls(pg)['mock']
@@ -133,6 +133,20 @@ with sync_playwright() as pw:
     pg.get_by_role('button', name='Fechar').first.click(); pg.wait_for_timeout(1500)
     m = calls(pg)['mock']
     res['casos']['8b-fechar-sem-contar'] = {'url': pg.url.replace(BASE, ''), 'checkIn': m.get('checkIn', 0), 'relatosEnviados': m.get('report', 0)}
+    c.close()
+
+    # 13. tela aberta por muito tempo: o ponto lido há mais de 3 min é relido antes de enviar; longe → não envia
+    c = ctx_for(b); c.clock.install(); pg = c.new_page()
+    pg.goto(BASE + '/report/e-1', wait_until='networkidle'); pg.wait_for_timeout(2500)
+    pg.get_by_text('Você está no local').wait_for(timeout=12000)
+    pg.get_by_role('radio', name='Cheio').click(); pick(pg, 'Vibe', 'Bom'); pick(pg, 'Fila na entrada', 'Curta')
+    geo0 = calls(pg)['geo']
+    c.set_geolocation(LONGE); c.clock.fast_forward('04:00')
+    pg.get_by_role('button', name='Contar').click(); consent(pg); pg.wait_for_timeout(3000)
+    pg.screenshot(path=f'{OUT}/390-dark-ponto-velho.png')
+    m = calls(pg)
+    res['casos']['13-ponto-velho'] = {'leiturasNovas': m['geo'] - geo0, 'relatosEnviados': m['mock'].get('report', 0),
+                                     'avisoLonge': pg.get_by_text(re.compile('Você está a ~')).count() > 0}
     c.close()
 
     # 2. localização negada

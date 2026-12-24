@@ -7,6 +7,18 @@ export function isHappeningNow(e: Pick<FomoEvent, 'status' | 'startsAt' | 'endsA
   return e.status === 'approved' && start <= at && end > at;
 }
 
+/**
+ * R2a · O relógio do aparelho pode estar errado. Quem decide se o rolê está acontecendo é o servidor; o app só
+ * barra antes de mostrar o formulário quando está CLARAMENTE fora (com folga de `tolMs`), para não impedir
+ * um relato que o servidor aceitaria.
+ */
+export function clearlyNotLive(e: Pick<FomoEvent, 'status' | 'startsAt' | 'endsAt'>, at = Date.now(), tolMs = 30 * 60_000) {
+  if (e.status !== 'approved') return true;
+  const start = Date.parse(e.startsAt);
+  const end = e.endsAt ? Date.parse(e.endsAt) : start + 6 * 3_600_000;
+  return at < start - tolMs || at > end + tolMs;
+}
+
 /** "ATÉ 05H" / "21H–02H" */
 export function formatHours(e: Pick<FomoEvent, 'startsAt' | 'endsAt'>, now = Date.now()) {
   const h = (iso: string) => `${String(new Date(iso).getHours()).padStart(2, '0')}h`;

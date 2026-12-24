@@ -9,10 +9,10 @@ import { Button, Chip, IconButton, LiveDot, Skeleton, StateView, Text } from '@/
 import { CROWD_LABEL, LIVE_RULES, MUSIC_LABEL, QUEUE_LABEL, VIBE_LABEL } from '@/config/live';
 import { notifyLiveChanged } from '@/features/live/liveEvents';
 import { locationFailureReason, readPreciseFix } from '@/features/location/useLocation';
-import { clearPresenceFix, freshPresenceFix, rememberPresenceFix } from '@/features/presence/presenceFix';
+import { clearPresenceFix, FIX_MAX_AGE_MS, freshPresenceFix, rememberPresenceFix } from '@/features/presence/presenceFix';
 import { spaceSelects } from '@/features/presence/radioKeys';
 import { useAsync } from '@/hooks/useAsync';
-import { isHappeningNow } from '@/lib/events';
+import { clearlyNotLive } from '@/lib/events';
 import { distanceM } from '@/lib/geo';
 import { DATA_SOURCE, repositories } from '@/repositories';
 import { colors, controlHeight, heatScale, radius, spacing } from '@/theme';
@@ -37,6 +37,8 @@ export default function ReportScreen() {
 
   const [loc, setLoc] = useState<LocState>('checking');
   const [point, setPoint] = useState<GeoPoint | null>(null);
+  // quando a leitura foi feita: tela aberta por muito tempo não envia ponto velho (lê de novo antes de enviar)
+  const pointAt = useRef(0);
   const [farBy, setFarBy] = useState<number | null>(null);
   const [crowd, setCrowd] = useState<CrowdLevel | null>(null);
   const [vibe, setVibe] = useState<VibeLevel | null>(null);
@@ -44,30 +46,37 @@ export default function ReportScreen() {
   const [music, setMusic] = useState<MusicLevel | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<{ message: string; login: boolean } | null>(null);
+  /** O servidor recusou porque já há um relato desta pessoa neste rolê nos últimos 30 min (ex.: resposta perdida na rede). */
+  const [already, setAlready] = useState(false);
   const [done, setDone] = useState<{ xp: number; verified: boolean; presenceXp: number } | null>(null);
   // trava contra toque duplo (o servidor também recusa um 2º relato em 30 min)
   const inFlight = useRef(false);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
-  async function checkLocation(force = false) {
+  async function checkLocation(force = false): Promise<{ point: GeoPoint; at: number } | null> {
     const e = event.data;
-    if (!e) return;
+    if (!e) return null;
     setLoc('checking');
     let fix = force ? null : freshPresenceFix();
     if (!fix) {
       const f = await readPreciseFix();
-      if (!f) return setLoc(await locationFailureReason());
+      if (!f) {
+        setLoc(await locationFailureReason());
+        return null;
+      }
       rememberPresenceFix(f.point, f.accuracyM);
       fix = { point: f.point, accuracyM: f.accuracyM, at: Date.now() };
     }
     setPoint(fix.point);
+    pointAt.current = fix.at;
     const d = distanceM(fix.point, { latitude: e.latitude, longitude: e.longitude });
     if (d <= LIVE_RULES.maxDistanceM) setLoc('confirmed');
     else {
       setFarBy(Math.round(d));
       setLoc('far');
     }
+    return fix;
   }
 
   useEffect(() => {
@@ -81,7 +90,14 @@ export default function ReportScreen() {
     setSending(true);
     setError(null);
     try {
-      const r = await repositories.live.submit({ eventId: event.data.id, crowd, vibe, queue, music, location: point });
+      // ponto lido há mais de 3 min (tela aberta, app em segundo plano): lê de novo; longe → para aqui, sem enviar
+      let at = point;
+      if (Date.now() - pointAt.current > FIX_MAX_AGE_MS && loc !== 'demo') {
+        const fresh = await checkLocation(true);
+        if (!fresh || distanceM(fresh.point, { latitude: event.data.latitude, longitude: event.data.longitude }) > LIVE_RULES.maxDistanceM) return;
+        at = fresh.point;
+      }
+      const r = await repositories.live.submit({ eventId: event.data.id, crowd, vibe, queue, music, location: at });
       if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       repositories.analytics.log('report_sent', { event_id: event.data.id, flow: fromCheckin ? 'presenca' : 'direto' });
       clearPresenceFix();
@@ -89,7 +105,10 @@ export default function ReportScreen() {
       setDone({ xp: r.xpPending, verified: r.presenceVerified, presenceXp: r.presenceXp });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Não foi possível enviar agora.';
-      setError({ message, login: /entre na sua conta/i.test(message) });
+      if (/já informou/i.test(message)) {
+        setAlready(true);
+        notifyLiveChanged();
+      } else setError({ message, login: /entre na sua conta/i.test(message) });
     } finally {
       inFlight.current = false;
       setSending(false);
@@ -109,10 +128,23 @@ export default function ReportScreen() {
   }
   const e = event.data;
   const place = e.venueName ?? e.title;
-  if (!isHappeningNow(e)) {
+  if (clearlyNotLive(e)) {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <StateView title="Este rolê não está acontecendo agora" description="Dá para contar como está só durante o rolê, no local." actionLabel="Fechar" onAction={close} />
+      </View>
+    );
+  }
+
+  if (already && !done) {
+    return (
+      <View style={[styles.root, { paddingTop: insets.top }]}>
+        <StateView
+          title="Seu relato já está valendo"
+          description={`Você contou como está o ${place} há pouco. Dá para atualizar depois de ${LIVE_RULES.cooldownMin} min.`}
+          actionLabel="Voltar ao mapa"
+          onAction={() => (router.canGoBack() ? router.dismissAll() : router.replace('/'))}
+        />
       </View>
     );
   }
@@ -260,7 +292,7 @@ function ChoiceRow<K extends string>({ label, options, value, onChange }: { labe
     <View style={styles.choice}>
       <Text variant="label" tone="secondary">{label}</Text>
       <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
-        {options.map((o) => <Chip key={o.key} label={o.label} selected={value === o.key} onPress={() => onChange(o.key)} />)}
+        {options.map((o) => <Chip key={o.key} role="radio" label={o.label} selected={value === o.key} onPress={() => onChange(o.key)} />)}
       </View>
     </View>
   );
