@@ -174,7 +174,9 @@ export default function NotificationsScreen() {
           return (
             <Animated.View layout={layout}>
               <Appear index={index}>
-                <Pressable onPress={() => open(n, meId, meUsername)} style={({ pressed }) => [styles.row, fresh && styles.fresh, pressed && styles.pressed]} accessibilityRole="button">
+                {/* A11y: a linha não é mais um botão que contém outros controles (axe: nested-interactive).
+                    Foto = link para o perfil; texto = botão que abre o que aconteceu. Visual igual. */}
+                <View style={[styles.row, fresh && styles.fresh]}>
                   <View>
                     {n.actor ? (
                       // foto e nome levam ao perfil de quem fez; o resto da linha abre o que aconteceu
@@ -186,20 +188,19 @@ export default function NotificationsScreen() {
                     )}
                     {n.actor ? <View style={styles.kind}>{ICON[n.type]}</View> : null}
                   </View>
-                  <View style={styles.flex}>
+                  <Pressable onPress={() => open(n, meId, meUsername)} style={({ pressed }) => [styles.flex, styles.rowMain, pressed && styles.pressed]} accessibilityRole="button">
                     <Text numberOfLines={3}>
-                      {n.actor ? (
-                        <Text variant="bodyStrong" onPress={() => router.push({ pathname: '/u/[username]', params: { username: n.actor!.username } })} accessibilityRole="link">{n.actor.username} </Text>
-                      ) : null}
+                      {n.actor ? <Text variant="bodyStrong">{n.actor.username} </Text> : null}
                       {n.type === 'moderation' && n.entityType === 'venue' ? 'adicionou um lugar novo no mapa. Toque para conferir.'
                         : n.type === 'moderation' && n.entityType === 'event' ? 'sugeriu um rolê. Aprove ou recuse na fila.'
                         : n.entityLabel && GROUP_COPY[n.type] ? <>{GROUP_COPY[n.type]}<Text variant="bodyStrong">{n.entityLabel}</Text></> : COPY[n.type]}
                       {n.times > 1 ? <Text tone="muted">{` · ${n.times}×`}</Text> : null}
                     </Text>
                     <Text variant="mono" tone="muted">{formatRelative(n.createdAt) === 'agora' ? 'agora' : `há ${formatRelative(n.createdAt)}`}</Text>
-                  </View>
-                  {fresh ? <View style={styles.dot} accessibilityLabel="não lida" /> : null}
-                </Pressable>
+                    {fresh ? <Text style={styles.srOnly}>, não lida</Text> : null}
+                  </Pressable>
+                  {fresh ? <View style={styles.dot} aria-hidden /> : null}
+                </View>
               </Appear>
             </Animated.View>
           );
@@ -235,6 +236,9 @@ const styles = StyleSheet.create({
   fresh: { backgroundColor: 'rgba(201,56,174,0.08)' },
   pressed: { backgroundColor: colors.pressed },
   flex: { flex: 1, gap: 2 },
+  rowMain: { minHeight: 44, justifyContent: 'center', borderRadius: radius.md },
+  // texto só para leitor de tela ("não lida"), fora da tela
+  srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
   sys: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border },
   sysLive: { backgroundColor: colors.live, borderColor: colors.live },
   kind: { position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentPink, borderWidth: 2, borderColor: colors.background },

@@ -23,5 +23,6 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.accentPink },
   flex: { flex: 1, gap: 2 },
   title: { color: colors.textOnAccent, fontWeight: '900', fontSize: 17 },
-  sub: { color: colors.textOnAccent, fontSize: 13, opacity: 0.85 },
+  // sem opacidade: o preto a 85% sobre o magenta caía para 4,2:1
+  sub: { color: colors.textOnAccent, fontSize: 13 },
 });

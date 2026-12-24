@@ -23,7 +23,7 @@ const CAT: Record<string, { bg: string; fg: string }> = {
  */
 export function CoverArt({ uri, style, rounded = radius.lg, title, category }: Props) {
   if (uri) {
-    return <Image source={coverSource(uri)} style={[styles.fill, { borderRadius: rounded }, style as ImageStyle]} contentFit="cover" transition={200} />;
+    return <Image accessibilityLabel="" source={coverSource(uri)} style={[styles.fill, { borderRadius: rounded }, style as ImageStyle]} contentFit="cover" transition={200} />;
   }
   // sem foto: capa gerada com o nome do rolê em letra de marca sobre a cor da categoria
   const c = category ? CAT[category] : undefined;

@@ -46,7 +46,7 @@ export default function YearScreen() {
       <View style={styles.grid}>
         {stats.map((s, i) => (
           <Appear key={s.label} index={i + 1} style={styles.cell}>
-            <Text style={[styles.num, i === 0 && { color: colors.accentPink }]}>{s.value}</Text>
+            <Text style={[styles.num, i === 0 && { color: colors.magentaInk }]}>{s.value}</Text>
             <Text tone="secondary">{s.label}</Text>
           </Appear>
         ))}
@@ -63,7 +63,7 @@ export default function YearScreen() {
           <Text variant="headline">{MONTHS[Number(y.topMonth) - 1]}</Text>
         </Appear>
       ) : null}
-      {badge ? <Appear index={9}><Text variant="bodyStrong" style={{ color: colors.accentPink }}>{badge}</Text></Appear> : null}
+      {badge ? <Appear index={9}><Text variant="bodyStrong" style={{ color: colors.magentaInk }}>{badge}</Text></Appear> : null}
       {y.checkins === 0 ? <Text tone="secondary">Ainda sem check-ins este ano. O próximo rolê já entra aqui.</Text> : null}
 
       {storyCardsSupported() ? (

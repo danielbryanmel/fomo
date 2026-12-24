@@ -108,7 +108,7 @@ export default function EventDetailScreen() {
       <ScrollView contentContainerStyle={{ paddingTop: e.coverUrl ? 0 : insets.top + 64, paddingBottom: insets.bottom + 110 }}>
         {e.coverUrl ? (
           <View style={[styles.hero, { paddingTop: insets.top + 64 }]}>
-            <Image source={coverSource(e.coverUrl)} style={StyleSheet.absoluteFill} contentFit="cover" />
+            <Image accessibilityLabel="" source={coverSource(e.coverUrl)} style={StyleSheet.absoluteFill} contentFit="cover" />
             <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,10,11,0.45)' }]} />
             <View style={styles.heroText}>
               <View style={styles.heroMeta}>

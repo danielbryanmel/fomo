@@ -1,0 +1,572 @@
+{
+ "390-dark-mapa": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-feed": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Hall da Fama do ano",
+    "w": 332,
+    "h": 27
+   },
+   {
+    "l": "Ver todas",
+    "w": 56,
+    "h": 18
+   },
+   {
+    "l": "Perfil de Lia Martins",
+    "w": 322,
+    "h": 40
+   },
+   {
+    "l": "Perfil de Téo Andrade",
+    "w": 322,
+    "h": 40
+   },
+   {
+    "l": "Perfil de Caio Reis",
+    "w": 322,
+    "h": 40
+   },
+   {
+    "l": "Perfil de Lia Martins",
+    "w": 322,
+    "h": 40
+   },
+   {
+    "l": "Perfil de Téo Andrade",
+    "w": 322,
+    "h": 40
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-saved": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-profile": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Hall da Fama 2026 · 1º",
+    "w": 181,
+    "h": 37
+   },
+   {
+    "l": "Tava no rolê nº1 da noite",
+    "w": 195,
+    "h": 37
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-publish": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-aqui": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-venue_1ee51640-4e9a-5c44-a77d-2fec2a6f8d": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Moderação: tirar este lugar do m",
+    "w": 358,
+    "h": 36
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-event_e-1": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-checkin_e-1": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-report_e-1": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Ok",
+    "w": 43,
+    "h": 44
+   },
+   {
+    "l": "Ok",
+    "w": 43,
+    "h": 44
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-u_lia.noturna": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-notifications": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-messages": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-people": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Buscar pessoas",
+    "w": 306,
+    "h": 36
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-settings": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "@voce. Trocar @",
+    "w": 115,
+    "h": 32
+   },
+   {
+    "l": "nome",
+    "w": 356,
+    "h": 41
+   },
+   {
+    "l": "cidade",
+    "w": 356,
+    "h": 41
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-preferencias": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Avisar de rolê perto de mim",
+    "w": 40,
+    "h": 20
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-hall": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-memories": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Selecionar",
+    "w": 101,
+    "h": 21
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-convidar": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-suggest": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "nome do rolê",
+    "w": 356,
+    "h": 41
+   },
+   {
+    "l": "local",
+    "w": 356,
+    "h": 41
+   },
+   {
+    "l": "endereço",
+    "w": 356,
+    "h": 41
+   },
+   {
+    "l": "a partir de (R$)",
+    "w": 173,
+    "h": 41
+   },
+   {
+    "l": "até (R$)",
+    "w": 173,
+    "h": 41
+   },
+   {
+    "l": "link de ingresso · opcional",
+    "w": 356,
+    "h": 41
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-legal": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-feedback": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-group_g-1": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-onboarding": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-dark-design-system": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Salvar (pressionado)",
+    "w": 42,
+    "h": 42
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-mapa": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-feed": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Hall da Fama do ano",
+    "w": 332,
+    "h": 27
+   },
+   {
+    "l": "Ver todas",
+    "w": 56,
+    "h": 18
+   },
+   {
+    "l": "Perfil de Lia Martins",
+    "w": 322,
+    "h": 40
+   },
+   {
+    "l": "Perfil de Téo Andrade",
+    "w": 322,
+    "h": 40
+   },
+   {
+    "l": "Perfil de Caio Reis",
+    "w": 322,
+    "h": 40
+   },
+   {
+    "l": "Perfil de Lia Martins",
+    "w": 322,
+    "h": 40
+   },
+   {
+    "l": "Perfil de Téo Andrade",
+    "w": 322,
+    "h": 40
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-saved": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-profile": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Hall da Fama 2026 · 1º",
+    "w": 181,
+    "h": 37
+   },
+   {
+    "l": "Tava no rolê nº1 da noite",
+    "w": 195,
+    "h": 37
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-publish": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-aqui": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-venue_1ee51640-4e9a-5c44-a77d-2fec2a6f8d": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Moderação: tirar este lugar do m",
+    "w": 358,
+    "h": 36
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-event_e-1": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-checkin_e-1": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-report_e-1": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Ok",
+    "w": 43,
+    "h": 44
+   },
+   {
+    "l": "Ok",
+    "w": 43,
+    "h": 44
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-u_lia.noturna": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-notifications": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-messages": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-people": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Buscar pessoas",
+    "w": 306,
+    "h": 36
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-settings": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "@voce. Trocar @",
+    "w": 115,
+    "h": 32
+   },
+   {
+    "l": "nome",
+    "w": 356,
+    "h": 41
+   },
+   {
+    "l": "cidade",
+    "w": 356,
+    "h": 41
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-preferencias": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Avisar de rolê perto de mim",
+    "w": 40,
+    "h": 20
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-hall": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-memories": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Selecionar",
+    "w": 101,
+    "h": 21
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-convidar": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-suggest": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "nome do rolê",
+    "w": 356,
+    "h": 41
+   },
+   {
+    "l": "local",
+    "w": 356,
+    "h": 41
+   },
+   {
+    "l": "endereço",
+    "w": 356,
+    "h": 41
+   },
+   {
+    "l": "a partir de (R$)",
+    "w": 173,
+    "h": 41
+   },
+   {
+    "l": "até (R$)",
+    "w": 173,
+    "h": 41
+   },
+   {
+    "l": "link de ingresso · opcional",
+    "w": 356,
+    "h": 41
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-legal": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-feedback": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-group_g-1": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-onboarding": {
+  "axe": [],
+  "pequenos": [],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ },
+ "390-light-design-system": {
+  "axe": [],
+  "pequenos": [
+   {
+    "l": "Salvar (pressionado)",
+    "w": 42,
+    "h": 42
+   }
+  ],
+  "rolagemLateral": false,
+  "titulo": "FOMO · de olho no rolê"
+ }
+}

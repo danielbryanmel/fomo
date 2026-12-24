@@ -37,6 +37,8 @@ jobs:
       - run: node --test scripts/r1-mapa.test.mjs scripts/r1-1-mapa.test.mjs
       # R1.1: cache da consulta por área (só reaproveita com filtros, origem, área e idade compatíveis)
       - run: node --experimental-strip-types --test scripts/area-cache.test.mjs
+      # Acessibilidade: regras da varredura de 24/12 (imagens, barras de progresso, switch, rosa em texto, folha do mapa)
+      - run: node --test scripts/a11y.test.mjs
       # R2a: presença em sequência (leitura reaproveitada, encadeamento, trava de toque duplo)
       - run: node --experimental-strip-types --test scripts/presence.test.mjs
 

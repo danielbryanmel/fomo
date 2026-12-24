@@ -26,7 +26,7 @@ test('folha recolhida se adapta: mais alta só quando há carrossel ao vivo', ()
   assert.match(screen, /snapPoints=\{snaps\}/);
   const live = Number(read('src/app/(tabs)/index.tsx').match(/COLLAPSED_LIVE = (\d+)/)[1]);
   const quiet = Number(read('src/app/(tabs)/index.tsx').match(/COLLAPSED_QUIET = (\d+)/)[1]);
-  assert.ok(quiet < live && quiet <= 210, `${quiet} < ${live}`);
+  assert.ok(quiet < live && quiet <= 230, `${quiet} < ${live}`); // 230 = 210 + 20 da alça de 44 px
 });
 
 test('tela do mapa ficou menor que 450 linhas (era 541) e as partes saíram para componentes', () => {

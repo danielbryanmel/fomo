@@ -21,7 +21,7 @@ export const formatRating = (v: number) => (Number.isInteger(v) ? String(v) : v.
 export function RatingStars({ value, size = 14 }: { value: number; size?: number }) {
   const v = Number(value);
   return (
-    <View style={styles.row} accessibilityLabel={`Avaliação ${formatRating(v)} de 5`}>
+    <View style={styles.row} accessibilityRole="image" accessibilityLabel={`Avaliação ${formatRating(v)} de 5`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <StarGlyph key={i} size={size} fill={v >= i ? 1 : v >= i - 0.5 ? 0.5 : 0} />
       ))}

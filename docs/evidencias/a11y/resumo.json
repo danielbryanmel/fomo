@@ -1,0 +1,42 @@
+{
+ "antes-390": {
+  "telas": 50,
+  "axe": {
+   "aria-required-attr": 30,
+   "nested-interactive": 6,
+   "aria-prohibited-attr": 12,
+   "color-contrast": 14,
+   "image-alt": 28,
+   "aria-progressbar-name": 8,
+   "scrollable-region-focusable": 2
+  },
+  "alvosMenores44": 116,
+  "telasComAlvoPequeno": 42
+ },
+ "depois-390": {
+  "telas": 50,
+  "axe": {},
+  "alvosMenores44": 50,
+  "telasComAlvoPequeno": 20
+ },
+ "antes-1280": {
+  "telas": 25,
+  "axe": {
+   "aria-required-attr": 15,
+   "nested-interactive": 3,
+   "aria-prohibited-attr": 6,
+   "color-contrast": 6,
+   "image-alt": 14,
+   "aria-progressbar-name": 4,
+   "scrollable-region-focusable": 1
+  },
+  "alvosMenores44": 58,
+  "telasComAlvoPequeno": 21
+ },
+ "depois-1280": {
+  "telas": 25,
+  "axe": {},
+  "alvosMenores44": 25,
+  "telasComAlvoPequeno": 10
+ }
+}

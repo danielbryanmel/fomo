@@ -22,7 +22,7 @@ import { EnvBadge } from '@/components/EnvBadge';
 import { captureReferrerFromUrl } from '@/features/invite';
 import { InstallBanner } from '@/components/ui/InstallBanner';
 import { UpdateBanner } from '@/components/ui/UpdateBanner';
-import { colors, installTheme, useThemeMode } from '@/theme';
+import { colors, installTheme, minTouch, radius, useThemeMode } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 installGlobalErrorHandlers();
@@ -182,11 +182,12 @@ function HeaderBack({ canGoBack }: { canGoBack: boolean }) {
       onPress={() => (canGoBack ? router.back() : router.replace('/'))}
       accessibilityRole="button"
       accessibilityLabel={canGoBack ? 'Voltar' : 'Ir para o início'}
-      hitSlop={10}
       scaleTo={0.88}
+      dataSet={{ focusring: '1' }}
+      // A11y: 44 px de verdade (antes 38 + hitSlop, que a web ignora); fundo do tema (o branco 6% sumia no tema claro)
       style={{
-        width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: colors.border, marginLeft: Platform.OS === 'web' ? 12 : 0,
+        width: minTouch, height: minTouch, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.borderSubtle, marginLeft: Platform.OS === 'web' ? 12 : 0,
       }}
     >
       <ChevronLeft size={22} color={colors.text} style={{ marginLeft: -2 }} />
