@@ -37,6 +37,8 @@ jobs:
       - run: node --test scripts/r1-mapa.test.mjs
       # R2a: presença em sequência (leitura reaproveitada, encadeamento, trava de toque duplo)
       - run: node --experimental-strip-types --test scripts/presence.test.mjs
+      # R3: estados da ficha do lugar (lógica pura) e regras da tela
+      - run: node --experimental-strip-types --test scripts/r3-ficha.test.mjs
 
   database:
     name: Banco (migrações + testes PGlite)

@@ -11,12 +11,14 @@ import { repositories } from '@/repositories';
 import { colors, heatScale, radius, spacing } from '@/theme';
 import type { VenueFriendsNow as FriendsData, VenueNow } from '@/types/domain';
 import { VenueFriendsNow } from './VenueFriendsNow';
+import { HEADLINE_COPY, venueHeadline } from './venueState';
 
 /**
  * Bloco "Agora" no topo da ficha do lugar (1.1). Mostra só o que existe: sem relato válido diz isso e convida a contar.
  * Validade e relógio vêm do servidor; idade e "pode ter mudado" são recalculados a cada 30 s.
  */
-export function VenueNowBlock({ venueId }: { venueId: string }) {
+/** R3: `eventNow` = há rolê deste lugar no horário agora (a ficha sabe pelos próximos rolês); muda só o texto do estado vazio. */
+export function VenueNowBlock({ venueId, eventNow = false }: { venueId: string; eventNow?: boolean }) {
   const toast = useToast();
   const [data, setData] = useState<VenueNow | null>(null);
   const [friends, setFriends] = useState<FriendsData | null>(null);
@@ -89,9 +91,25 @@ export function VenueNowBlock({ venueId }: { venueId: string }) {
        data.live.music ? (data.live.music === 'sem_som' ? 'Sem som' : `Som ${MUSIC_LABEL[data.live.music].toLowerCase()}`) : null].filter(Boolean).join(' · ')
     : '';
 
+  // R3: estado principal (ao vivo, falta confirmar, desatualizado, rolê sem relato, quieto) vem da lógica pura testada
+  const headline = venueHeadline({ freshness: fresh, crowd: data.live.crowd, reportsCount: data.live.reportsCount, eventNow });
+  const copy = HEADLINE_COPY[headline];
+  const hasFriends = !!friends && (friends.friends.length > 0 || !!friends.me);
+  const timeline = data.timeline.length ? (
+    <View style={styles.timeline} accessible accessibilityLabel={`Linha da noite: ${data.timeline.map((h) => `${h.hour} ${CROWD_LABEL[h.crowd]}`).join(', ')}`}>
+      {data.timeline.map((h) => (
+        <View key={h.hour} style={styles.col}>
+          <View style={[styles.bar, { height: 8 + h.crowd * 9, backgroundColor: heatScale[h.crowd].dot }]} />
+          <Text variant="caption" tone="muted">{h.hour}</Text>
+        </View>
+      ))}
+    </View>
+  ) : null;
+
   return (
-    <View style={[styles.card, { borderColor: live ? color : colors.border }]} accessibilityRole="summary">
-      <Text variant="section">Agora</Text>
+    <View style={[styles.card, { borderColor: live && crowd ? color : headline === 'role_sem_relato' ? colors.liveBorder : colors.borderSubtle }]} accessibilityRole="summary">
+      <Text variant="label" tone={headline === 'role_sem_relato' ? undefined : 'secondary'} style={headline === 'role_sem_relato' ? { color: colors.liveInk } : undefined}>{copy.eyebrow}</Text>
+      {copy.body && headline !== 'desatualizado' ? <Text tone="secondary">{copy.body}</Text> : null}
       {live ? (
         <>
           <View style={styles.row}>
@@ -109,22 +127,13 @@ export function VenueNowBlock({ venueId }: { venueId: string }) {
             <Text variant="caption" style={styles.warn}>Último relato há mais de {data.freshMin} min — pode ter mudado.</Text>
           ) : null}
         </>
-      ) : (
-        <Text tone="secondary">Sem relato agora. Está aqui? Conte como está — leva 3 toques.</Text>
-      )}
-
-      {data.timeline.length ? (
-        <View style={styles.timeline} accessible accessibilityLabel={`Linha do tempo da noite: ${data.timeline.map((h) => `${h.hour} ${CROWD_LABEL[h.crowd]}`).join(', ')}`}>
-          {data.timeline.map((h) => (
-            <View key={h.hour} style={styles.col}>
-              <View style={[styles.bar, { height: 8 + h.crowd * 9, backgroundColor: heatScale[h.crowd].dot }]} />
-              <Text variant="caption" tone="muted">{h.hour}</Text>
-            </View>
-          ))}
-        </View>
       ) : null}
 
-      {friends ? <VenueFriendsNow data={friends} onChanged={() => void load()} /> : null}
+      {/* quem você conhece vem antes do gráfico; a linha da noite só mostra horas com relato (nada inventado) */}
+      {hasFriends ? <VenueFriendsNow data={friends!} onChanged={() => void load()} /> : null}
+      {timeline ? <Text variant="label" tone="secondary">Linha da noite</Text> : null}
+      {timeline}
+      {/* sem amigo e sem meu check-in: a seção some (antes mostrava "Nenhum amigo…" em todo lugar, ruído sem informação) */}
 
       <Button label="Contar como está" icon={<MapPinned size={18} color={colors.text} />} onPress={report} loading={opening} fullWidth variant="secondary" />
     </View>
@@ -132,11 +141,11 @@ export function VenueNowBlock({ venueId }: { venueId: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1.5, backgroundColor: colors.surface },
+  card: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.card, borderWidth: 1.5, backgroundColor: colors.surface },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  dot: { width: 14, height: 14, borderRadius: 7 },
+  dot: { width: 14, height: 14, borderRadius: radius.pill },
   warn: { color: colors.textSecondary, fontStyle: 'italic' },
   timeline: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, paddingVertical: spacing.sm },
   col: { alignItems: 'center', gap: 2 },
-  bar: { width: 18, borderRadius: 4 },
+  bar: { width: 18, borderRadius: radius.badge },
 });
