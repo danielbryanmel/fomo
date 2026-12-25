@@ -37,7 +37,9 @@ test('depois do relato: "Chamar a galera" compartilha o rolê com o que a pessoa
   assert.match(inv, /publicUrl\(`\/event\/\$\{eventId\}`\)/);
 });
 
-test('não manda evento que o servidor recusa (lista fechada de app_events)', () => {
-  const code = actions.replace(/\/\/.*$/gm, '');
-  assert.doesNotMatch(code, /analytics\.log\('venue_shared'/);
+test('eventos de compartilhar só depois de compartilhar de fato, e na lista da migração RC', () => {
+  assert.match(actions, /if \(r !== 'failed'\) repositories\.analytics\.log\('venue_shared', \{ venue_id: venue\.id \}\)/);
+  assert.match(read('src/features/share/inviteFromReport.ts'), /if \(r !== 'failed'\) repositories\.analytics\.log\('invite_shared', \{ event_id: eventId \}\)/);
+  const mig = read('supabase/migrations/20261227000100_app_events_share.sql');
+  assert.match(mig, /'venue_shared', 'invite_shared', 'base_place_opened'\) then/);
 });
