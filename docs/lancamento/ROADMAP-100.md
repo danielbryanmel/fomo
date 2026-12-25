@@ -32,3 +32,22 @@ validação com pessoas. Código escrito sem uso real não passa de ~80% numa fr
 
 **Estimativa: 6 sprints**, se cada passo que depende de você acontecer na semana. O que mais atrasa hoje não é código:
 são as aprovações de produção, o segredo do fomo-dev e o teste em aparelho.
+
+## Atualização R7 (25/12, manhã)
+
+Mesma metodologia; "Aplicativo nativo" passa a ser frente própria (antes estava dentro de Lançamento).
+
+| Frente | Antes (RC) | Agora (R7) | Justificativa |
+| --- | ---: | ---: | --- |
+| Fundação técnica | 77 | 79 | suíte do banco também em PostgreSQL real; testes isolados; 6 jobs de CI verdes |
+| Design system | 62 | 63 | conversa em tokens; contraste do balão corrigido |
+| Mapa | 77 | 77 | — |
+| Presença e check-in | 57 | 57 | — |
+| Ficha dos lugares | 42 | 43 | prévia do lugar no WhatsApp |
+| Feed e social | 41 | 44 | limite de mensagens (preparado), convite sem falsificação de @, toque duplo |
+| Base de lugares | 58 | 58 | bloqueada pelo segredo |
+| Acessibilidade | 74 | 75 | contraste das mensagens |
+| Validação com usuários | 6 | 6 | nenhuma |
+| Preparação para lançamento | 46 | 52 | exclusão de conta, documento mestre, checklists, backup e reversão definidos |
+| Aplicativo nativo | (≈20) | 30 | eas.json, pacotes compilam no CI, links universais/App Links prontos; sem build real |
+| **Geral** | **~57** | **~59** | |
