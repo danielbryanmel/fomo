@@ -10,7 +10,7 @@ import { ActionSheet, Avatar, Button, Screen, Skeleton, Text, useToast } from '@
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useAsync } from '@/hooks/useAsync';
 import { repositories } from '@/repositories';
-import { colors, motion, radius, spacing } from '@/theme';
+import { colors, motion, radius, spacing, typeScale } from '@/theme';
 import type { Message } from '@/types/domain';
 
 const enter = FadeInDown.springify().damping(motion.spring.soft.damping).reduceMotion(ReduceMotion.System);
@@ -139,7 +139,7 @@ export default function ChatScreen() {
                     {showName ? <Text variant="caption" tone="accent">{sender?.username ?? 'alguém'}</Text> : null}
                     {item.replyLabel ? (
                       <View style={styles.reply}>
-                        <CornerDownRight size={12} color={mine ? 'rgba(255,255,255,0.8)' : colors.textMuted} />
+                        <CornerDownRight size={12} color={mine ? colors.textOnAccent : colors.textMuted} />
                         <Text variant="caption" numberOfLines={1} style={mine ? styles.timeMine : styles.replyText}>{item.replyLabel}</Text>
                       </View>
                     ) : null}
@@ -207,19 +207,20 @@ const styles = StyleSheet.create({
   avatarSlot: { width: 26 },
   reply: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingBottom: 2, maxWidth: 240 },
   replyText: { color: colors.textMuted },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
+  backdrop: { flex: 1, backgroundColor: colors.overlay },
   sheet: { maxHeight: '75%', padding: spacing.lg, gap: spacing.md, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, backgroundColor: colors.surface },
   sheetList: { maxHeight: 380 },
   left: { justifyContent: 'flex-start' },
   right: { justifyContent: 'flex-end' },
   bubble: { maxWidth: '78%', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg, gap: 2 },
-  mine: { backgroundColor: colors.accentPink, borderBottomRightRadius: 6 },
-  theirs: { backgroundColor: colors.surfaceRaised, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: colors.border },
-  mineText: { color: colors.text },
-  time: { fontSize: 10, color: colors.textMuted, alignSelf: 'flex-end' },
-  timeMine: { color: 'rgba(255,255,255,0.75)' },
+  mine: { backgroundColor: colors.accentPink, borderBottomRightRadius: radius.badge },
+  theirs: { backgroundColor: colors.surfaceRaised, borderBottomLeftRadius: radius.badge, borderWidth: 1, borderColor: colors.border },
+  // texto sobre o rosa = textOnAccent nos dois temas (como o botão principal): 4,75:1. Antes, branco no escuro: 3,72:1.
+  mineText: { color: colors.textOnAccent },
+  time: { fontSize: typeScale.label, color: colors.textMuted, alignSelf: 'flex-end' },
+  timeMine: { color: colors.textOnAccent },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  input: { outlineStyle: 'none' as never, flex: 1, maxHeight: 120, minHeight: 44, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm + 2, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, color: colors.text, fontSize: 16 },
-  send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentPink },
+  input: { outlineStyle: 'none' as never, flex: 1, maxHeight: 120, minHeight: 44, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm + 2, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, color: colors.text, fontSize: 16 },
+  send: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentPink },
   sendOff: { opacity: 0.4 },
 });
