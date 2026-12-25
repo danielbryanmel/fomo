@@ -66,3 +66,11 @@ test('excluir conta não promete mais do que faz: fotos são "melhor esforço" e
   assert.match(auth, /segue: a conta é apagada mesmo assim/, 'o app apaga fotos em melhor esforço');
   assert.match(read('src/app/excluir-conta.tsx'), /Se a conexão cair no meio, alguma pode ficar no servidor/);
 });
+
+test('balão da minha mensagem: texto e horário com textOnAccent nos dois temas (antes 3,72:1 e 2,91:1)', () => {
+  const m = read('src/app/messages/[id].tsx');
+  assert.match(m, /mineText: \{ color: colors\.textOnAccent \}/);
+  assert.match(m, /timeMine: \{ color: colors\.textOnAccent \}/);
+  assert.doesNotMatch(m, /rgba\(|'#[0-9a-fA-F]{3,8}'/, 'sem cor solta na conversa');
+  assert.match(m, /time: \{ fontSize: typeScale\.label/);
+});
