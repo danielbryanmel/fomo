@@ -9,7 +9,7 @@ import { test } from 'node:test';
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const EV = '11111111-2222-4333-8444-555555555555';
 
-async function preview(de, perfis) {
+async function preview(de, perfis, type = 'invite', venue = { name: 'Bar Brahma', neighborhood: 'Centro' }) {
   process.env.VERCEL_ENV = 'preview'; // usa o fomo-dev, nunca produção (e aqui nem há rede: fetch é simulado)
   const calls = [];
   globalThis.fetch = async (url) => {
@@ -19,13 +19,14 @@ async function preview(de, perfis) {
       const name = (u.searchParams.get('username') ?? '').replace(/^eq\./, '');
       return { ok: true, json: async () => perfis.filter((p) => p === name).map((username) => ({ username })) };
     }
+    if (u.pathname.endsWith('/venues')) return { ok: true, json: async () => (venue ? [venue] : []) };
     return { ok: true, json: async () => [{ title: 'Baile da Lua', venue_name: 'Galpão 33', starts_at: '2026-12-26T23:00:00Z', is_demo: false }] };
   };
   const require = createRequire(import.meta.url);
   delete require.cache[require.resolve('../api/og.js')];
   const handler = require('../api/og.js');
   let html = '';
-  await handler({ query: { type: 'invite', id: EV, de }, headers: { host: 'fomo.test' } },
+  await handler({ query: { type, id: EV, de }, headers: { host: 'fomo.test' } },
     { setHeader() {}, status() { return this; }, send(b) { html = b; }, end(b) { html = b ?? html; } });
   return { html, calls };
 }
@@ -56,4 +57,16 @@ test('a tela do convite usa o @ conferido, não o do link', () => {
   assert.match(s, /const inviter = verified\.data \?\? null;/);
   const sb = read('src/repositories/supabase/index.ts');
   assert.match(sb, /select\('username'\)\.eq\('username', u\)\.eq\('is_demo', false\)/);
+});
+
+test('lugar compartilhado pela ficha ganha prévia com nome e bairro (antes: prévia genérica)', async () => {
+  const { html, calls } = await preview(undefined, [], 'venue');
+  assert.match(html, /<title>Bar Brahma · Centro · FOMO<\/title>/);
+  assert.ok(calls.some((c) => c.includes('/venues?') && c.includes('is_active=is.true')), 'só lugar ativo');
+  const nada = await preview(undefined, [], 'venue', null);
+  assert.match(nada.html, /<title>FOMO · de olho no rolê<\/title>/, 'lugar inexistente: prévia padrão');
+  const rw = JSON.parse(read('vercel.json')).rewrites;
+  const i = rw.findIndex((r) => r.source === '/venue/:id');
+  assert.ok(i >= 0 && rw[i].destination === '/api/og?type=venue&id=:id');
+  assert.ok(i < rw.findIndex((r) => r.destination === '/index.html'), 'antes do fallback da SPA');
 });

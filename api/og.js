@@ -60,6 +60,14 @@ module.exports = async (req, res) => {
           desc = `${when(e.starts_at)}${e.venue_name ? ` · ${e.venue_name}` : ''}${e.is_demo ? ' · demonstração' : ''}. Toque para responder: Eu vou ou Não vou.`;
           path = `/convite/${id}${de ? `?de=${encodeURIComponent(de)}` : ''}`;
         }
+      } else if (type === 'venue') {
+        // lugar compartilhado pela ficha: nome e bairro (só lugares ativos — a RLS já filtra)
+        const v = await rest(`venues?id=eq.${id}&is_active=is.true&select=name,neighborhood`);
+        if (v) {
+          title = `${v.name}${v.neighborhood ? ` · ${v.neighborhood}` : ''} · FOMO`;
+          desc = 'Veja como está agora: lotação, fila e vibe contadas por quem está lá.';
+          path = `/venue/${id}`;
+        }
       } else if (type === 'post') {
         const p = await rest(`posts?id=eq.${id}&select=body,place_name,author:profiles!posts_author_id_fkey(username)`);
         if (p) {
