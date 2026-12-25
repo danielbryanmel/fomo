@@ -400,6 +400,10 @@ export const mockRepositories: Repositories = {
       const p = profileById(ME)!;
       return { profile: p, relationship: relationship(p) } satisfies ProfileView;
     },
+    async canonicalUsername(username) {
+      await delay();
+      return db.profiles.find((x) => x.username === username.trim().toLowerCase())?.username ?? null;
+    },
     async getByUsername(username) {
       await delay();
       const p = db.profiles.find((x) => x.username === username);

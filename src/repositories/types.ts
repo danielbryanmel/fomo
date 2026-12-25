@@ -123,6 +123,8 @@ export interface PostsRepository {
 export interface ProfilesRepository {
   me(): Promise<ProfileView>;
   getByUsername(username: string): Promise<ProfileView | null>;
+  /** @ como está no banco, se existir (conta real, não demonstração); null se não existir. Funciona sem login. */
+  canonicalUsername(username: string): Promise<string | null>;
   listReviews(userId: string): Promise<ReviewView[]>;
   /** Retorna o novo status: público → 'accepted'; privado → 'pending'; null = deixou de seguir. */
   toggleFollow(userId: string): Promise<'pending' | 'accepted' | null>;
