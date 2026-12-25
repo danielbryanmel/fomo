@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { BarChart3, Bug, Camera, ChevronRight, EyeOff, FileText, Heart, Lock, LogOut, MapPinned, ShieldCheck, UserPlus } from 'lucide-react-native';
+import { BarChart3, Bug, Camera, ChevronRight, EyeOff, FileText, Heart, Lock, LogOut, MapPinned, ShieldCheck, UserPlus, Trash2 } from 'lucide-react-native';
 import { inviteFriends } from '@/lib/invite';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -207,6 +207,9 @@ export default function SettingsScreen() {
         <Appear index={4} style={styles.group}>
           <Text variant="mono" tone="muted">sobre</Text>
           <LinkRow icon={<FileText size={18} color={colors.textSecondary} />} label="Termos de uso e privacidade" hint="O que você aceita e o que fazemos com seus dados" onPress={() => router.push('/legal')} />
+          {auth.status === 'ready' ? (
+            <LinkRow icon={<Trash2 size={18} color={colors.danger} />} label="Excluir conta" hint="Apaga seu perfil e tudo o que é seu, para sempre" onPress={() => router.push('/excluir-conta')} />
+          ) : null}
         </Appear>
 
         {auth.status === 'ready' ? (

@@ -48,7 +48,7 @@ const PRIVACY: Block[] = [
   { h: 'Quem vê o quê', p: ['Você escolhe a visibilidade de cada post, story e check-in: público, seguidores, só amigos ou anônimo. No modo anônimo, você soma na lotação sem aparecer. O modo discreto deixa tudo anônimo de uma vez.'] },
   { h: 'Onde os dados ficam', p: ['Em provedores de nuvem contratados para hospedar o app e o banco de dados, que podem guardar dados fora do Brasil, com as proteções exigidas pela LGPD.'] },
   { h: 'Por quanto tempo', p: ['Enquanto sua conta existir. Stories somem para os outros em 24 h, mas ficam nas suas Memórias até você apagar (e nos Destaques que você criar). Localização compartilhada com grupos some sozinha no fim do compartilhamento. Registros de erro são apagados em até 30 dias e registros de uso, automaticamente, em 90 dias (ou na hora, se você excluir a conta).'] },
-  { h: 'Seus direitos', p: ['Você pode ver e corrigir seus dados no app, apagar publicações e stories, e pedir uma cópia ou a exclusão da conta e dos dados pelo "Reportar problema" em Configurações. Respondemos em até 15 dias.'] },
+  { h: 'Seus direitos', p: ['Você pode ver e corrigir seus dados no app e apagar publicações e stories. Para apagar tudo, use Configurações › Excluir conta: sai na hora. Para pedir uma cópia dos dados ou outro pedido, use "Reportar problema" em Configurações. Respondemos em até 15 dias.'] },
 ];
 
 export default function LegalScreen() {

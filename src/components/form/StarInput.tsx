@@ -78,6 +78,7 @@ export function StarInput({ value, onChange, showLabel = true }: { value: number
       <View style={styles.rowCenter}>
         <View style={styles.row} onLayout={(e) => (width.current = e.nativeEvent.layout.width || 1)} {...pan.panHandlers}
           accessibilityRole="adjustable" accessibilityLabel="Nota" accessibilityValue={{ min: 0, max: 5, now: value, text: value ? `${formatRating(value)} de 5` : 'sem nota' }}
+          aria-valuemin={0} aria-valuemax={5} aria-valuenow={value} aria-valuetext={value ? `${formatRating(value)} de 5` : 'sem nota'}
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={(e) => onChange(e.nativeEvent.actionName === 'increment' ? Math.min(5, value + 0.5) : Math.max(0, value - 0.5))}>
           {[1, 2, 3, 4, 5].map((i) => <StarButton key={i} i={i} value={value} />)}

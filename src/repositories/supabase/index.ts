@@ -14,6 +14,7 @@ import { demoPhoto, isDemoPath } from '@/lib/demoPhotos';
 import { groupsRepo, messagesRepo, profilesExtra } from './social2';
 import { checkinsRepo, groupsSafety, profilesSuggest, storiesRepo } from './social4';
 import { friendlyError, PROFILE_COLS, presenceOf, toCategory, toEventView, toLive, toMapEvent, toPost, toProfile } from './mappers';
+import { okIfDuplicate } from './duplicate';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
@@ -186,7 +187,7 @@ export const supabaseRepositories: Repositories = {
         check(await sb().from('saved_events').delete().eq('user_id', me).eq('event_id', eventId));
         return false;
       }
-      check(await sb().from('saved_events').insert({ user_id: me, event_id: eventId }));
+      okIfDuplicate(await sb().from('saved_events').insert({ user_id: me, event_id: eventId }), friendlyError);
       return true;
     },
     async listSaved() {
@@ -294,7 +295,7 @@ export const supabaseRepositories: Repositories = {
       const me = await uid();
       const del = await sb().from('saved_posts').delete().eq('post_id', postId).eq('user_id', me).select('post_id');
       if ((del.data ?? []).length) return false;
-      check(await sb().from('saved_posts').insert({ post_id: postId, user_id: me }));
+      okIfDuplicate(await sb().from('saved_posts').insert({ post_id: postId, user_id: me }), friendlyError);
       return true;
     },
     async listSaved() {
@@ -376,8 +377,10 @@ export const supabaseRepositories: Repositories = {
       const del = await sb().from('follows').delete().eq('follower_id', me).eq('followee_id', userId).select('status');
       if ((del.data ?? []).length) return null;
       // status é decidido pelo servidor (público → accepted, privado → pending)
-      const ins = check(await sb().from('follows').insert({ follower_id: me, followee_id: userId }).select('status').single()) as Row;
-      return ins.status;
+      const ins = okIfDuplicate(await sb().from('follows').insert({ follower_id: me, followee_id: userId }).select('status').single(), friendlyError);
+      if (!ins.duplicate) return (ins.data as Row).status;
+      // o outro toque já criou: devolve o estado que ficou no servidor (aceito ou pendente)
+      return (check(await sb().from('follows').select('status').eq('follower_id', me).eq('followee_id', userId).single()) as Row).status;
     },
     async settings() {
       await uid();
