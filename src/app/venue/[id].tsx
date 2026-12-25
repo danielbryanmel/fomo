@@ -13,6 +13,7 @@ import { isHappeningNow } from '@/lib/events';
 import { needsPlaceConfirmation } from '@/features/venues/venueState';
 import { VENUE_KIND } from '@/features/venues/labels';
 import { VenueNowBlock } from '@/features/venues/VenueNowBlock';
+import { VenueHeaderActions } from '@/features/venues/VenueHeaderActions';
 import { useAsync } from '@/hooks/useAsync';
 import { repositories } from '@/repositories';
 import { brand, colors, radius, spacing } from '@/theme';
@@ -80,7 +81,7 @@ export default function VenueScreen() {
 
   return (
     <Screen bleed edges={[]}>
-      <Stack.Screen options={{ headerShown: true, title: '' }} />
+      <Stack.Screen options={{ headerShown: true, title: '', headerRight: () => <VenueHeaderActions venue={v} /> }} />
       <ScrollView contentContainerStyle={[styles.pad, { paddingBottom: insets.bottom + 120 }]}>
         {cover ? (
           <View style={styles.cover}>
@@ -186,7 +187,7 @@ const styles = StyleSheet.create({
   empty: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.card, backgroundColor: colors.surface, alignItems: 'flex-start' },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   strong: { fontWeight: '800' },
-  underline: { textDecorationLine: 'underline' , minHeight: 44, paddingVertical: spacing.sm },
+  underline: { textDecorationLine: 'underline', minHeight: 44, paddingVertical: spacing.sm },
   cover: { height: 200, marginHorizontal: -spacing.lg, marginTop: -spacing.lg, backgroundColor: colors.surface, overflow: 'hidden', justifyContent: 'flex-end' },
   // a foto pede sombra escura e texto claro nos dois temas
   coverShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay, opacity: 0.4 },

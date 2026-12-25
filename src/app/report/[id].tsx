@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale } from '@/components/motion';
-import { Button, Chip, IconButton, LiveDot, Skeleton, StateView, Text } from '@/components/ui';
+import { Button, Chip, IconButton, LiveDot, Skeleton, StateView, Text, useToast } from '@/components/ui';
+import { inviteFriends } from '@/features/share/inviteFromReport';
 import { CROWD_LABEL, LIVE_RULES, MUSIC_LABEL, QUEUE_LABEL, VIBE_LABEL } from '@/config/live';
 import { notifyLiveChanged } from '@/features/live/liveEvents';
 import { markReportedHere } from '@/features/firstRun/firstRun';
@@ -34,6 +35,7 @@ export default function ReportScreen() {
   const { id, de } = useLocalSearchParams<{ id: string; de?: string }>();
   const fromCheckin = de === 'checkin';
   const insets = useSafeAreaInsets();
+  const toast = useToast();
   const event = useAsync(() => repositories.events.getById(id), [id]);
 
   const [loc, setLoc] = useState<LocState>('checking');
@@ -181,7 +183,11 @@ export default function ReportScreen() {
         </View>
         <View style={styles.doneActions}>
           <Button label="Voltar ao mapa" onPress={() => (router.canGoBack() ? router.dismissAll() : router.replace('/'))} fullWidth />
-          <Button label="Ver o rolê" variant="secondary" size="md" onPress={() => router.replace({ pathname: '/event/[id]', params: { id: e.id } })} fullWidth />
+          <Button label="Chamar a galera" variant="secondary" size="md" fullWidth onPress={() => void inviteFriends(place, crowd, e.id).then((r) => {
+            if (r === 'copied') toast('Link copiado.', 'success');
+            else if (r === 'failed') toast('Não deu para compartilhar daqui.', 'error');
+          })} />
+          <Button label="Ver o rolê" variant="ghost" size="md" onPress={() => router.replace({ pathname: '/event/[id]', params: { id: e.id } })} fullWidth />
         </View>
       </View>
     );
