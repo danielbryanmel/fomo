@@ -52,7 +52,7 @@ jobs:
       # cada rollback de migração pendente devolve o schema ao estado anterior
       - run: node --test scripts/rollback.test.mjs
       # B2: deduplicação, licenças por fonte e SQL da importação do piloto (grava e desfaz no PGlite)
-      - run: node --test scripts/places/import-pilot.test.mjs scripts/places/base-json.test.mjs scripts/places/pipeline.test.mjs
+      - run: node --test scripts/places/import-pilot.test.mjs scripts/places/base-json.test.mjs scripts/places/pipeline.test.mjs scripts/places/base-cidade.test.mjs
       # regras, RLS e privacidade (sai com erro se algum teste falhar)
       - run: node run.mjs
         working-directory: supabase/tests
