@@ -43,7 +43,7 @@ export function SuggestionsStrip() {
     <View style={styles.root}>
       <View style={styles.head}>
         <Text variant="mono" tone="muted" style={styles.flex}>pessoas que você talvez conheça</Text>
-        <Pressable onPress={() => router.push('/people')} hitSlop={8} accessibilityRole="link"><Text variant="mono" tone="primary">ver todas</Text></Pressable>
+        <Pressable onPress={() => router.push('/people')} accessibilityRole="link" style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}><Text variant="mono" tone="primary">ver todas</Text></Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.wrap}>
         {items.map((s, i) => (

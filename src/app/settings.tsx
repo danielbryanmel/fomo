@@ -302,7 +302,7 @@ function UsernameChanger({ username, left, onChanged }: { username: string; left
 }
 
 const uStyles = StyleSheet.create({
-  pill: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
+  pill: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: 6, minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
   box: { alignSelf: 'stretch', gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   row: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
 });

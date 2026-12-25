@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   // redesign: post sangra a tela, sem card (só a linha entre posts)
   card: { marginHorizontal: -spacing.lg, paddingBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.surfaceRaised },
   header: { flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.lg, paddingRight: spacing.xs, paddingVertical: spacing.sm },
-  author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2 },
+  author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2, minHeight: 44 },
   authorText: { flex: 1, gap: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   placeRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
