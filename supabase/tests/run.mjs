@@ -11,7 +11,17 @@ import { PGlite } from '@electric-sql/pglite';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
-const db = new PGlite();
+// DATABASE_URL definido → roda contra um PostgreSQL de verdade (CI usa postgres:17); senão, PGlite em memória.
+const db = process.env.DATABASE_URL
+  ? await (async () => {
+      const { default: pg } = await import('pg');
+      const c = new pg.Client({ connectionString: process.env.DATABASE_URL });
+      await c.connect();
+      // node-postgres chama de rowCount o que o PGlite chama de affectedRows
+      const q = async (sql, params) => { const r = await c.query(sql, params); return Object.assign(r, { affectedRows: r.rowCount ?? 0 }); };
+      return { exec: (sql) => q(sql), query: q, close: () => c.end() };
+    })()
+  : new PGlite();
 
 let pass = 0;
 let fail = 0;
@@ -1104,11 +1114,11 @@ for (const f of ['dispatch_push()', 'enqueue_push_from_notification()', 'reward_
 const GATED_RPC = ['add_place', 'add_to_group_chat', 'check_in', 'create_group', 'create_group_chat', 'create_poll', 'create_post',
   'create_story', 'invite_to_group', 'open_venue_night', 'reply_story', 'share_group_location', 'start_conversation',
   'submit_live_report', 'vote_poll'];
-const EXEMPT_RPC = ['accept_terms', 'answer_invite', 'arrived_home', 'change_username', 'claim_invite', 'claim_profile',
+const EXEMPT_RPC = ['accept_terms', 'answer_invite', 'decide_base_place', 'arrived_home', 'change_username', 'claim_invite', 'claim_profile',
   'delete_highlight', 'delete_my_account', 'leave_conversation', 'leave_venue', 'log_app_event', 'moderate_event', 'moderate_venue', 'remove_push_subscription',
   'report_client_error', 'respond_group', 'save_highlight', 'save_push_subscription', 'set_discreet_mode', 'set_nearby',
   'set_preferences', 'set_pronoun', 'set_push_nudges', 'set_usage_metrics', 'toggle_story_like', 'view_story'];
-const READ_RPC = ['beta_metrics', 'conversation_info', 'event_friends', 'event_going', 'event_presence', 'events_in_bounds', 'feed',
+const READ_RPC = ['base_places_review_queue', 'base_places_review_summary', 'beta_metrics', 'conversation_info', 'event_friends', 'event_going', 'event_presence', 'events_in_bounds', 'feed',
   'founder_spots', 'group_json', 'group_locations_json', 'hall_of_fame', 'hall_showcase', 'inbox', 'live_status', 'my_groups',
   'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_profile', 'my_status', 'my_usage_metrics', 'my_year', 'night_ranking', 'profile_honors',
   'profile_relationship', 'stories_tray', 'story_viewers', 'suggested_people', 'unaccent_text', 'venue_credit', 'venue_friends_now', 'venue_live', 'venues_live_in_bounds'];
@@ -1201,6 +1211,56 @@ ok('termos: cliente não muda a própria versão aceita', !!(await fails(W, "upd
   const sobra = (await db.query("select (select count(*) from private.base_places where external_id = 'teste-gers-0001')::int + (select count(*) from private.base_place_sources where base_place_id = $1)::int n", [bp])).rows[0].n;
   ok('base importada: apagar o lote desfaz lugares e fontes (rollback de dados)', sobra === 0);
 }
+// ── B3 · pipeline idempotente + revisão por moderador (migração 20261226000100)
+{
+  const { runPipeline, toIdempotentSql } = await import('../../scripts/places/pipeline.mjs');
+  const cur = (await db.query('select id, name, neighborhood, latitude, longitude from public.venues')).rows;
+  const ref = cur[0];
+  await db.query('update profiles set is_moderator = true where id = $1', [C]);
+  const fonte = (lic = 'CDLA-Permissive-2.0') => [{ dataset: 'meta', record_id: 'r', property: '', license: lic }];
+  const ov = (id, nome, cat, lat, lon, x = {}) => ({ id, nome, cat, confidence: 0.9, lat, lon, release: '2026-12-16.0',
+    enderecos: [{ freeform: 'Rua Teste, 1', locality: 'São Paulo' }], sites: ['https://x.test'], telefones: [], redes: [], fontes: fonte(), ...x });
+  const rows = [
+    ov('b3-aaaaaaaa-0001', 'Bar Novo B3', 'bar', -23.5612, -46.6902),
+    ov('b3-aaaaaaaa-0002', ref.name, 'bar', ref.latitude + 0.0001, ref.longitude),            // mesmo que um curado
+    ov('b3-aaaaaaaa-0003', 'Bar Novo B3', 'bar', -23.56121, -46.69021),                          // duplicata interna
+    ov('b3-aaaaaaaa-0004', 'Roda de Samba do Beco', 'music_venue', -23.5622, -46.6912),
+    ov('b3-aaaaaaaa-0005', 'Clube Licença', 'dance_club', -23.563, -46.692, { fontes: fonte('ODbL-1.0') }), // não gravado
+    ov('b3-aaaaaaaa-0006', 'Terraço Rooftop Teste', 'lounge', -23.564, -46.693),
+  ];
+  const res = runPipeline(rows, cur, { release: '2026-12-16.0', scope: 'teste-b3' });
+  const sql = toIdempotentSql(res, { release: '2026-12-16.0', scope: 'teste-b3', filter: {}, venuesCount: cur.length });
+  const count = async () => (await db.query(`select (select count(*) from private.base_places where external_id like 'b3-%')::int p,
+    (select count(*) from private.base_place_sources s join private.base_places b on b.id = s.base_place_id where b.external_id like 'b3-%')::int f,
+    (select count(*) from private.place_import_batches where scope = 'teste-b3')::int l, (select count(*) from public.venues)::int v`)).rows[0];
+  await db.exec(sql);
+  const c1 = await count();
+  await db.exec(sql);
+  const c2 = await count();
+  ok('pipeline: importar duas vezes não duplica (lugares, fontes, lote)', JSON.stringify(c1) === JSON.stringify(c2) && c1.p === 5 && c1.l === 1, JSON.stringify([c1, c2]));
+  ok('pipeline: licença não permitida não é gravada', !(await one(null, "select 1 x from private.base_places where external_id = 'b3-aaaaaaaa-0005'")));
+  ok('pipeline: curados intocados', c2.v === cur.length);
+  const st = Object.fromEntries((await db.query("select external_id, status, suggested_tags, region from private.base_places where external_id like 'b3-%'")).rows.map((r) => [r.external_id, r]));
+  ok('pipeline: estados e etiquetas sugeridas', st['b3-aaaaaaaa-0002'].status === 'duplicate_curated' && st['b3-aaaaaaaa-0003'].status === 'duplicate_internal'
+    && st['b3-aaaaaaaa-0004'].suggested_tags.join() === 'musica_ao_vivo,samba' && st['b3-aaaaaaaa-0006'].suggested_tags.join() === 'rooftops'
+    && !!st['b3-aaaaaaaa-0001'].region, JSON.stringify(st));
+  const id1 = (await one(null, "select id from private.base_places where external_id = 'b3-aaaaaaaa-0001'")).id;
+  const dup = (await one(null, "select id from private.base_places where external_id = 'b3-aaaaaaaa-0002'")).id;
+  ok('revisão: conta comum não vê a fila nem decide', !!(await fails(A, 'select * from base_places_review_queue()'))
+    && !!(await fails(A, 'select decide_base_place($1, $2)', [id1, 'approved'])));
+  ok('revisão: anônimo não chama', !!(await fails('anon', 'select base_places_review_summary()')));
+  ok('revisão: moderador vê a fila com proveniência', (await one(C, "select count(*)::int n, bool_and(jsonb_array_length(sources) > 0) s from base_places_review_queue('candidate')")).s === true);
+  ok('revisão: moderador aprova (registra quem e quando)', (await one(C, 'select decide_base_place($1, $2, $3) d', [id1, 'approved', 'conferido no mapa'])).d === 'approved'
+    && !!(await one(null, "select 1 x from private.base_places where id = $1 and reviewed_by is not null and reviewed_at is not null and review_note = 'conferido no mapa'", [id1])));
+  ok('revisão: duplicata não é decidida aqui', !!(await fails(C, 'select decide_base_place($1, $2)', [dup, 'approved'])));
+  ok('revisão: decisão inválida recusada', !!(await fails(C, 'select decide_base_place($1, $2)', [id1, 'promoted'])));
+  await db.exec(sql);
+  ok('pipeline: reimportar NÃO desfaz decisão humana', (await one(null, 'select status from private.base_places where id = $1', [id1])).status === 'approved');
+  ok('revisão: resumo para moderador', !!(await one(C, 'select base_places_review_summary() r')).r?.estado);
+  await db.query("delete from private.place_import_batches where scope = 'teste-b3'");
+}
+
 console.log(results.join('\n'));
-console.log(`\n${pass} passaram, ${fail} falharam`);
+console.log(`\n${pass} passaram, ${fail} falharam${process.env.DATABASE_URL ? ' (PostgreSQL real)' : ''}`);
+await db.close?.();
 process.exit(fail ? 1 : 0);
