@@ -81,7 +81,7 @@ B2 e B3 aplicadas no fomo-dev. Todas com rollback testado.
 | Autenticação | ✅ sessão em SQLite no nativo (`expo-sqlite/localStorage`); login nativo não testado |
 | Armazenamento | ✅ preferências e sessão persistem (SQLite); tema só na web |
 | Navegação | ✅ Expo Router comum às plataformas |
-| Componentes | 🟡 mapa nativo sem base e sem busca na base; câmera dupla é só web (`DualCamera.web.tsx`) |
+| Componentes | 🟡 mapa nativo sem base e sem busca na base; câmera dupla (traseira + frontal) só na web — no nativo abre a câmera do sistema com uma foto (`DualCamera.tsx`) |
 | Exclusão de conta no app | ✅ #36 (exigência da Apple) |
 | Web × aparelho | ❌ nada testado em aparelho |
 
