@@ -11,9 +11,9 @@ import { importedCategoryLabel } from './categoryOrigin';
  * E1 · Cartão de um ponto da base: deixa claro que é um lugar da base aberta, ainda NÃO confirmado pela galera,
  * e que a categoria é a da fonte (não da comunidade). Sem lotação, sem amigos, sem "ao vivo".
  */
-export function BasePeekCard({ place, bottom, onClose }: { place: BasePlace; bottom: number; onClose: () => void }) {
+export function BasePeekCard({ place, bottom, onClose, onHeight }: { place: BasePlace; bottom: number; onClose: () => void; onHeight?: (h: number) => void }) {
   return (
-    <View style={[styles.card, { bottom }]} accessibilityRole="summary" accessibilityLabel={`${place.name}, lugar da base, ainda não confirmado`}>
+    <View onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)} style={[styles.card, { bottom }]} accessibilityRole="summary" accessibilityLabel={`${place.name}, lugar da base, ainda não confirmado`}>
       <View style={styles.row}>
         <View style={styles.dot} />
         <View style={styles.flex}>
