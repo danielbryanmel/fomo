@@ -18,6 +18,13 @@ await import('./check-env.mjs'); // encerra o processo com erro se algo estiver 
 const r = spawnSync('npx', ['expo', 'export', '--platform', 'web'], { stdio: 'inherit', env: process.env });
 if (r.status !== 0) process.exit(r.status ?? 1);
 
+// Links universais / App Links: só com as variáveis das contas (APPLE_TEAM_ID, ANDROID_CERT_SHA256); senão nada.
+{
+  const { writeWellKnown } = await import('./well-known.mjs');
+  const made = writeWellKnown('dist');
+  if (made.length) console.log(`ℹ Links universais: ${made.join(', ')}`);
+}
+
 // Preview/development na Vercel: confere o pacote que VAI SER PUBLICADO e manda o resultado ao fomo-dev
 // (função build-beacon). É a prova, vinda do próprio deploy, de qual Supabase está embutido.
 // Build de produção NUNCA envia nada. Falha de rede aqui não derruba o build.

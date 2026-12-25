@@ -33,7 +33,8 @@ function when(iso) {
 
 module.exports = async (req, res) => {
   const { type, id } = req.query;
-  const de = /^[a-z0-9._]{2,30}$/i.test(String(req.query.de || '')) ? String(req.query.de) : null;
+  const asked = /^[a-z0-9._]{2,30}$/i.test(String(req.query.de || '')) ? String(req.query.de).toLowerCase() : null;
+  let de = null; // só vira "@fulano te chamou" se o @ existir (conta real) — senão o link poderia falar em nome de outro
   const origin = `https://${req.headers['x-forwarded-host'] || req.headers.host}`;
   let title = 'FOMO · de olho no rolê';
   let desc = 'Onde está bom agora? Mapa da noite, relatos ao vivo e o rolê de quem você segue.';
@@ -49,11 +50,23 @@ module.exports = async (req, res) => {
         }
       } else if (type === 'invite') {
         // convite: "@fulano te chamou pro rolê" com data e lugar, para o link no WhatsApp chamar atenção
+        if (asked) {
+          const p = await rest(`profiles?username=eq.${encodeURIComponent(asked)}&is_demo=is.false&select=username`);
+          de = p?.username ?? null;
+        }
         const e = await rest(`events?id=eq.${id}&select=title,venue_name,starts_at,is_demo`);
         if (e) {
           title = `${de ? `@${de} te chamou: ` : 'Bora? '}${e.title}`;
           desc = `${when(e.starts_at)}${e.venue_name ? ` · ${e.venue_name}` : ''}${e.is_demo ? ' · demonstração' : ''}. Toque para responder: Eu vou ou Não vou.`;
           path = `/convite/${id}${de ? `?de=${encodeURIComponent(de)}` : ''}`;
+        }
+      } else if (type === 'venue') {
+        // lugar compartilhado pela ficha: nome e bairro (só lugares ativos — a RLS já filtra)
+        const v = await rest(`venues?id=eq.${id}&is_active=is.true&select=name,neighborhood`);
+        if (v) {
+          title = `${v.name}${v.neighborhood ? ` · ${v.neighborhood}` : ''} · FOMO`;
+          desc = 'Veja como está agora: lotação, fila e vibe contadas por quem está lá.';
+          path = `/venue/${id}`;
         }
       } else if (type === 'post') {
         const p = await rest(`posts?id=eq.${id}&select=body,place_name,author:profiles!posts_author_id_fkey(username)`);

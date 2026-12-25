@@ -364,6 +364,13 @@ export const supabaseRepositories: Repositories = {
       const row = check(await sb().from('profiles').select(PROFILE_COLS).eq('id', me).single()) as Row;
       return relationshipFor(toProfile(row));
     },
+    async canonicalUsername(username) {
+      const u = username.trim().toLowerCase();
+      if (!/^[a-z0-9._]{2,30}$/.test(u)) return null;
+      // eq (não ilike: "_" seria curinga) e só contas reais
+      const row = check(await sb().from('profiles').select('username').eq('username', u).eq('is_demo', false).maybeSingle()) as Row | null;
+      return row?.username ?? null;
+    },
     async getByUsername(username) {
       const row = check(await sb().from('profiles').select(PROFILE_COLS).ilike('username', username).maybeSingle()) as Row | null;
       return row ? relationshipFor(toProfile(row)) : null;

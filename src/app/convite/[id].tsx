@@ -27,7 +27,11 @@ export default function InviteScreen() {
   const signedIn = auth.status === 'ready' || auth.status === 'mock';
   const [busy, setBusy] = useState<'going' | 'no' | null>(null);
   const answer = useAsync(() => (signedIn ? repositories.growth.myInviteAnswer(id).catch(() => null) : Promise.resolve(null)), [id, signedIn]);
-  const inviter = de && /^[a-z0-9._]{2,30}$/.test(de) ? de : null;
+  // o @ do link é texto livre: só aparece ("@fulano te chamou", "@fulano já sabe") se existir de verdade, e
+  // como está no banco — senão qualquer um montaria um link dizendo que outra pessoa chamou
+  const asked = de && /^[a-z0-9._]{2,30}$/i.test(de) ? de : null;
+  const verified = useAsync(() => (asked ? repositories.profiles.canonicalUsername(asked).catch(() => null) : Promise.resolve(null)), [asked]);
+  const inviter = verified.data ?? null;
 
   async function reply(going: boolean) {
     const e = event.data;

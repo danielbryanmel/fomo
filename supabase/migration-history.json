@@ -56,7 +56,8 @@
     "20261220000300_private_exec_hardening.sql": { "prod": null },
     "20261221000100_profile_privacy.sql": { "prod": "20261224002214", "sha": "645a7bf15b077b9e040e099c6a543143" },
     "20261225000100_saved_venues.sql": { "prod": null },
-    "20261227000100_app_events_share.sql": { "prod": null }
+    "20261227000100_app_events_share.sql": { "prod": null },
+    "20261228000100_seguranca_r7.sql": { "prod": null }
   },
   "prodOnly": {
     "20261122220436": "seed_config: dados de configuração, hoje em supabase/seed.sql",
