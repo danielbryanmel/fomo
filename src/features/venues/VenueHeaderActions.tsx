@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { IconButton, useToast } from '@/components/ui';
 import { toggleSaved, useSavedVenues, type SavedLite } from '@/features/saved/savedVenues';
 import { publicUrl, shareOrCopy } from '@/lib/external';
+import { repositories } from '@/repositories';
 import { colors, spacing } from '@/theme';
 
 /** Texto do compartilhamento: nome e convite, sem inventar movimento (o link mostra o estado real ao abrir). */
@@ -20,8 +21,9 @@ export function VenueHeaderActions({ venue }: { venue: SavedLite }) {
   const isSaved = saved.list.some((x) => x.id === venue.id);
 
   async function share() {
-    // sem evento de analytics: 'venue_shared' não está na lista fechada do servidor (app_events); entra com migração própria
     const r = await shareOrCopy(venueShareText(venue.name), publicUrl(`/venue/${venue.id}`));
+    // aceito pelo servidor só depois da migração 20261227000100 (antes: recusado e ignorado)
+    if (r !== 'failed') repositories.analytics.log('venue_shared', { venue_id: venue.id });
     if (r === 'copied') toast('Link copiado.', 'success');
     else if (r === 'failed') toast('Não deu para compartilhar daqui.', 'error');
   }

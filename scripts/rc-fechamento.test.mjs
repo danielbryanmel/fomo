@@ -60,3 +60,9 @@ test('os dois textos legais dizem a mesma coisa sobre excluir a conta', () => {
   assert.match(page, /Configurações › Excluir conta/);
   assert.doesNotMatch(page, /exclusão da conta e dos dados pelo "Reportar problema"/, 'a página antiga mandava pedir por e-mail/formulário');
 });
+
+test('excluir conta não promete mais do que faz: fotos são "melhor esforço" e a tela diz isso', () => {
+  const auth = read('src/features/auth/AuthProvider.tsx');
+  assert.match(auth, /segue: a conta é apagada mesmo assim/, 'o app apaga fotos em melhor esforço');
+  assert.match(read('src/app/excluir-conta.tsx'), /Se a conexão cair no meio, alguma pode ficar no servidor/);
+});

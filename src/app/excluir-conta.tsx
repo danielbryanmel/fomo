@@ -53,6 +53,10 @@ export default function DeleteAccountScreen() {
           <Text variant="caption" tone="muted">
             Rolês que você sugeriu e já foram aprovados continuam no mapa, sem o seu nome: são da comunidade.
           </Text>
+          <Text variant="caption" tone="muted">
+            As fotos são apagadas pelo app antes da conta. Se a conexão cair no meio, alguma pode ficar no servidor sem
+            ligação com você: peça a remoção em Configurações › Reportar problema.
+          </Text>
 
           {ready ? (
             <>

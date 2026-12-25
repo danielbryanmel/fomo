@@ -911,6 +911,15 @@ ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.e
   await as(A, `select log_app_event('map_ready', '{"ms": 1834, "results": 69}')`);
   ok('instrumentação: map_ready guarda o tempo de carregamento', (await one(null, "select props from app_events where name = 'map_ready'")).props.ms === 1834);
   ok('instrumentação: nome fora da lista é recusado', !!(await fails(A, "select log_app_event('qualquer')")));
+  // sprint RC: compartilhar e abrir lugar da base entram na lista; o resto continua recusado e limpo
+  await as(A, `select log_app_event('venue_shared', '{"venue_id": "v-1", "lat": -23.5}')`);
+  await as(A, `select log_app_event('invite_shared', '{"event_id": "e-1"}')`);
+  await as(A, `select log_app_event('base_place_opened', '{"venue_id": "0f1c2d3e-aaaa-4bbb-8ccc-1234567890ab", "results": 7}')`);
+  const shr = (await db.query("select name, props from app_events where name in ('venue_shared', 'invite_shared', 'base_place_opened') order by id")).rows;
+  ok('instrumentação RC: compartilhar, chamar a galera e abrir lugar da base são aceitos', shr.length === 3);
+  ok('instrumentação RC: coordenada continua descartada', shr[0].props.lat === undefined && shr[0].props.venue_id === 'v-1');
+  ok('instrumentação RC: id da base e contagem ficam', shr[2].props.venue_id === '0f1c2d3e-aaaa-4bbb-8ccc-1234567890ab' && shr[2].props.results === 7);
+  ok('instrumentação RC: nome parecido continua recusado', !!(await fails(A, "select log_app_event('venue_share')")));
   ok('instrumentação: ninguém lê nem escreve direto', !!(await fails(A, 'select * from app_events')) && !!(await fails('anon', 'select * from app_events'))
     && !!(await fails(A, "insert into app_events (name) values ('search')")));
   await as(A, `select log_app_event('search', '{"query_len": 3, "chip": "bar do zé na rua x", "source": "map_card"}')`);

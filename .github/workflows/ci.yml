@@ -41,6 +41,8 @@ jobs:
       - run: node --experimental-strip-types --test scripts/base-busca.test.mjs
       # Sprint RC: excluir conta, toque duplo, convite (lógica real)
       - run: node --experimental-strip-types --test scripts/rc-fechamento.test.mjs
+      # Nativo: perfis da EAS, permissões e nada secreto na configuração
+      - run: node --test scripts/nativo.test.mjs
       # Acessibilidade: regras da varredura de 24/12 (imagens, barras de progresso, switch, rosa em texto, folha do mapa)
       - run: node --test scripts/a11y.test.mjs scripts/a11y-alvos.test.mjs
       # Design system: valores soltos só podem diminuir
@@ -159,3 +161,22 @@ jobs:
           python scripts/lab/varredura.py 8780 /tmp/varredura 360,390,768 dark,light
       - name: Catraca (falha se piorar)
         run: python scripts/lab/varredura-limites.py /tmp/varredura/varredura.json
+
+  nativo:
+    name: Nativo — pacote JS de Android e iOS compila (não substitui o build da EAS nem o teste no aparelho)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # sem Supabase nenhum: só prova que o código empacota para o aparelho (imports, Hermes)
+      - run: npx expo export -p android --output-dir /tmp/nativo-android
+        env: { EXPO_PUBLIC_SUPABASE_URL: '', EXPO_PUBLIC_SUPABASE_ANON_KEY: '', EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '', EXPO_OFFLINE: '1', CI: '1' }
+      - run: npx expo export -p ios --output-dir /tmp/nativo-ios
+        env: { EXPO_PUBLIC_SUPABASE_URL: '', EXPO_PUBLIC_SUPABASE_ANON_KEY: '', EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '', EXPO_OFFLINE: '1', CI: '1' }
+      - name: Pacotes Hermes gerados
+        run: ls -la /tmp/nativo-android/_expo/static/js/android/*.hbc /tmp/nativo-ios/_expo/static/js/ios/*.hbc
