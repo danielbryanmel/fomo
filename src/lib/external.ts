@@ -38,3 +38,18 @@ export const publicUrl = (path: string) => {
       : (process.env.EXPO_PUBLIC_SITE_URL ?? '').replace(/\/$/, '');
   return origin ? `${origin}${path}` : path;
 };
+
+/**
+ * Compartilha pelo sistema; sem suporte (navegador de computador), copia "título + link" e devolve 'copied' para a UI
+ * avisar. 'failed' = nenhum dos dois funcionou.
+ */
+export async function shareOrCopy(title: string, url: string): Promise<'shared' | 'copied' | 'failed'> {
+  const web = Platform.OS === 'web' && typeof navigator !== 'undefined';
+  if (!web || 'share' in navigator) {
+    if (await shareContent(title, url)) return 'shared';
+  }
+  if (web && navigator.clipboard) {
+    try { await navigator.clipboard.writeText(`${title}\n${url}`); return 'copied'; } catch { /* segue */ }
+  }
+  return 'failed';
+}

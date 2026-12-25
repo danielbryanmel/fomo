@@ -42,7 +42,7 @@ jobs:
       # Primeira experiência: mapa vazio honesto, introdução sem atividade inventada
       - run: node --experimental-strip-types --test scripts/primeira-experiencia.test.mjs
       # R4: salvar lugar (migração preparada, app sem quebrar sem ela)
-      - run: node --test scripts/salvar-lugar.test.mjs
+      - run: node --test scripts/salvar-lugar.test.mjs scripts/ficha-acoes.test.mjs
       # R2a: presença em sequência (leitura reaproveitada, encadeamento, trava de toque duplo)
       - run: node --experimental-strip-types --test scripts/presence.test.mjs
 
