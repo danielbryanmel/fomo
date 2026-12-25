@@ -42,6 +42,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between' },
   box: { borderRadius: 14, borderWidth: 1.5, backgroundColor: colors.surface, minHeight: 54, justifyContent: 'center' },
   multi: { minHeight: 96 },
-  input: { color: colors.text, fontSize: 16, fontFamily: familyFor('400'), paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  // a área de toque é o campo inteiro (a caixa tem 54; antes o campo tinha 41 e o resto da caixa não focava)
+  input: { color: colors.text, fontSize: 16, fontFamily: familyFor('400'), paddingHorizontal: spacing.lg, paddingVertical: spacing.md, minHeight: 48 },
   inputMulti: { minHeight: 96, textAlignVertical: 'top' },
 });

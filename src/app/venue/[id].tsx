@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   empty: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.card, backgroundColor: colors.surface, alignItems: 'flex-start' },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   strong: { fontWeight: '800' },
-  underline: { textDecorationLine: 'underline' },
+  underline: { textDecorationLine: 'underline' , minHeight: 44, paddingVertical: spacing.sm },
   cover: { height: 200, marginHorizontal: -spacing.lg, marginTop: -spacing.lg, backgroundColor: colors.surface, overflow: 'hidden', justifyContent: 'flex-end' },
   // a foto pede sombra escura e texto claro nos dois temas
   coverShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay, opacity: 0.4 },

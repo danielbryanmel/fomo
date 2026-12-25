@@ -51,7 +51,7 @@ export function Chip({ label, selected, onPress, disabled, leading, role = 'butt
 }
 
 const styles = StyleSheet.create({
-  hit: { minHeight: minTouch, justifyContent: 'center', borderRadius: radius.chip },
+  hit: { minHeight: minTouch, minWidth: minTouch, justifyContent: 'center', borderRadius: radius.chip },
   chip: {
     minHeight: controlHeight.chip,
     paddingHorizontal: spacing.md,

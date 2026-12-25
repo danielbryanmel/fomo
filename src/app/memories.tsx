@@ -182,5 +182,5 @@ const styles = StyleSheet.create({
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   checkN: { fontSize: 12, fontWeight: '800', color: colors.textOnAccent },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: spacing.sm, padding: spacing.lg, backgroundColor: colors.background, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  headerBtn: { paddingHorizontal: spacing.md },
+  headerBtn: { paddingHorizontal: spacing.md, minHeight: 44, justifyContent: 'center' },
 });

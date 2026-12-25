@@ -6,7 +6,8 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Camera, Check, ImagePlus, MapPin, X } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ToggleRow } from '@/components/form/ToggleRow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, ProgressBar, Text, useToast } from '@/components/ui';
 import { MAX_PHOTOS, pickFromLibrary, takePhoto } from '@/features/compose/photos';
@@ -255,13 +256,12 @@ export default function ComposeScreen() {
 
         {/* Presença */}
         {placeName ? (
-          <View style={styles.toggleRow}>
-            <View style={styles.flex}>
-              <Text variant="bodyStrong">Eu estive lá</Text>
-              <Text variant="caption" tone="muted">Aparece como "Disse que esteve" — não como presença confirmada.</Text>
-            </View>
-            <Switch value={declare} onValueChange={setDeclare} trackColor={{ true: colors.accentPink, false: colors.borderStrong }} thumbColor={colors.text} accessibilityLabel="Declarar que esteve lá" />
-          </View>
+          <View style={styles.toggleWrap}><ToggleRow
+            label="Eu estive lá"
+            description='Aparece como "Disse que esteve" — não como presença confirmada.'
+            value={declare}
+            onChange={setDeclare}
+          /></View>
         ) : null}
 
         {/* Visibilidade */}
@@ -320,6 +320,6 @@ const styles = StyleSheet.create({
   selectedPlace: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: hitTarget, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentPink },
   chips: { gap: spacing.sm },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginHorizontal: spacing.lg, padding: spacing.lg, borderRadius: radius.md, backgroundColor: colors.surface },
+  toggleWrap: { marginHorizontal: spacing.lg },
   note: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg },
 });
