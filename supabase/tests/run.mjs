@@ -1206,6 +1206,24 @@ ok('termos: aceite de versão antiga não vale', /terms_required/.test((await nu
   && (await one(W, "select my_preferences()->>'termsCurrent' v")).v === 'false');
 ok('termos: versão antiga também barra inserção direta', !!(await fails(W, `insert into events (title, category_id, starts_at, latitude, longitude, created_by) values ('Antiga', '${cat}', now() + interval '1 day', -23.55, -46.65, auth.uid())`)));
 ok('termos: cliente não muda a própria versão aceita', !!(await fails(W, "update user_prefs set terms_version = '2026-12' where user_id = auth.uid()")));
+// ── B2a · base importada (schema private, fora de venues, licença por fonte)
+{
+  const venuesAntes = (await db.query('select count(*)::int n from public.venues')).rows[0].n;
+  const lote = (await db.query("insert into private.place_import_batches (provider, release, scope, filter, attribution) values ('overture', '2026-12-16.0', 'teste-b2a', '{}', 'Overture Maps Foundation (teste)') returning id")).rows[0].id;
+  const bp = (await db.query("insert into private.base_places (batch_id, provider, external_id, name, source_category, fomo_kind, confidence, latitude, longitude, release, last_seen_release) values ($1, 'overture', 'teste-gers-0001', 'Bar Teste', 'bar', 'bar', 0.91, -23.56, -46.69, '2026-12-16.0', '2026-12-16.0') returning id", [lote])).rows[0].id;
+  await db.query("insert into private.base_place_sources (base_place_id, dataset, record_id, license) values ($1, 'meta', 'm1', 'CDLA-Permissive-2.0'), ($1, 'Foursquare', 'f1', 'Apache-2.0')", [bp]);
+  let odbl = null; try { await db.query("insert into private.base_place_sources (base_place_id, dataset, record_id, license) values ($1, 'OpenStreetMap', 'n1', 'ODbL-1.0')", [bp]); } catch (e) { odbl = e.message; }
+  ok('base importada: fonte com licença ODbL é recusada', !!odbl, odbl ?? 'aceitou ODbL');
+  let incoerente = null; try { await db.query("update private.base_places set status = 'duplicate_curated' where id = $1", [bp]); } catch (e) { incoerente = e.message; }
+  ok('base importada: duplicata de curado exige o lugar curado ligado', !!incoerente);
+  ok('base importada: anônimo não lê', !!(await fails('anon', 'select * from private.base_places')));
+  ok('base importada: conta não lê', !!(await fails(A, 'select * from private.base_places')));
+  ok('base importada: conta não grava', !!(await fails(A, "insert into private.place_import_batches (provider, release, scope, filter, attribution) values ('overture', '2026-12-16.0', 'x-conta', '{}', 'xxxxxxxxxxxx')")));
+  ok('base importada: lugares curados intocados', (await db.query('select count(*)::int n from public.venues')).rows[0].n === venuesAntes);
+  await db.query('delete from private.place_import_batches where id = $1', [lote]);
+  const sobra = (await db.query("select (select count(*) from private.base_places where external_id = 'teste-gers-0001')::int + (select count(*) from private.base_place_sources where base_place_id = $1)::int n", [bp])).rows[0].n;
+  ok('base importada: apagar o lote desfaz lugares e fontes (rollback de dados)', sobra === 0);
+}
 console.log(results.join('\n'));
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);
