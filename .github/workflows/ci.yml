@@ -45,6 +45,8 @@ jobs:
       - run: node --test scripts/convite-de.test.mjs
       # Textos legais: fonte única e promessas que existem no app
       - run: node --test scripts/legal-unico.test.mjs
+      # Laboratório · conta nova (cenário de quem acabou de se cadastrar)
+      - run: node --experimental-strip-types --test scripts/conta-nova.test.mjs
       # Acessibilidade: regras da varredura de 24/12 (imagens, barras de progresso, switch, rosa em texto, folha do mapa)
       - run: node --test scripts/a11y.test.mjs
       # Primeira experiência: mapa vazio honesto, introdução sem atividade inventada
