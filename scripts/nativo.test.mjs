@@ -35,3 +35,31 @@ test('identificadores de loja definidos', () => {
   assert.equal(app.ios.bundleIdentifier, 'app.fomo.mobile');
   assert.equal(app.android.package, 'app.fomo.mobile');
 });
+
+test('links universais (iOS) e App Links (Android) configurados para os caminhos do app', async () => {
+  assert.deepEqual(app.ios.associatedDomains, ['applinks:fomo-ten-tau.vercel.app']);
+  const f = app.android.intentFilters[0];
+  assert.equal(f.autoVerify, true);
+  assert.deepEqual(f.data.map((d) => d.pathPrefix), ['/venue/', '/event/', '/convite/', '/u/', '/post/']);
+  assert.ok(f.data.every((d) => d.scheme === 'https' && d.host === 'fomo-ten-tau.vercel.app'));
+});
+
+test('arquivos de verificação: só com as contas; nunca com valor falso', async () => {
+  const { appleAssociation, androidAssetLinks, writeWellKnown, APP_PATHS } = await import('./well-known.mjs');
+  assert.equal(appleAssociation(undefined), null);
+  assert.equal(appleAssociation('abc'), null);
+  assert.deepEqual(appleAssociation('ABCDE12345').applinks.details[0].appIDs, ['ABCDE12345.app.fomo.mobile']);
+  assert.deepEqual(appleAssociation('ABCDE12345').applinks.details[0].components.map((c) => c['/']), APP_PATHS);
+  const fp = Array.from({ length: 32 }, () => 'AB').join(':');
+  assert.equal(androidAssetLinks(''), null);
+  assert.equal(androidAssetLinks('xx'), null);
+  assert.deepEqual(androidAssetLinks(fp.toLowerCase())[0].target.sha256_cert_fingerprints, [fp]);
+  const { mkdtempSync, existsSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const d = mkdtempSync(`${tmpdir()}/wk-`);
+  assert.deepEqual(writeWellKnown(d, {}), []);
+  assert.equal(existsSync(`${d}/.well-known`), false, 'sem as variáveis não cria nem a pasta');
+  assert.deepEqual(writeWellKnown(d, { APPLE_TEAM_ID: 'ABCDE12345', ANDROID_CERT_SHA256: fp }), ['apple-app-site-association', 'assetlinks.json']);
+  const v = JSON.parse(read('vercel.json'));
+  assert.ok(v.headers.some((h) => h.source === '/.well-known/apple-app-site-association' && h.headers[0].value === 'application/json'));
+});

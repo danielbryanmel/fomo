@@ -282,6 +282,36 @@ ok('participante manda mensagem', !(await fails(A, "insert into messages (conver
 ok('estranho NÃO lê a conversa', (await as(D, 'select * from messages where conversation_id=$1', [conv])).rows.length === 0);
 ok('estranho NÃO escreve na conversa', !!(await fails(D, "insert into messages (conversation_id, sender_id, body) values ($1, auth.uid(), 'oi')", [conv])));
 ok('não dá para mandar em nome de outro', !!(await fails(C, "insert into messages (conversation_id, sender_id, body) values ($1, $2, 'fake')", [conv, A])));
+// R7: limite de mensagens por remetente (20/min, 1.000/dia). Os testes seguintes contam mensagens e "solicitações"
+// desta conversa: o bloco apaga no fim tudo o que criou (mensagens e notificações) e só mexe no horário das próprias.
+{
+  const t0 = (await db.query('select clock_timestamp() t')).rows[0].t;
+  const membros = (await db.query('select * from conversation_members where conversation_id = $1', [conv])).rows;
+  const ultima = (await db.query('select last_message_at from conversations where id = $1', [conv])).rows[0].last_message_at;
+  const ja = Number((await db.query("select count(*) n from messages where sender_id = $1 and created_at > now() - interval '1 minute'", [A])).rows[0].n);
+  let enviadas = 0, erro = null;
+  for (let i = ja; i < 25; i++) {
+    erro = await fails(A, "insert into messages (conversation_id, sender_id, body) values ($1, auth.uid(), 'spam ' || $2)", [conv, String(i)]);
+    if (erro) break;
+    enviadas++;
+  }
+  ok('R7: 20 mensagens por minuto passam, a 21ª é recusada (rate_limited)', ja + enviadas === 20 && /rate_limited/.test(String(erro)));
+  ok('R7: o limite é por remetente (a outra pessoa da conversa responde)', !(await fails(C, "insert into messages (conversation_id, sender_id, body) values ($1, auth.uid(), 'calma')", [conv])));
+  await db.query("update messages set created_at = created_at - interval '2 minutes' where sender_id = $1 and body like 'spam %'", [A]);
+  ok('R7: passado o minuto, volta a mandar', !(await fails(A, "insert into messages (conversation_id, sender_id, body) values ($1, auth.uid(), 'voltei')", [conv])));
+  ok('R7: função do limite não é chamável pela API', !!(await fails(A, 'select private.messages_rate_limit()')));
+  const cfg = (await db.query("select p.proname, p.proconfig from pg_proc p join pg_namespace n on n.oid = p.pronamespace where (n.nspname, p.proname) in (('public','unaccent_text'),('private','style_regex'),('private','matches_prefs'),('private','km'))")).rows;
+  ok('R7: as 4 funções do advisor têm search_path fixo', cfg.length === 4 && cfg.every((r) => (r.proconfig ?? []).some((c) => c.startsWith('search_path='))));
+  const f = (await db.query("select public.unaccent_text('São Paulo Ação') u, private.km(-23.55, -46.63, -23.56, -46.64) k, private.matches_prefs(array['bares'], array['pagode'], 'x', 'Roda de samba') m")).rows[0];
+  ok('R7: as 4 funções continuam funcionando com search_path vazio', f.u === 'Sao Paulo Acao' && f.k > 1 && f.k < 2 && f.m === true);
+  await db.query("delete from messages where conversation_id = $1 and (body like 'spam %' or body in ('calma', 'voltei'))", [conv]);
+  await db.query('delete from notifications where created_at >= $1', [t0]);
+  for (const m of membros) {
+    const cols = Object.keys(m).filter((k) => !['conversation_id', 'user_id'].includes(k));
+    await db.query(`update conversation_members set ${cols.map((k, i) => `${k} = $${i + 3}`).join(', ')} where conversation_id = $1 and user_id = $2`, [m.conversation_id, m.user_id, ...cols.map((k) => m[k])]);
+  }
+  await db.query('update conversations set last_message_at = $2 where id = $1', [conv, ultima]);
+}
 ok('destinatário recebe notificação de mensagem', (await one(null, "select count(*)::int n from notifications where user_id=$1 and type='message'", [C])).n === 1);
 const inbox = (await one(C, 'select inbox() i')).i;
 ok('caixa de entrada mostra não lida', inbox.length === 1 && inbox[0].unread === true && inbox[0].other.id === A);

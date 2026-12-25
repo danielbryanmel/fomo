@@ -43,6 +43,8 @@ jobs:
       - run: node --experimental-strip-types --test scripts/rc-fechamento.test.mjs
       # Nativo: perfis da EAS, permissões e nada secreto na configuração
       - run: node --test scripts/nativo.test.mjs
+      # Convite: @ só quando existe (prévia do WhatsApp e tela)
+      - run: node --test scripts/convite-de.test.mjs
       # Acessibilidade: regras da varredura de 24/12 (imagens, barras de progresso, switch, rosa em texto, folha do mapa)
       - run: node --test scripts/a11y.test.mjs scripts/a11y-alvos.test.mjs
       # Design system: valores soltos só podem diminuir
