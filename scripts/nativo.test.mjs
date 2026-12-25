@@ -64,8 +64,10 @@ test('arquivos de verificação: só com as contas; nunca com valor falso', asyn
   assert.ok(v.headers.some((h) => h.source === '/.well-known/apple-app-site-association' && h.headers[0].value === 'application/json'));
 });
 
-test('no app nativo não aparece controle que não funciona: seletor de tema só na web', () => {
+test('R8: o seletor de tema aparece também no app instalado, porque lá ele agora funciona (recarrega)', () => {
   const s = read('src/app/settings.tsx');
-  assert.match(s, /\{Platform\.OS === 'web' \? <Appear index=\{3\} style=\{styles\.group\}>\s*<Text variant="mono" tone="muted">aparência<\/Text>/);
-  assert.match(read('src/theme/tokens.ts'), /Platform\.OS === 'web' \? \(asVars\(darkColors/, 'premissa: no nativo as cores são fixas');
+  assert.match(s, /<Appear index=\{3\} style=\{styles\.group\}>\s*<Text variant="mono" tone="muted">aparência<\/Text>/);
+  assert.doesNotMatch(s, /\{Platform\.OS === 'web' \? <Appear index=\{3\} style=\{styles\.group\}>\s*<Text variant="mono" tone="muted">aparência/);
+  assert.match(s, /No app, trocar o tema reabre a tela por um instante/);
+  assert.match(read('src/theme/mode.ts'), /reloadAppAsync\('tema'\)/);
 });
