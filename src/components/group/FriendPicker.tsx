@@ -48,8 +48,8 @@ export function FriendPicker({ selected, onToggle, exclude = [] }: { selected: s
             person={p}
             onPress={() => onToggle(p)}
             right={
-              <Pressable onPress={() => onToggle(p)} style={[styles.check, on && styles.checkOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`Convidar @${p.username}`}>
-                {on ? <Check size={16} color={colors.text} /> : null}
+              <Pressable onPress={() => onToggle(p)} style={styles.checkHit} accessibilityRole="checkbox" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={`Convidar @${p.username}`}>
+                <View style={[styles.check, on && styles.checkOn]}>{on ? <Check size={16} color={colors.text} /> : null}</View>
               </Pressable>
             }
           />
@@ -62,7 +62,9 @@ export function FriendPicker({ selected, onToggle, exclude = [] }: { selected: s
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs },
   search: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, minHeight: 44, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.sm },
-  input: { flex: 1, color: colors.text, fontSize: 16, outlineStyle: 'none' as never },
+  input: { flex: 1, color: colors.text, fontSize: 16, outlineStyle: 'none' as never, minHeight: 44 },
+  // a bolinha tem 28 px; a área de toque, 44
+  checkHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   check: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.accentPink, borderColor: colors.accentPink },
 });
