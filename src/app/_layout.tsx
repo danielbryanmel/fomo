@@ -1,5 +1,5 @@
 import { DarkTheme, type ErrorBoundaryProps, router, Stack, ThemeProvider, type Theme, usePathname } from 'expo-router';
-import { syncPush } from '@/features/push/webPush';
+import { syncPush, usePushOpen } from '@/features/push/push';
 import { isSupabaseConfigured } from '@/config/env';
 import { LaunchIntro } from '@/components/brand/LaunchIntro';
 import { useEffect } from 'react';
@@ -83,6 +83,7 @@ const navigationTheme: Theme = {
 function PushSync() {
   // renova a inscrição de push no servidor a cada abertura (troca de conta, renovação do navegador)
   useEffect(() => { if (isSupabaseConfigured) void syncPush(); }, []);
+  usePushOpen(); // app instalado: toque na notificação abre a tela certa (web: o service worker cuida)
   return null;
 }
 
