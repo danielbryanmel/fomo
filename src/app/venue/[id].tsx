@@ -9,6 +9,7 @@ import { Appear } from '@/components/motion';
 import { Button, Screen, Skeleton, StateView, Text, useToast } from '@/components/ui';
 import { VENUE_KIND } from '@/features/venues/labels';
 import { VenueNowBlock } from '@/features/venues/VenueNowBlock';
+import { VenueHeaderActions } from '@/features/venues/VenueHeaderActions';
 import { useAsync } from '@/hooks/useAsync';
 import { repositories } from '@/repositories';
 import { colors, radius, spacing } from '@/theme';
@@ -70,7 +71,7 @@ export default function VenueScreen() {
 
   return (
     <Screen bleed edges={['bottom']}>
-      <Stack.Screen options={{ headerShown: true, title: '' }} />
+      <Stack.Screen options={{ headerShown: true, title: '', headerRight: () => <VenueHeaderActions venue={v} /> }} />
       <ScrollView contentContainerStyle={styles.pad}>
         {cover ? (
           <View style={styles.cover}>
