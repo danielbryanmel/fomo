@@ -24,6 +24,9 @@ import { NearbyCheckinCard } from '@/features/places/NearbyCheckinCard';
 import { useLocation } from '@/features/location/useLocation';
 import { useBasePlaces } from '@/features/map/useBasePlaces';
 import { BasePeekCard } from '@/features/map/BasePeekCard';
+import { BaseResultRow } from '@/features/map/BaseResultRow';
+import { useBaseSearch } from '@/features/map/useBaseSearch';
+import { buildSheetRows, type SheetRow as Row } from '@/features/explore/sheetRows';
 import { useAsync } from '@/hooks/useAsync';
 import { DEFAULT_REGION, regionAround } from '@/lib/geo';
 import { repositories } from '@/repositories';
@@ -40,12 +43,6 @@ const COLLAPSED_LIVE = 296;
 const COLLAPSED_QUIET = 224;
 const SNAP_RATIO = [0, 0.5, 0.88];
 // a altura recolhida depende de haver algo ao vivo; as outras duas são fixas
-
-/** Linhas da folha "Agora": lugares (ao vivo primeiro), divisória dos sem relato e, se ligados, os rolês. */
-type Row =
-  | { type: 'venue'; key: string; item: LiveVenueItem }
-  | { type: 'divider'; key: string; label: string; hint?: string }
-  | { type: 'event'; key: string; event: MapEvent };
 
 export default function ExploreScreen() {
   const insets = useSafeAreaInsets();
@@ -81,6 +78,7 @@ export default function ExploreScreen() {
   /** Filtro "Agora": só lugares com relato válido, na lista e no mapa (a base continua por baixo). */
   const [liveOnly, setLiveOnly] = useState(false);
   const [peekH, setPeekH] = useState(0);
+  const [baseCardH, setBaseCardH] = useState(0); // o botão de localização sobe acima do cartão da base
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
@@ -129,21 +127,19 @@ export default function ExploreScreen() {
       .slice(0, 10),
     [withLive],
   );
-  const rows = useMemo<Row[]>(() => {
-    const out: Row[] = [];
-    const without = liveOnly ? [] : live.items.filter((i) => i.view.freshness === 'none');
-    for (const item of withLive) out.push({ type: 'venue', key: item.v.id, item });
-    if (without.length) {
-      out.push({ type: 'divider', key: 'd-none', label: 'Sem relato agora', hint: 'Chegou num desses? Toque e conte como está.' });
-      for (const item of without) out.push({ type: 'venue', key: item.v.id, item });
-    }
-    if (showEvents && explore.events.length) {
-      out.push({ type: 'divider', key: 'd-ev', label: 'Rolês marcados' });
-      const evs = selected ? [selected, ...explore.events.filter((e) => e.id !== selected.id)] : explore.events;
-      for (const event of evs) out.push({ type: 'event', key: `e:${event.id}`, event });
-    }
-    return out;
-  }, [live.items, withLive, liveOnly, showEvents, explore.events, selected]);
+  const shownNames = useMemo(() => live.items.map((i) => i.v.name), [live.items]);
+  const baseHits = useBaseSearch(base.places, explore.query, location.origin, explore.region, liveOnly, shownNames);
+  const rows = useMemo(
+    () => buildSheetRows({ items: live.items, withLive, liveOnly, baseHits, events: showEvents ? explore.events : null, selected }),
+    [live.items, withLive, liveOnly, showEvents, explore.events, selected, baseHits],
+  );
+
+  /** Resultado da base: igual a um lugar — a folha recolhe, o mapa vai até ele e o cartão "segundo a base" aparece. */
+  function selectBase(hit: { id: string; lat: number; lon: number }) {
+    setVenueId(null); setSelectedId(null); setBaseId(hit.id);
+    sheetRef.current?.snapToIndex(0); inputRef.current?.blur();
+    mapRef.current?.animateTo(regionAround({ latitude: hit.lat, longitude: hit.lon }, 0.01));
+  }
 
   function selectVenue(id: string | null) {
     setBaseId(null);
@@ -241,7 +237,7 @@ export default function ExploreScreen() {
 
       <View style={styles.listHead}>
         <Text variant="section" style={styles.flex}>{searching && explore.query ? 'Resultados' : liveOnly ? 'Com relato agora' : 'Lugares nesta área'}</Text>
-        <Text variant="caption" tone="secondary">{liveOnly ? withLive.length : live.items.length}</Text>
+        <Text variant="caption" tone="secondary">{liveOnly ? withLive.length : live.items.length + baseHits.length}</Text>
         {live.loading || explore.loading ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}
       </View>
 
@@ -292,7 +288,7 @@ export default function ExploreScreen() {
         baseRender={base.render}
         onBasePress={(id) => { setVenueId(null); setSelectedId(null); setBaseId(id); }}
       />
-      {basePick ? <BasePeekCard place={basePick} bottom={overlayBottom + spacing.md} onClose={() => setBaseId(null)} /> : null}
+      {basePick ? <BasePeekCard place={basePick} bottom={overlayBottom + spacing.md} onClose={() => setBaseId(null)} onHeight={setBaseCardH} /> : null}
       {base.label ? (
         <View pointerEvents="none" style={[styles.labBadge, { top: topOverlayH + spacing.xs }]} accessibilityLabel={base.label}>
           <Text variant="small">{base.label}</Text>
@@ -316,7 +312,7 @@ export default function ExploreScreen() {
       ) : null}
 
       {/* Centralizar na minha localização: um controle só, logo acima da folha, no lado do polegar */}
-      {sheetIndex < 2 ? <View style={[styles.locate, { bottom: overlayBottom + spacing.md }]}>
+      {sheetIndex < 2 ? <View style={[styles.locate, { bottom: overlayBottom + spacing.md + (basePick && baseCardH ? baseCardH + spacing.sm : 0) }]}>
         <IconButton
           variant="glass"
           label="Centralizar na minha localização"
@@ -362,6 +358,8 @@ export default function ExploreScreen() {
                 <Text variant="section">{r.label}</Text>
                 {r.hint ? <Text variant="caption" tone="secondary">{r.hint}</Text> : null}
               </View>
+            ) : r.type === 'base' ? (
+              <BaseResultRow hit={r.hit} selected={r.hit.id === baseId} onPress={() => selectBase(r.hit)} />
             ) : r.type === 'venue' ? (
               <Appear index={Math.min(index, 12)}>
                 <LiveVenueRow item={r.item} selected={r.item.v.id === venueId} onPress={() => selectVenue(r.item.v.id)} />
