@@ -43,6 +43,8 @@ jobs:
       - run: node --test scripts/nativo.test.mjs
       # Convite: @ só quando existe (prévia do WhatsApp e tela)
       - run: node --test scripts/convite-de.test.mjs
+      # Textos legais: fonte única e promessas que existem no app
+      - run: node --test scripts/legal-unico.test.mjs
       # Acessibilidade: regras da varredura de 24/12 (imagens, barras de progresso, switch, rosa em texto, folha do mapa)
       - run: node --test scripts/a11y.test.mjs
       # Primeira experiência: mapa vazio honesto, introdução sem atividade inventada

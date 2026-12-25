@@ -55,10 +55,10 @@ test('excluir conta: existe o caminho que os Termos prometem (Configurações �
   assert.match(legal, /Configurações › Excluir conta/, 'o texto legal aponta para um caminho que agora existe');
 });
 
-test('os dois textos legais dizem a mesma coisa sobre excluir a conta', () => {
-  const page = read('src/app/legal.tsx');
-  assert.match(page, /Configurações › Excluir conta/);
-  assert.doesNotMatch(page, /exclusão da conta e dos dados pelo "Reportar problema"/, 'a página antiga mandava pedir por e-mail/formulário');
+test('texto legal (fonte única, texts.ts) não manda pedir exclusão por formulário', () => {
+  const legal = read('src/features/legal/texts.ts');
+  assert.match(legal, /Configurações › Excluir conta/);
+  assert.doesNotMatch(legal, /exclusão da conta e dos dados pelo "Reportar problema"/, 'a versão antiga mandava pedir pelo formulário');
 });
 
 test('excluir conta não promete mais do que faz: fotos são "melhor esforço" e a tela diz isso', () => {
