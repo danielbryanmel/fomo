@@ -3,7 +3,7 @@ import { Check, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ProgressBar, Text } from '@/components/ui';
-import { pushState } from '@/features/push/webPush';
+import { pushState } from '@/features/push/push';
 import { repositories } from '@/repositories';
 import { colors, radius, spacing } from '@/theme';
 import type { UserProfile } from '@/types/domain';

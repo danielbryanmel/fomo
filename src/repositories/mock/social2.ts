@@ -2,6 +2,7 @@
  * MOCK de busca, seguidores, direct e grupos — espelha as regras do banco (0010) para o
  * modo demonstração sem Supabase. Não é segurança, é simulação.
  */
+import { freshAccount } from '@/mocks/scenario';
 import * as db from '@/mocks/data';
 import type { ConversationPreview, GroupStatus, GroupView, Message, UserProfile } from '@/types/domain';
 import type { GroupsRepository, MessagesRepository, ProfilesRepository } from '../types';
@@ -27,6 +28,13 @@ const groups: G[] = [
     members: new Map<string, GroupStatus>([['u-lia', 'going'], ['u-teo', 'going'], ['u-caio', 'maybe'], [ME, 'invited']]),
     polls: [{ id: 'pl-1', question: 'Onde a gente esquenta?', options: ['Bar da esquina', 'Casa da Lia'], votes: new Map([['u-lia', 1], ['u-teo', 1]]), createdBy: 'u-lia', createdAt: new Date().toISOString() }] },
 ];
+
+// Laboratório · conta nova: sem conversas e fora de qualquer grupo
+if (freshAccount) {
+  convs.splice(0, convs.length);
+  msgs.splice(0, msgs.length);
+  groups.forEach((g) => g.members.delete(ME));
+}
 
 function groupView(g: G): GroupView {
   const e = db.events.find((x) => x.id === g.eventId)!;

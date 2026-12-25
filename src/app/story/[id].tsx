@@ -12,7 +12,10 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { storyCache } from '@/features/stories';
 import { formatRelative } from '@/lib/format';
 import { repositories } from '@/repositories';
-import { colors, forceDark, radius, spacing } from '@/theme';
+import { colors, forceDark, nightColors, radius, spacing } from '@/theme';
+
+/** Sobre a foto, sempre as cores da noite (no app instalado o data-theme do forceDark não existe). */
+const night = nightColors;
 import type { StoryGroup, UserProfile } from '@/types/domain';
 
 const DURATION = 5000;
@@ -244,11 +247,11 @@ export default function StoryViewer() {
   }
 
   if (gi === -1 && !groups.length) {
-    return <View style={styles.root} {...forceDark}><Stack.Screen options={{ headerShown: false }} /><View style={[styles.pad, { paddingTop: insets.top + 60 }]}><Skeleton height={500} /></View></View>;
+    return <View style={[styles.root, styles.rootState]} {...forceDark}><Stack.Screen options={{ headerShown: false }} /><View style={[styles.pad, { paddingTop: insets.top + 60 }]}><Skeleton height={500} /></View></View>;
   }
   if (!group || !story) {
     return (
-      <View style={styles.root} {...forceDark}>
+      <View style={[styles.root, styles.rootState]} {...forceDark}>
         <Stack.Screen options={{ headerShown: false }} />
         <StateView title="Story indisponível" description="Ele pode ter expirado (stories duram 24 h)." actionLabel="Voltar" onAction={close} />
       </View>
@@ -279,38 +282,38 @@ export default function StoryViewer() {
         <View style={styles.who}>
           <Pressable style={styles.author} onPress={() => router.push({ pathname: '/u/[username]', params: { username: group.author.username } })} accessibilityRole="link">
             <Avatar name={group.author.displayName} url={group.author.avatarUrl} seed={group.author.id} size={34} />
-            <Text variant="bodyStrong" style={styles.shadow}>{mine ? 'Seu story' : group.author.username}</Text>
+            <Text variant="bodyStrong" style={[styles.onPhoto, styles.shadow]}>{mine ? 'Seu story' : group.author.username}</Text>
             {!mine && group.author.level >= 7 ? <LevelBadge level={group.author.level} /> : null}
-            <Text variant="mono" style={[styles.dim, styles.shadow]}>{formatRelative(story.createdAt)}</Text>
+            <Text variant="mono" style={[styles.onPhoto, styles.dim, styles.shadow]}>{formatRelative(story.createdAt)}</Text>
           </Pressable>
           <Pressable onPress={close} style={styles.close} accessibilityRole="button" accessibilityLabel="Fechar" hitSlop={10}>
-            <X size={24} color={colors.text} />
+            <X size={24} color={night.text} />
           </Pressable>
         </View>
         {story.event ? (
           <Pressable style={styles.event} onPress={() => router.push({ pathname: '/event/[id]', params: { id: story.event!.id } })} accessibilityRole="link">
-            <MapPin size={13} color={colors.text} />
-            <Text variant="caption" numberOfLines={1}>{story.event.title}</Text>
+            <MapPin size={13} color={night.text} />
+            <Text variant="caption" numberOfLines={1} style={styles.onPhoto}>{story.event.title}</Text>
           </Pressable>
         ) : null}
       </View>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + spacing.lg }]} pointerEvents="box-none">
-        {story.caption ? <Text variant="body" style={[styles.caption, styles.shadow]}>{story.caption}</Text> : null}
+        {story.caption ? <Text variant="body" style={[styles.onPhoto, styles.caption, styles.shadow]}>{story.caption}</Text> : null}
         {mine ? (
           <View style={styles.ownRow}>
             <Pressable style={styles.pill} onPress={openViewers} accessibilityRole="button">
-              <Eye size={16} color={colors.text} />
-              <Text variant="bodyStrong">{story.views ?? 0} {story.views === 1 ? 'visualização' : 'visualizações'}</Text>
+              <Eye size={16} color={night.text} />
+              <Text variant="bodyStrong" style={styles.onPhoto}>{story.views ?? 0} {story.views === 1 ? 'visualização' : 'visualizações'}</Text>
               {story.likes ? (
                 <>
                   <Heart size={14} color={colors.accentPink} fill={colors.accentPink} />
-                  <Text variant="bodyStrong">{story.likes}</Text>
+                  <Text variant="bodyStrong" style={styles.onPhoto}>{story.likes}</Text>
                 </>
               ) : null}
             </Pressable>
             <Pressable style={styles.pill} onPress={() => { paused.current = true; setConfirm(true); }} accessibilityRole="button" accessibilityLabel="Apagar story">
-              <Trash2 size={16} color={colors.text} />
+              <Trash2 size={16} color={night.text} />
             </Pressable>
           </View>
         ) : (
@@ -340,12 +343,12 @@ export default function StoryViewer() {
             />
             {reply.trim() ? (
               <Pressable onPress={sendReply} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Enviar resposta">
-                <SendHorizontal size={22} color={colors.text} />
+                <SendHorizontal size={22} color={night.text} />
               </Pressable>
             ) : (
               <Pressable onPress={toggleLike} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel={liked ? 'Descurtir story' : 'Curtir story'} accessibilityState={{ selected: liked }}>
                 <Animated.View style={heartStyle}>
-                  <Heart size={26} color={liked ? colors.accentPink : colors.text} fill={liked ? colors.accentPink : 'transparent'} />
+                  <Heart size={26} color={liked ? colors.accentPink : night.text} fill={liked ? colors.accentPink : 'transparent'} />
                 </Animated.View>
               </Pressable>
             )}
@@ -385,6 +388,9 @@ const styles = StyleSheet.create({
   reactText: { fontSize: 30, lineHeight: 36 },
   spinner: { position: 'absolute', top: '50%', alignSelf: 'center' },
   root: { flex: 1, backgroundColor: '#000' },
+  onPhoto: { color: night.text },
+  // carregando/indisponível no app instalado: sem foto, segue o tema (na web o forceDark já deixa escuro)
+  rootState: Platform.OS === 'web' ? {} : { backgroundColor: colors.background },
   pad: { padding: spacing.lg },
   taps: { flexDirection: 'row' },
   tapLeft: { flex: 1 },
@@ -392,7 +398,7 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: spacing.md, gap: spacing.sm },
   bars: { flexDirection: 'row', gap: 4 },
   bar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' },
-  barFill: { height: 3, backgroundColor: colors.text },
+  barFill: { height: 3, backgroundColor: night.text },
   who: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   author: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
   dim: { color: 'rgba(255,255,255,0.75)' },
@@ -404,7 +410,7 @@ const styles = StyleSheet.create({
   ownRow: { flexDirection: 'row', gap: spacing.sm },
   pill: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.55)' },
   replyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  replyInput: { outlineStyle: 'none' as never, flex: 1, minHeight: 46, paddingHorizontal: spacing.lg, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)', color: colors.text, fontSize: 16, backgroundColor: 'rgba(0,0,0,0.25)' },
+  replyInput: { outlineStyle: 'none' as never, flex: 1, minHeight: 46, paddingHorizontal: spacing.lg, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)', color: night.text, fontSize: 16, backgroundColor: 'rgba(0,0,0,0.25)' },
   iconBtn: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
   sheet: { maxHeight: '60%', padding: spacing.lg, gap: spacing.md, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, backgroundColor: colors.surface },

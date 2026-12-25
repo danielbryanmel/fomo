@@ -7,6 +7,7 @@
 import { useImperativeHandle, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import MapView, { Marker, type MapStyleElement } from 'react-native-maps';
+import { nativeMode } from '@/theme';
 import { LiveVenuePin } from './LiveVenuePin';
 import { MapPin } from './MapPin';
 import type { ExploreMapProps } from './ExploreMap.types';
@@ -51,8 +52,8 @@ export function ExploreMap({
       showsPointsOfInterests={false}
       toolbarEnabled={false}
       pitchEnabled={false}
-      userInterfaceStyle="dark"
-      customMapStyle={DARK_STYLE}
+      userInterfaceStyle={nativeMode}
+      customMapStyle={nativeMode === 'dark' ? DARK_STYLE : LIGHT_STYLE}
       mapPadding={{ top: topInset, bottom: bottomInset, left: 0, right: 0 }}
       accessibilityLabel="Mapa dos lugares"
     >
@@ -102,6 +103,11 @@ export function ExploreMap({
 }
 
 /** Estilo escuro discreto (Google Maps/Android). Ruas visíveis, POIs e rótulos de negócios ocultos. */
+/** Claro: o mapa padrão, sem o excesso de pontos de comércio (o FOMO mostra os seus). */
+const LIGHT_STYLE: MapStyleElement[] = [
+  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+];
 const DARK_STYLE: MapStyleElement[] = [
   { elementType: 'geometry', stylers: [{ color: '#121116' }] },
   { elementType: 'labels.text.fill', stylers: [{ color: '#7e7c86' }] },

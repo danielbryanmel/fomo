@@ -177,14 +177,14 @@ export default function SettingsScreen() {
           ) : null}
         </Appear>
 
-        {/* tema claro só existe na web (variáveis CSS); no app nativo as cores são fixas no escuro — o seletor não faria nada */}
-        {Platform.OS === 'web' ? <Appear index={3} style={styles.group}>
+        <Appear index={3} style={styles.group}>
           <Text variant="mono" tone="muted">aparência</Text>
           <View style={styles.card}>
             <OptionGrid label="tema do app" options={THEMES} value={theme} onChange={(v) => { setTheme(v); setThemePref(v); }} />
             <Text variant="caption" tone="muted">Automático segue o tema do seu celular (claro de dia, noturno à noite, se ele estiver assim). Stories e câmera ficam sempre escuros, para a foto aparecer melhor.</Text>
+            {Platform.OS !== 'web' ? <Text variant="caption" tone="muted">No app, trocar o tema reabre a tela por um instante. No automático, a mudança do celular vale na próxima vez que você abrir o FOMO.</Text> : null}
           </View>
-        </Appear> : null}
+        </Appear>
 
         <Appear index={3} style={styles.group}>
           <Text variant="mono" tone="muted">notificações</Text>

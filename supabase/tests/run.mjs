@@ -608,6 +608,69 @@ await db.query("update check_ins set created_at = created_at + interval '4 hours
 ok('push: convite personalizado', !!pi && /lembrou de você$/.test(pi.title) && /não é cobrança/.test(pi.body) && pi.image === '/push/bora.png');
 await as(B, "select remove_push_subscription('https://fcm.googleapis.com/fcm/send/abc')");
 ok('push: dono remove a própria inscrição', (await db.query('select count(*)::int n from push_subscriptions where user_id = $1', [B])).rows[0].n === 0);
+// ── R8 · push no app instalado (token da Expo na mesma tabela; mesmas regras de quem recebe)
+{
+  const TK = 'ExponentPushToken[abcDEF123_-xyz789]';
+  ok('push nativo: token fora do formato da Expo é recusado', !!(await fails(B, "select save_native_push_token('https://fcm.googleapis.com/x', 'android')"))
+    && !!(await fails(B, "select save_native_push_token('ExponentPushToken[a]', 'android')")));
+  ok('push nativo: plataforma inválida é recusada', !!(await fails(B, `select save_native_push_token('${TK}', 'web')`)));
+  ok('push nativo: sem login não cadastra', !!(await fails('anon', `select save_native_push_token('${TK}', 'android')`)));
+  await as(B, `select save_native_push_token('${TK}', 'android')`);
+  await as(B, `select save_native_push_token('${TK}', 'android')`);
+  const mine = (await as(B, 'select kind, platform, endpoint from push_subscriptions')).rows;
+  ok('push nativo: um registro por aparelho, visível só para o dono (tipo e plataforma, sem chave)', mine.length === 1 && mine[0].kind === 'expo'
+    && mine[0].platform === 'android' && (await as(A, 'select count(*)::int n from push_subscriptions')).rows[0].n === 0
+    && !!(await fails(B, 'select p256dh from push_subscriptions')));
+  ok('push nativo: banco recusa token com chave web ou endpoint web marcado como app', !!(await fails(null,
+    `insert into push_subscriptions (user_id, endpoint, kind, platform, p256dh, auth) values ('${B}', 'ExponentPushToken[zzzzzzzzzz]', 'expo', 'ios', 'k', 'a')`))
+    && !!(await fails(null, `insert into push_subscriptions (user_id, endpoint, kind, platform) values ('${B}', 'https://fcm.googleapis.com/fcm/send/q', 'expo', 'ios')`)));
+  // quem só tem o app entra nas regras de quem recebe: notificação vira item da fila
+  await db.query("delete from push_queue where user_id = $1", [B]);
+  await db.query("insert into notifications (user_id, actor_id, type) values ($1, $2, 'follow')", [B, A]);
+  ok('push nativo: notificação de quem só tem o app entra na fila', (await db.query("select count(*)::int n from push_queue where user_id = $1 and sent_at is null", [B])).rows[0].n === 1);
+  const oldClaim = (await db.query('select * from push_claim(50)')).rows;
+  ok('push nativo: a Edge Function antiga (push_claim) não recebe tokens do app', oldClaim.every((r) => !r.endpoint.startsWith('Expo')));
+  await db.query("update push_queue set attempts = 0 where user_id = $1", [B]);
+  const claim = (await db.query('select * from push_claim_all(50)')).rows.filter((r) => r.endpoint === TK);
+  ok('push nativo: push_claim_all entrega tipo e plataforma junto com título, texto e link', claim.length === 1 && claim[0].kind === 'expo'
+    && claim[0].platform === 'android' && /começou a te seguir/.test(claim[0].title) && claim[0].url.startsWith('/'));
+  const sub = claim[0].sub_id;
+  ok('push nativo: cliente não chama claim/done/recibos nem lê os recibos', !!(await fails(B, 'select * from push_claim_all(1)'))
+    && !!(await fails(B, "select push_done_all('{}', '{}', '{}', '{}')")) && !!(await fails(B, 'select * from push_receipts_due(1)'))
+    && !!(await fails(B, "select push_receipts_done('{}', '{}')")) && !!(await fails(B, 'select * from push_tickets')));
+  ok('push nativo: service_role pode despachar', (await one(null, `select bool_and(has_function_privilege('service_role', f, 'execute')) b from unnest(array[
+    'public.push_claim_all(int)', 'public.push_done_all(bigint[], uuid[], uuid[], uuid[], text[], uuid[])', 'public.push_receipts_due(int)',
+    'public.push_receipts_done(text[], text[])']::text[]) f`)).b === true);
+  await db.query("select push_done_all($1, '{}', $2, '{}', $3, $2)", [[claim[0].queue_id], [sub], ['tk-1']]);
+  ok('push nativo: entregue marca a fila e guarda o recibo a conferir', (await db.query('select sent_at from push_queue where id = $1', [claim[0].queue_id])).rows[0].sent_at !== null
+    && (await db.query("select count(*)::int n from push_tickets where id = 'tk-1'")).rows[0].n === 1);
+  ok('push nativo: recibo só fica "a conferir" depois de 15 min', (await db.query('select * from push_receipts_due(10)')).rows.length === 0);
+  await db.query("update push_tickets set created_at = now() - interval '20 minutes' where id = 'tk-1'");
+  ok('push nativo: recibo maduro aparece para conferência', (await db.query('select id from push_receipts_due(10)')).rows.map((r) => r.id).join() === 'tk-1');
+  ok('push nativo: listas de recibo desencontradas são recusadas', /ticket_mismatch/.test(await fails(null, "select push_done_all('{}', '{}', '{}', '{}', array['a','b'], array[$1]::uuid[])", [sub]) ?? ''));
+  for (let i = 0; i < 9; i++) await db.query("select push_done_all('{}', '{}', '{}', $1)", [[sub]]);
+  ok('push nativo: 9 falhas seguidas ainda mantêm o token', (await db.query('select failures from push_subscriptions where id = $1', [sub])).rows[0]?.failures === 9);
+  await db.query("select push_done_all('{}', '{}', $1, '{}')", [[sub]]);
+  ok('push nativo: uma entrega boa zera as falhas', (await db.query('select failures from push_subscriptions where id = $1', [sub])).rows[0]?.failures === 0);
+  for (let i = 0; i < 10; i++) await db.query("select push_done_all('{}', '{}', '{}', $1)", [[sub]]);
+  ok('push nativo: 10 falhas seguidas apagam o token (e os recibos dele)', (await db.query('select count(*)::int n from push_subscriptions where id = $1', [sub])).rows[0].n === 0
+    && (await db.query("select count(*)::int n from push_tickets where id = 'tk-1'")).rows[0].n === 0);
+  // DeviceNotRegistered no recibo: token sai
+  await as(B, `select save_native_push_token('${TK}', 'ios')`);
+  const sub2 = (await db.query('select id from push_subscriptions where endpoint = $1', [TK])).rows[0].id;
+  await db.query("select push_done_all('{}', '{}', $1, '{}', array['tk-2'], $1)", [[sub2]]);
+  await db.query("select push_receipts_done('{}', array['tk-2'])");
+  ok('push nativo: recibo "DeviceNotRegistered" apaga o token', (await db.query('select count(*)::int n from push_subscriptions where id = $1', [sub2])).rows[0].n === 0);
+  // mesmo aparelho, outra conta: o token passa para quem entrou agora
+  await as(B, `select save_native_push_token('${TK}', 'android')`);
+  await as(A, `select save_native_push_token('${TK}', 'android')`);
+  ok('push nativo: trocou de conta no aparelho, o token muda de dono', (await db.query('select user_id from push_subscriptions where endpoint = $1', [TK])).rows[0].user_id === A
+    && (await as(B, 'select count(*)::int n from push_subscriptions')).rows[0].n === 0);
+  await as(A, `select remove_push_subscription('${TK}')`);
+  ok('push nativo: dono desliga e o token sai (mesma função da web)', (await db.query('select count(*)::int n from push_subscriptions where endpoint = $1', [TK])).rows[0].n === 0);
+  await db.query("delete from push_queue where user_id = $1", [B]);
+  await db.query("delete from notifications where user_id = $1 and type = 'follow' and actor_id = $2", [B, A]);
+}
 const trayB = (await one(B, 'select stories_tray() t')).t;
 ok('demo social: pessoa real vê stories dos demo que segue', trayB.filter((g) => g.author.is_demo).length >= 4 && trayB.every((g) => g.stories.every((s) => new Date(s.expiresAt) > new Date())));
 ok('demo social: presença do Baile aparece (≥3)', (await one(B, 'select event_presence($1) p', [BAILE])).p.count >= 3);
@@ -1178,7 +1241,7 @@ const GATED_RPC = ['add_place', 'add_to_group_chat', 'check_in', 'create_group',
   'submit_live_report', 'vote_poll'];
 const EXEMPT_RPC = ['accept_terms', 'answer_invite', 'decide_base_place', 'arrived_home', 'change_username', 'claim_invite', 'claim_profile',
   'delete_highlight', 'delete_my_account', 'leave_conversation', 'leave_venue', 'log_app_event', 'moderate_event', 'moderate_venue', 'remove_push_subscription',
-  'report_client_error', 'respond_group', 'save_highlight', 'save_push_subscription', 'set_discreet_mode', 'set_nearby',
+  'report_client_error', 'respond_group', 'save_highlight', 'save_native_push_token', 'save_push_subscription', 'set_discreet_mode', 'set_nearby',
   'set_preferences', 'set_pronoun', 'set_push_nudges', 'set_usage_metrics', 'toggle_story_like', 'view_story'];
 const READ_RPC = ['base_places_review_queue', 'base_places_review_summary', 'beta_metrics', 'conversation_info', 'event_friends', 'event_going', 'event_presence', 'events_in_bounds', 'feed',
   'founder_spots', 'group_json', 'group_locations_json', 'hall_of_fame', 'hall_showcase', 'inbox', 'live_status', 'my_groups',
