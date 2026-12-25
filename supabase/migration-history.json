@@ -55,8 +55,9 @@
     "20261220000200_amigos_agora.sql": { "prod": "20261224005226", "sha": "742bfc5137f4efd4020e518c83c24b0d" },
     "20261220000300_private_exec_hardening.sql": { "prod": "20261224005257", "sha": "48ab7a803e240da5914aa0efadc92137" },
     "20261221000100_profile_privacy.sql": { "prod": "20261224002214", "sha": "645a7bf15b077b9e040e099c6a543143" },
-    "20261224000100_base_places.sql": { "prod": null },
-    "20261225000100_saved_venues.sql": { "prod": null }
+    "20261224000100_base_places.sql": { "prod": null, "fomo_dev": "20261224002954" },
+    "20261225000100_saved_venues.sql": { "prod": null },
+    "20261226000100_base_places_revisao.sql": { "prod": null, "fomo_dev": "20261224200726" }
   },
   "prodOnly": {
     "20261122220436": "seed_config: dados de configuração, hoje em supabase/seed.sql",

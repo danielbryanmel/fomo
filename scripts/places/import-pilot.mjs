@@ -64,6 +64,7 @@ export function qualityFlags(r) {
   if (norm(r.nome).length < 3) f.push('nome_curto');
   if (/\b(ltda|eireli|epp)\b/.test(norm(r.nome)) || /\d{2}\.?\d{3}\.?\d{3}/.test(r.nome ?? '')) f.push('nome_de_empresa');
   if (r.nome && r.nome === r.nome.toUpperCase() && /[A-Z]{4}/.test(r.nome)) f.push('nome_em_maiusculas');
+  if (NAO_NOTURNO.test(norm(r.nome)) && !NOTURNO.test(norm(r.nome))) f.push('nome_nao_noturno');
   if (r.cat === 'music_venue') f.push('confirmar_musica_ao_vivo');
   if (r.cat === 'nightlife_venue' || r.cat === 'alcoholic_beverage_venue') f.push('categoria_generica');
   if (r.confidence < 0.7) f.push('confianca_baixa');
@@ -73,7 +74,12 @@ export function qualityFlags(r) {
   if (lic.some((l) => !LICENSES.has(l))) f.push('licenca_nao_permitida');
   return f;
 }
-const GRAVE = new Set(['coordenada_fora_de_sp', 'nome_curto', 'nome_de_empresa', 'licenca_nao_permitida', 'sem_fonte']);
+const GRAVE = new Set(['coordenada_fora_de_sp', 'nome_curto', 'nome_de_empresa', 'nome_nao_noturno', 'licenca_nao_permitida', 'sem_fonte']);
+// B3 (revisão do centro, 24/12): ~10% dos candidatos centrais não eram lugar de noite (lanchonete, agência, chaveiro, órgão
+// público, escola...). Nome desse tipo SEM nenhuma palavra de noite vai para revisão humana, não para o mapa.
+// Adega, tabacaria e espetaria NÃO entram aqui: na periferia de SP são, muitas vezes, o rolê de verdade.
+export const NAO_NOTURNO = /\b(lanchonete|lanches|restaurante|mercado|minimercado|supermercado|padaria|panificadora|igreja|escola|faculdade|academia|associacao|treinamentos?|chaveiro|agencia|travel|turismo|hotel|motel|coral|consultoria|advocacia|clinica|farmacia|oficina|estacionamento|lava rapido|auto pecas|sucos?)\b/;
+export const NOTURNO = /\b(bar|boteco|botequim|pub|chopp|chope|choperia|cervejaria|cerveja|beer|club|clube|balada|samba|pagode|lounge|drinks?|karaoke|videoke|rock|jazz|forro|disco|danceteria|music|musica|show|night)\b/;
 
 /**
  * Deduplica e classifica. Regras (ordem):
@@ -84,9 +90,10 @@ const GRAVE = new Set(['coordenada_fora_de_sp', 'nome_curto', 'nome_de_empresa',
  *  4. outro candidato a ≤ 60 m com nome ≥ 0,85 → duplicate_internal do de maior confiança;
  *  5. regra de qualidade grave → needs_review; senão candidate.
  */
-export function classify(overture, venues, { release, batchId = randomUUID() } = {}) {
+export function classify(overture, venues, { release, batchId = randomUUID(), idFor = () => randomUUID() } = {}) {
   const rows = [], sources = [], excluded = [];
   const seen = new Map(); // external_id → row (o mesmo id duas vezes no arquivo)
+  const cep = (v) => { if (!v) return null; const m = String(v).match(/\d{5}-?\d{3}/); return m ? m[0] : String(v).length <= 20 ? String(v) : null; };
   const sorted = [...overture].sort((a, b) => b.confidence - a.confidence || String(a.id).localeCompare(String(b.id)));
   for (const r of sorted) {
     if (!KIND[r.cat]) continue; // fora do escopo desta fase (ex.: restaurante)
@@ -94,9 +101,11 @@ export function classify(overture, venues, { release, batchId = randomUUID() } =
     const a = firstAddr(r);
     const flags = qualityFlags(r);
     const row = {
-      id: randomUUID(), batch_id: batchId, provider: 'overture', external_id: r.id, name: String(r.nome ?? '').slice(0, 200),
+      id: idFor(r.id), batch_id: batchId, provider: 'overture', external_id: r.id, name: String(r.nome ?? '').slice(0, 200),
       source_category: r.cat, fomo_kind: KIND[r.cat], confidence: Number(r.confidence.toFixed(4)), latitude: r.lat, longitude: r.lon,
-      address: a.freeform ? String(a.freeform).slice(0, 300) : null, locality: a.locality ?? null, postcode: a.postcode ?? null,
+      address: a.freeform ? String(a.freeform).slice(0, 300) : null, locality: a.locality ? String(a.locality).slice(0, 120) : null,
+      // CEP: o Overture às vezes junta vários; fica o primeiro no formato brasileiro, ou nada (nunca derruba a importação)
+      postcode: cep(a.postcode),
       websites: arr(r.sites), phones: arr(r.telefones), socials: arr(r.redes), release, last_seen_release: release,
       status: 'candidate', matched_venue_id: null, duplicate_of: null, match_score: null, match_reason: null, review_flags: flags,
     };
