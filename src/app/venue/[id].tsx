@@ -98,7 +98,7 @@ export default function VenueScreen() {
         <VenueNowBlock venueId={v.id} />
 
         {isMod ? (
-          <Text variant="caption" tone="muted" onPress={() => void takeDown()} accessibilityRole="button" style={{ textDecorationLine: 'underline' }}>
+          <Text variant="caption" tone="muted" onPress={() => void takeDown()} accessibilityRole="button" style={{ textDecorationLine: 'underline', minHeight: 44, paddingVertical: spacing.sm }}>
             Moderação: tirar este lugar do mapa (lugar errado, duplicado ou bobagem)
           </Text>
         ) : null}

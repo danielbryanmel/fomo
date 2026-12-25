@@ -129,6 +129,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, minHeight: 48,
     borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginVertical: spacing.md,
   },
-  input: { flex: 1, color: colors.text, fontSize: 16, outlineStyle: 'none' as never, paddingVertical: spacing.sm },
+  input: { flex: 1, color: colors.text, fontSize: 16, outlineStyle: 'none' as never, paddingVertical: spacing.sm, minHeight: 44 },
   count: { marginBottom: spacing.sm },
 });

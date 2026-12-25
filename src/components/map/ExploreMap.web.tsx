@@ -159,7 +159,9 @@ function liveVenueHtml({ v, view }: LiveVenueItem, selected: boolean) {
     ? `<div class="fomo-pin-halo" style="left:-7px;top:-7px;width:${d + 14}px;height:${d + 14}px;background:${fill}"></div>` : '';
   const dot = `width:${d}px;height:${d}px;background:${fill};border:${ring};opacity:${spec.opacity};display:flex;align-items:center;justify-content:center;`;
   const state = live
-    ? `<b style="color:${heat ? heat.ink : colors.text}">${esc(liveTitle(view))}</b><i>${esc(ageLabel(view.ageMin))}</i>` : '';
+    ? ` <b style="color:${heat ? heat.ink : colors.text}">${esc(liveTitle(view))}</b> <i>${esc(ageLabel(view.ageMin))}</i>` : '';
+  // espaços entre nome, estado e idade: o rótulo é flex (não aparecem), mas o texto lido vira "Nome Cheio há 5 min"
+  // e bate com o nome falado (WCAG 2.5.3, axe label-content-name-mismatch)
   return `<div class="d" style="${dot}">${halo}${glyphSvg(g, ink, Math.round(d * 0.56), 2.2)}</div><div class="fomo-pin-label${selected ? ' sel' : ''}"><span class="n">${esc(v.name)}</span>${state}</div>`;
 }
 
@@ -191,6 +193,12 @@ function circle(p: GeoPoint, meters: number): GeoJSON.FeatureCollection {
 }
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+
+/** Pin clicável: papel e nome no elemento que recebe o clique (o MapLibre só põe "Map marker" se faltar). */
+function markerButton(el: HTMLElement, label: string) {
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', label);
+}
 
 /** Cores cruas da camada de base (a pintura do MapLibre não lê variáveis CSS). */
 const baseColors = (mode: 'dark' | 'light') => {
@@ -336,8 +344,8 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       inner.className = 'fomo-pin-wrap';
       inner.style.animationDelay = `${Math.min(markers.current.size, 12) * 35}ms`;
       inner.innerHTML = pinHtml(e, isSel, founder);
-      inner.setAttribute('role', 'button');
-      inner.setAttribute('aria-label', `${e.title}${e.live?.crowd ? `, lotação ${e.live.crowd} de 4` : ''}`);
+      // o invólucro recebe o clique, então ele é o botão com nome (sem isso o MapLibre põe "Map marker" nele)
+      markerButton(el, `${e.title}${e.live?.crowd ? `, lotação ${e.live.crowd} de 4` : ''}`);
       el.appendChild(inner);
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -381,7 +389,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
         if (cur.key !== key) {
           el.className = cls;
           el.innerHTML = liveVenueHtml(it, isSel);
-          el.setAttribute('aria-label', liveA11y(it.v.name, view));
+          cur.m.getElement().setAttribute('aria-label', liveA11y(it.v.name, view));
           cur.key = key;
         }
         cur.m.getElement().style.zIndex = z;
@@ -391,8 +399,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       const inner = document.createElement('div');
       inner.className = cls;
       inner.innerHTML = liveVenueHtml(it, isSel);
-      inner.setAttribute('role', 'button');
-      inner.setAttribute('aria-label', liveA11y(it.v.name, view));
+      markerButton(el, liveA11y(it.v.name, view));
       inner.setAttribute('data-kind', it.v.kind);
       inner.style.animation = `fomoPinIn .45s cubic-bezier(.2,1.4,.4,1) ${Math.min(i, 14) * 25}ms both`;
       el.appendChild(inner);
@@ -436,6 +443,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
         el.className = 'fomo-venue';
         el.style.display = 'flex';
         el.innerHTML = `<i></i>`;
+        markerButton(el, `${p.name}, lugar da base, ainda não confirmado`);
         baseDom.current.set(p.id, new maplibregl.Marker({ element: el, anchor: 'left', offset: [-10, 0] }).setLngLat([p.lon, p.lat]).addTo(map));
       }
       for (const [id, m] of baseDom.current) if (!keep.has(id)) { m.remove(); baseDom.current.delete(id); }
@@ -460,6 +468,7 @@ export function ExploreMap({ ref, initialRegion, events, selectedId, onSelect, o
       const el = document.createElement('div');
       el.className = 'fomo-user';
       el.setAttribute('aria-label', 'Você está aqui');
+      el.setAttribute('role', 'img'); // não é clicável: sem isso o MapLibre o declara botão
       userMarker.current = new maplibregl.Marker({ element: el }).setLngLat([u.longitude, u.latitude]).addTo(map);
     } else userMarker.current.setLngLat([u.longitude, u.latitude]);
     if (ready.current) (map.getSource('accuracy') as GeoJSONSource | undefined)?.setData(acc && acc > 25 ? circle(u, Math.min(acc, 5000)) : EMPTY);

@@ -38,7 +38,7 @@ jobs:
       # R1.1: cache da consulta por área (só reaproveita com filtros, origem, área e idade compatíveis)
       - run: node --experimental-strip-types --test scripts/area-cache.test.mjs
       # Acessibilidade: regras da varredura de 24/12 (imagens, barras de progresso, switch, rosa em texto, folha do mapa)
-      - run: node --test scripts/a11y.test.mjs
+      - run: node --test scripts/a11y.test.mjs scripts/a11y-alvos.test.mjs
       # Primeira experiência: mapa vazio honesto, introdução sem atividade inventada
       - run: node --experimental-strip-types --test scripts/primeira-experiencia.test.mjs
       # R2a: presença em sequência (leitura reaproveitada, encadeamento, trava de toque duplo)
@@ -93,3 +93,29 @@ jobs:
           EXPO_PUBLIC_SUPABASE_ANON_KEY: chave_anon_falsa
           CI: 1
       - run: node scripts/verify-bundle.mjs dist dev
+
+  telas:
+    name: Telas (axe, alvos de 44 px, rolagem lateral) — 25 telas × 360/390/768 × 2 temas
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: npm ci --no-audit --no-fund
+      # build de laboratório: dados de demonstração locais, sem Supabase nenhum (nada de produção nem de fomo-dev)
+      - run: npx expo export -p web --output-dir /tmp/dist-lab
+        env: { EXPO_PUBLIC_LAB: '1', EXPO_PUBLIC_SUPABASE_URL: '', EXPO_PUBLIC_SUPABASE_ANON_KEY: '', EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '', EXPO_OFFLINE: '1', CI: '1' }
+      - run: npm i --prefix /tmp/axe axe-core@4.14.1 --no-audit --no-fund
+      - run: pip install playwright==1.63.0
+      - name: Varredura (usa o Chrome do runner)
+        run: |
+          node scripts/lab/servir.mjs /tmp/dist-lab 8780 &
+          sleep 2
+          python scripts/lab/varredura.py 8780 /tmp/varredura 360,390,768 dark,light
+      - name: Catraca (falha se piorar)
+        run: python scripts/lab/varredura-limites.py /tmp/varredura/varredura.json

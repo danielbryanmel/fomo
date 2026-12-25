@@ -1,7 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { MapPin } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { ToggleRow } from '@/components/form/ToggleRow';
 import { Button, Chip, Screen, Text, useToast } from '@/components/ui';
 import { readOnce } from '@/features/location/useLocation';
 import { CATEGORY_OPTIONS, markPrefsAsked, STYLE_OPTIONS } from '@/features/prefs';
@@ -98,17 +99,15 @@ export default function PreferencesScreen() {
         </View>
       </View>
 
-      <View style={styles.near}>
-        <MapPin size={22} color={colors.accentPink} />
-        <View style={styles.flex}>
-          <Text variant="bodyStrong">Rolê perto de você</Text>
-          <Text variant="caption" tone="secondary">
-            Um aviso por noite quando tiver rolê acontecendo a até 3 km. Guardamos só uma localização aproximada (cerca de 1 km), e você desliga quando quiser.
-          </Text>
-        </View>
-        <Switch value={nearby} disabled={locBusy} onValueChange={(v) => void onNearby(v)} accessibilityLabel="Avisar de rolê perto de mim"
-          trackColor={{ true: colors.accentPink, false: colors.surfaceRaised }} {...(Platform.OS === 'web' ? { activeThumbColor: colors.text } : {})} />
-      </View>
+      <ToggleRow
+        icon={<MapPin size={22} color={colors.accentPink} />}
+        label="Rolê perto de você"
+        description="Um aviso por noite quando tiver rolê acontecendo a até 3 km. Guardamos só uma localização aproximada (cerca de 1 km), e você desliga quando quiser."
+        value={nearby}
+        disabled={locBusy}
+        onChange={(v) => void onNearby(v)}
+        bordered
+      />
 
       <View style={styles.actions}>
         <Button label="Salvar" fullWidth loading={busy} onPress={() => void save()} />
@@ -123,7 +122,6 @@ const styles = StyleSheet.create({
   head: { gap: spacing.sm },
   block: { gap: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  near: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   flex: { flex: 1, gap: 4 },
   actions: { gap: spacing.sm },
 });

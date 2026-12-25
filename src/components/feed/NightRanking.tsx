@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 6 },
   pos: { width: 28, fontSize: 15, fontWeight: '800', color: colors.textSecondary },
   flex: { flex: 1, minWidth: 0 },
-  hall: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: spacing.sm, marginTop: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  hall: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: spacing.sm, marginTop: 2, minHeight: 44, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   heat: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
   heatText: { fontSize: 11, fontWeight: '700' },
 });
