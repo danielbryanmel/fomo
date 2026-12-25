@@ -49,7 +49,14 @@ de 100 telas sem violação séria do axe.
 2. **Cadeia B × #10/#26** em `scripts/rollback.test.mjs`, `scripts/schema-diff.test.mjs`, `supabase/migration-history.json`:
    listas de migração. Resolução correta: 1.1 com as versões de produção; pendentes = B2, R4, B3 (ver commit
    "Integração: B3" no #23).
-3. Nenhum conflito entre #29, #30, #31, #32, #33, #34 e a cadeia R.
+3. **#33 e #34 × #17** em `src/app/venue/[id].tsx` (e #33 em `ci.yml`/`ExploreMap.web.tsx` com #29): os dois foram
+   feitos sobre a ficha antiga. Resolução (commit no #23): ficar com a ficha do R3, reaplicar `minHeight: 44` no link de
+   moderação (`styles.underline`) e o `headerRight` com `VenueHeaderActions`; no CI e no mapa, manter as duas partes.
+4. Nenhum conflito entre #29, #30, #31, #32 e a cadeia R.
+
+**Verificação da integração completa (25/12, depois de somar #32, #33 e #34):** `tsc` ok; 238/238 testes de scripts
+(em série) + 8/8 da busca na base; 544/544 testes do banco; build ok; varredura de 150 telas (25 rotas × 360/390/768 ×
+2 temas) com 0 problemas na catraca; axe completo no mapa sem violações.
 
 ## Ordem definitiva
 
