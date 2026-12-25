@@ -4,6 +4,7 @@ import { distanceM } from '@/lib/geo';
 import type { LiveVenuesResult, Venue, VenueFriendsNow, VenueNow, VenueTag } from '@/types/domain';
 import type { VenuesRepository } from '../types';
 import { friendlyError, toCategory, toEventView } from './mappers';
+import { okIfDuplicate } from './duplicate';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const sb = () => requireSupabase();
@@ -83,7 +84,7 @@ export const venuesRepo: VenuesRepository = {
     if (!me) throw new Error('Entre na sua conta para salvar lugares.');
     const del = await sb().from('saved_venues').delete().eq('user_id', me).eq('venue_id', venueId).select('venue_id');
     if ((del.data ?? []).length) return false;
-    check(await sb().from('saved_venues').insert({ user_id: me, venue_id: venueId }));
+    okIfDuplicate(await sb().from('saved_venues').insert({ user_id: me, venue_id: venueId }), friendlyError);
     return true;
   },
   async credit(venueId) {
