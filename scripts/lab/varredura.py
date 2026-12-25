@@ -11,7 +11,9 @@ AXE = open('/tmp/axe/node_modules/axe-core/axe.min.js').read()
 VENUE = '1ee51640-4e9a-5c44-a77d-2fec2a6f8d14'
 ROTAS = ['/', '/feed', '/saved', '/profile', '/publish', '/aqui', f'/venue/{VENUE}', '/event/e-1', '/checkin/e-1',
          '/report/e-1', '/u/lia.noturna', '/notifications', '/messages', '/people', '/settings', '/preferencias',
-         '/hall', '/memories', '/convidar', '/suggest', '/legal', '/feedback', '/group/g-1', '/onboarding', '/design-system']
+         '/hall', '/memories', '/convidar', '/suggest', '/legal', '/feedback', '/group/g-1', '/onboarding', '/design-system',
+         # telas que estavam fora da varredura (sprint RC)
+         '/excluir-conta', '/compose', '/group/new', '/messages/new-group', '/reputation', '/retrospectiva', '/story/new']
 
 def init(t): return f"localStorage.setItem('fomo.onboarding.v1','done');localStorage.setItem('fomo.intro.v1','1');localStorage.setItem('fomo.theme.v1','{t}');"
 AXE_JS = """async()=>{const r=await axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21aa','best-practice']});
