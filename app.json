@@ -13,7 +13,10 @@
       "bundleIdentifier": "app.fomo.mobile",
       "associatedDomains": [
         "applinks:fomo-ten-tau.vercel.app"
-      ]
+      ],
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "app.fomo.mobile",
