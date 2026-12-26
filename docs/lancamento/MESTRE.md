@@ -1,4 +1,6 @@
-# FOMO 2.0 — Documento mestre de lançamento (25/12/2026)
+# FOMO 2.0 — Documento mestre de lançamento (25/12/2026, atualizado na R8)
+
+Auditoria P0/P1/P2 com evidência: `AUDITORIA-LANCAMENTO.md`. Roteiros de build, push em aparelho, beta e primeira noite: `PREPARACAO-NATIVO-BETA.md`.
 
 Níveis de validação usados aqui (do mais fraco ao mais forte):
 **C** código · **A** teste automatizado · **L** testado localmente (laboratório) · **P** testado em Preview ·
@@ -12,7 +14,7 @@ Até hoje nada passou de **L**: o Preview não abre a partir das sessões do Cla
 | Cadastro, login, sessão | C A | não testados de ponta a ponta (exigem conta real; o Claude não digita senhas) |
 | Recuperação de senha (código por e-mail) | C | **depende de SMTP próprio**: o envio padrão do Supabase não serve para usuários de fora do time |
 | Termos no servidor | C A L | aceite exigido antes de publicar/registrar presença |
-| Excluir conta | C A L | tela nova (#36); função de servidor em produção com 6 testes; fotos em melhor esforço |
+| Excluir conta | C A L | tela (#36) + página pública sem login (R8, exigência da Play; testada num build do fomo-dev); função de servidor em produção com 6 testes; fotos em melhor esforço |
 | Mapa vivo, pins, filtros, cache por área | C A L | 192 telas sem problema; desempenho medido só com CPU simulada |
 | Base de lugares (8.771) | C A L | só no Preview (#30); 0 no fomo-dev (falta segredo); revisão humana não feita |
 | Busca (curados + base) | C A L | #32 |
@@ -23,16 +25,22 @@ Até hoje nada passou de **L**: o Preview não abre a partir das sessões do Cla
 | Mensagens, grupos, notificações | C A L | limite de mensagens preparado (#37, migração) |
 | Moderação (lugares, base, conteúdo) | C A L | fila da base só no fomo-dev |
 | Analytics | C A | eventos de compartilhar dependem da migração RC |
-| PWA (instalar, push web) | C L | push no iPhone só com o PWA instalado |
+| PWA (instalar, push web) | C L U | push web **funcionando em produção**: 9 pushes na semana, 9 entregues (25/12); no iPhone só com o PWA instalado |
 | App nativo | C A | pacotes Android/iOS compilam no CI; nenhum build da EAS |
+| Push no app instalado (R8, #38) | C A | 20 testes no banco + 10 de envio/cliente + `deno check`; migração **não aplicada**; fomo-dev sem a função de envio |
+| Tema claro/escuro no app (R8, #38) | C A | segue o sistema; `tokens.ts` testado de verdade no Node com Platform/Appearance simulados; sem aparelho |
+| Laboratório · conta nova (R8, #38) | A L | 66 telas na varredura do CI (integração); achou 2 defeitos, corrigidos |
+| Textos legais em fonte única (R8, #38) | C A | `texts.ts` = texto aceito; testes contra divergência |
 
 ## 2. Pendências técnicas
-1. Push nativo (`expo-notifications`, tokens, envio no `push-dispatch`) — não iniciado.
+1. ~~Push nativo~~ — feito na R8 (#38), falta aparelho (ver `PREPARACAO-NATIVO-BETA.md` §3).
 2. Camada de base e busca na base no mapa nativo (`react-native-maps`) — só web.
-3. Tema escolhido não persiste no nativo.
-4. Textos legais em dois lugares (`texts.ts` e `legal.tsx`): unificar.
+3. ~~Tema no nativo~~ — feito na R8 (#38): segue o sistema; trocar recarrega o app.
+4. ~~Textos legais em dois lugares~~ — feito na R8 (#38).
 5. Aposentar o gerador de base do piloto (B2c) depois do #28.
-6. Cenário "conta nova" no laboratório, para a varredura cobrir estados vazios.
+6. ~~Cenário "conta nova"~~ — feito na R8 (#38), no CI da integração.
+7. Montar o envio de push no fomo-dev (função + segredos de desenvolvimento), com OK do Richard.
+8. Limpeza periódica de capas órfãs no bucket `event-covers`.
 
 ## 3. Pendências operacionais (👤 Richard)
 | # | Ação | Destrava |
@@ -42,7 +50,7 @@ Até hoje nada passou de **L**: o Preview não abre a partir das sessões do Cla
 | 3 | SMTP próprio no Supabase (ex.: provedor com plano grátis) | recuperação de senha e confirmação de e-mail para todos |
 | 4 | Ligar "leaked password protection" no Auth (se o plano permitir) | advisor de segurança |
 | 5 | Backup (seção 7) | recuperação de desastre |
-| 6 | Conta Expo + `eas init` | builds nativos |
+| 6 | Conta Expo + `eas init`; Firebase (FCM v1) e chave APNs na EAS | builds nativos e push no app |
 | 7 | Apple Developer (US$ 99/ano) e Google Play (US$ 25 uma vez) | lojas — **decisão de custo** (regra atual: custo zero) |
 | 8 | Domínio definitivo (hoje `fomo-ten-tau.vercel.app`) | links universais e marca |
 | 9 | Abrir o Preview no celular e testar | sair do nível L |
@@ -56,6 +64,7 @@ Até hoje nada passou de **L**: o Preview não abre a partir das sessões do Cla
 | 3 | `20261226000100_base_places_revisao` | #28 | aplicada |
 | 4 | `20261227000100_app_events_share` | #36 | — |
 | 5 | `20261228000100_seguranca_r7` | #37 | — |
+| 6 | `20261229000100_push_nativo` | #38 | — (aplicar **antes** de publicar a nova `push-dispatch`) |
 Procedimento: `schema-diff --expect` → retrato antes → `apply_migration` (MCP) → retrato depois → `--verify-compact` → manifesto.
 
 ## 5. Dependências de credenciais
@@ -95,7 +104,8 @@ Procedimento: `schema-diff --expect` → retrato antes → `apply_migration` (MC
 
 ## 9. Checklist de publicação nas lojas
 - [ ] Conta Expo, `eas init`, builds internos (Android APK/AAB, iOS TestFlight)
-- [ ] Push nativo implementado e testado
+- [x] Push nativo implementado (R8) · [ ] testado em aparelho
+- [ ] Android: teste fechado com ≥ 12 testadores por 14 dias seguidos (conta pessoal nova; confirmado em 25/12)
 - [ ] Links universais publicados (arquivos gerados com as credenciais) e testados
 - [ ] Ícones, splash e capturas de loja (iPhone 6,7"/6,5", Android)
 - [ ] Política de privacidade em URL pública; formulário de dados (Google) e "nutrition labels" (Apple)

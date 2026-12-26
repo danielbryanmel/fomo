@@ -33,6 +33,9 @@ de 100 telas sem violação séria do axe.
 | 31 | web-tablet | #22 | 768 px sem rolagem lateral | irmão |
 | 33 | a11y-alvos | #31 | 44 px, interruptores, pins, catraca de telas no CI | **novo** |
 | 34 | ficha-acoes | #26 | salvar/compartilhar na ficha, Chamar a galera | **novo** |
+| 36 | rc-fechamento | #34 | excluir conta, eas.json, eventos de compartilhar (migração RC) | sprint RC |
+| 37 | r7-seguranca | #36 | limite de mensagens (migração R7), @ do convite, links universais | R7 |
+| 38 | r8-legal-lab | #37 | push no app (migração R8), tema nativo, conta nova, textos legais, exclusão pública | R8 |
 | 30 | b3-base-estatica-cidade | #22 | `base.json` + crédito Overture | Preview do fomo-dev |
 | 32 | base-busca | #30 | busca na base, leitura segura | **novo** |
 | 9 | b2-base-importada | 1.1-ao-vivo | estrutura da base (migração B2) | cadeia B |
@@ -64,12 +67,19 @@ de 100 telas sem violação séria do axe.
 2. **Cadeia R**: #13 → #14 → #15 → #16 → #17 (resolver conflito na ficha) → #19 → #20 → #22.
 3. **Irmãos sem migração**: #27 → #29 → #31 → #33 → #24 → #25.
 4. **#26** (R4) + aplicar `saved_venues` em produção (com aprovação) → **#34**.
+   Depois: **#36** (+ `app_events_share`) → **#37** (+ `seguranca_r7`) → **#38** (+ `push_nativo`, e só então publicar a
+   `push-dispatch` nova). Depois que #33 e #38 estiverem na `main`, levar junto o passo "Varredura conta nova" do job
+   Telas (hoje só no `ci.yml` da integração, commit 9c8c3a4).
 5. **Cadeia B**: #9 → #21 → #28 (resolver listas de migração) + aplicar B2 e B3 em produção (com aprovação).
    Sem a importação no fomo-dev e a revisão humana, B2/B3 em produção ficam vazias — não há risco, mas também não há ganho.
 6. **#30 → #32** só depois da decisão de servir a base em produção (o app passa a mostrar 8,7 mil lugares "segundo a base").
 7. Docs: #18, #6, este PR.
 
 Cada passo: CI verde no PR, Preview aberto num celular de verdade, e só então o próximo.
+
+**Verificação da integração com a R8 (25/12, noite):** `tsc` ok; 259/259 testes de scripts (em série); banco
+574/574 no PGlite e 574/574 em PostgreSQL real; 192 telas com 0 problemas na catraca; conta nova 66 telas, 0
+problemas; `deno check` da `push-dispatch`; exportação Android/iOS ok.
 
 ## Duplicidades e funcionalidades incompletas
 

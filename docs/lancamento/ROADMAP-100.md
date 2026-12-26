@@ -51,3 +51,25 @@ Mesma metodologia; "Aplicativo nativo" passa a ser frente própria (antes estava
 | Preparação para lançamento | 46 | 52 | exclusão de conta, documento mestre, checklists, backup e reversão definidos |
 | Aplicativo nativo | (≈20) | 30 | eas.json, pacotes compilam no CI, links universais/App Links prontos; sem build real |
 | **Geral** | **~57** | **~59** | |
+
+## Atualização R8 (25/12, noite)
+
+Mesma metodologia. Código sem aparelho ou sem uso real continua limitado: o push e o tema nativo estão em **C A**, não em **D**.
+
+| Frente | R7 | R8 | Justificativa |
+| --- | ---: | ---: | --- |
+| Fundação técnica | 79 | 80 | `deno check` da função no CI; conta nova no CI; banco 574/574 em PGlite e PostgreSQL real |
+| Design system | 63 | 63 | — |
+| Mapa | 77 | 77 | mapa nativo acompanha o tema (sem aparelho) |
+| Presença e check-in | 57 | 57 | — (0 check-ins e 0 relatos reais na última semana) |
+| Ficha dos lugares | 43 | 43 | — |
+| Feed e social | 44 | 45 | card do ano sem check-in corrigido (estava em produção); estados vazios cobertos |
+| Base de lugares | 58 | 58 | bloqueada pelo segredo |
+| Acessibilidade | 75 | 76 | 66 telas de conta nova na catraca; link de 21 px corrigido |
+| Validação com usuários | 6 | 6 | nenhuma |
+| Preparação para lançamento | 52 | 55 | auditoria P0/P1/P2 com evidência; exclusão pública (Play); texto legal único; roteiros de build/beta/noite; regra dos 14 dias da Play |
+| Aplicativo nativo | 30 | 38 | push no app (C A), tema claro/escuro, criptografia isenta; ainda nenhum build |
+| **Geral** | **~59** | **~60** | |
+
+**Sprints restantes: continuam 6.** Novidade de calendário: se o Android for pela Play com conta pessoal, o beta precisa
+durar **pelo menos 14 dias** com ≥ 12 testadores na faixa fechada. Esse é um piso de tempo que código não encurta.
