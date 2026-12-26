@@ -74,3 +74,11 @@ test('balão da minha mensagem: texto e horário com textOnAccent nos dois temas
   assert.doesNotMatch(m, /rgba\(|'#[0-9a-fA-F]{3,8}'/, 'sem cor solta na conversa');
   assert.match(m, /time: \{ fontSize: typeScale\.label/);
 });
+
+test('R8: /excluir-conta é também a página pública de exclusão (Google Play): sem login explica e oferece e-mail', () => {
+  const s = read('src/app/excluir-conta.tsx');
+  assert.match(s, /\) : auth\.status === 'mock' \? \(\s*<Text variant="caption" tone="muted">Modo demonstração/, '"modo demonstração" só no modo demonstração');
+  assert.match(s, /Para excluir, entre na sua conta/);
+  assert.match(s, /router\.push\('\/login'\)/);
+  assert.match(s, /mailto:\$\{LEGAL_OWNER\.email\}/);
+});
