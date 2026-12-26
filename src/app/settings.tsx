@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { BarChart3, Bug, Camera, ChevronRight, EyeOff, FileText, Heart, Lock, LogOut, MapPinned, ShieldCheck, UserPlus } from 'lucide-react-native';
+import { BarChart3, Bug, Camera, ChevronRight, EyeOff, FileText, Heart, Lock, LogOut, MapPinned, ShieldCheck, UserPlus, Trash2 } from 'lucide-react-native';
 import { inviteFriends } from '@/lib/invite';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -182,6 +182,7 @@ export default function SettingsScreen() {
           <View style={styles.card}>
             <OptionGrid label="tema do app" options={THEMES} value={theme} onChange={(v) => { setTheme(v); setThemePref(v); }} />
             <Text variant="caption" tone="muted">Automático segue o tema do seu celular (claro de dia, noturno à noite, se ele estiver assim). Stories e câmera ficam sempre escuros, para a foto aparecer melhor.</Text>
+            {Platform.OS !== 'web' ? <Text variant="caption" tone="muted">No app, trocar o tema reabre a tela por um instante. No automático, a mudança do celular vale na próxima vez que você abrir o FOMO.</Text> : null}
           </View>
         </Appear>
 
@@ -207,6 +208,9 @@ export default function SettingsScreen() {
         <Appear index={4} style={styles.group}>
           <Text variant="mono" tone="muted">sobre</Text>
           <LinkRow icon={<FileText size={18} color={colors.textSecondary} />} label="Termos de uso e privacidade" hint="O que você aceita e o que fazemos com seus dados" onPress={() => router.push('/legal')} />
+          {auth.status === 'ready' ? (
+            <LinkRow icon={<Trash2 size={18} color={colors.danger} />} label="Excluir conta" hint="Apaga seu perfil e tudo o que é seu, para sempre" onPress={() => router.push('/excluir-conta')} />
+          ) : null}
         </Appear>
 
         {auth.status === 'ready' ? (
@@ -302,7 +306,7 @@ function UsernameChanger({ username, left, onChanged }: { username: string; left
 }
 
 const uStyles = StyleSheet.create({
-  pill: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
+  pill: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: 6, minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
   box: { alignSelf: 'stretch', gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   row: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
 });

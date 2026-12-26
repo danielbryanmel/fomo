@@ -1,5 +1,5 @@
 import { DarkTheme, type ErrorBoundaryProps, router, Stack, ThemeProvider, type Theme, usePathname } from 'expo-router';
-import { syncPush } from '@/features/push/webPush';
+import { syncPush, usePushOpen } from '@/features/push/push';
 import { isSupabaseConfigured } from '@/config/env';
 import { LaunchIntro } from '@/components/brand/LaunchIntro';
 import { useEffect } from 'react';
@@ -13,6 +13,7 @@ import { WebFrame } from '@/components/web/WebFrame';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider } from '@/components/ui';
@@ -22,7 +23,7 @@ import { EnvBadge } from '@/components/EnvBadge';
 import { captureReferrerFromUrl } from '@/features/invite';
 import { InstallBanner } from '@/components/ui/InstallBanner';
 import { UpdateBanner } from '@/components/ui/UpdateBanner';
-import { colors, installTheme, useThemeMode } from '@/theme';
+import { colors, installTheme, minTouch, nativeMode, radius, useThemeMode } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 installGlobalErrorHandlers();
@@ -69,6 +70,7 @@ function RouteTracker() {
 
 const navigationTheme: Theme = {
   ...DarkTheme,
+  dark: Platform.OS === 'web' || nativeMode === 'dark',
   colors: {
     ...DarkTheme.colors,
     primary: colors.accentPink,
@@ -80,9 +82,18 @@ const navigationTheme: Theme = {
   },
 };
 
+/** App instalado: o fundo da janela (atrás das telas, em transições e no teclado) acompanha o tema da abertura. */
+function NativeWindowBackground() {
+  useEffect(() => {
+    if (Platform.OS !== 'web') void SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
+  }, []);
+  return null;
+}
+
 function PushSync() {
   // renova a inscrição de push no servidor a cada abertura (troca de conta, renovação do navegador)
   useEffect(() => { if (isSupabaseConfigured) void syncPush(); }, []);
+  usePushOpen(); // app instalado: toque na notificação abre a tela certa (web: o service worker cuida)
   return null;
 }
 
@@ -164,6 +175,7 @@ export default function RootLayout() {
           <UpdateBanner />
           <InstallBanner />
           <PushSync />
+          <NativeWindowBackground />
           <ConsentHost />
           <EnvBadge />
           <LaunchIntro />
@@ -182,11 +194,12 @@ function HeaderBack({ canGoBack }: { canGoBack: boolean }) {
       onPress={() => (canGoBack ? router.back() : router.replace('/'))}
       accessibilityRole="button"
       accessibilityLabel={canGoBack ? 'Voltar' : 'Ir para o início'}
-      hitSlop={10}
       scaleTo={0.88}
+      dataSet={{ focusring: '1' }}
+      // A11y: 44 px de verdade (antes 38 + hitSlop, que a web ignora); fundo do tema (o branco 6% sumia no tema claro)
       style={{
-        width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: colors.border, marginLeft: Platform.OS === 'web' ? 12 : 0,
+        width: minTouch, height: minTouch, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.borderSubtle, marginLeft: Platform.OS === 'web' ? 12 : 0,
       }}
     >
       <ChevronLeft size={22} color={colors.text} style={{ marginLeft: -2 }} />

@@ -29,7 +29,8 @@ export function FollowButton({ userId, onDone }: { userId: string; onDone?: (sta
   }
   if (state === 'accepted') return <Button label="Seguindo" variant="secondary" disabled onPress={() => {}} />;
   if (state === 'pending') return <Button label="Pedido enviado" variant="secondary" disabled onPress={() => {}} />;
-  return <Button label="Seguir" icon={<UserPlus size={15} color={colors.text} />} loading={state === 'busy'} onPress={follow} />;
+  // Auditoria visual: "Seguir" em rosa (×2–3 por tela) competia com a ação principal; rosa fica para o que move a noite
+  return <Button label="Seguir" variant="secondary" icon={<UserPlus size={15} color={colors.text} />} loading={state === 'busy'} onPress={follow} />;
 }
 
 /** Faixa horizontal "Pessoas que você talvez conheça" (feed). Some se não houver sugestões. */
@@ -42,7 +43,7 @@ export function SuggestionsStrip() {
     <View style={styles.root}>
       <View style={styles.head}>
         <Text variant="mono" tone="muted" style={styles.flex}>pessoas que você talvez conheça</Text>
-        <Pressable onPress={() => router.push('/people')} hitSlop={8} accessibilityRole="link"><Text variant="mono" tone="primary">ver todas</Text></Pressable>
+        <Pressable onPress={() => router.push('/people')} accessibilityRole="link" style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}><Text variant="mono" tone="primary">ver todas</Text></Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.wrap}>
         {items.map((s, i) => (
@@ -73,5 +74,6 @@ const styles = StyleSheet.create({
   row: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   card: { width: 156, alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface },
   who: { alignItems: 'center', gap: 4, alignSelf: 'stretch' },
-  dismiss: { position: 'absolute', top: 8, right: 8, zIndex: 2, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  // 44 px de área de toque (visual igual: ícone pequeno no canto)
+  dismiss: { position: 'absolute', top: 0, right: 0, zIndex: 2, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

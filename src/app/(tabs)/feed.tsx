@@ -8,6 +8,7 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'r
 import { PostCard, PostCardSkeleton } from '@/components/post/PostCard';
 import { NightRanking } from '@/components/feed/NightRanking';
 import { YearPromo } from '@/components/feed/YearPromo';
+import { FeedNow } from '@/features/feed/FeedNow';
 import { SuggestionsStrip } from '@/components/profile/Suggestions';
 import { StoriesTray } from '@/components/story/StoriesTray';
 import { NotificationBell, Screen, ScreenHeader, StateView, TextTabs } from '@/components/ui';
@@ -72,17 +73,16 @@ export default function FeedScreen() {
               title="Feed"
               trailing={
                 <View style={styles.headerBtns}>
-                  <IconButton variant="filled" label="Buscar pessoas" icon={<UserSearch size={19} color={colors.text} />} onPress={() => router.push('/people')} />
-                  <IconButton variant="filled" label="Mensagens" icon={<MessageCircleMore size={19} color={colors.text} />} onPress={() => router.push('/messages')} />
+                  <IconButton variant="glass" label="Buscar pessoas" icon={<UserSearch size={19} color={colors.text} />} onPress={() => router.push('/people')} />
+                  <IconButton variant="glass" label="Mensagens" icon={<MessageCircleMore size={19} color={colors.text} />} onPress={() => router.push('/messages')} />
                   <NotificationBell />
                 </View>
               }
             />
+            {/* R5: o que está acontecendo agora vem primeiro; ranking, retrospectiva e sugestões vão para o fim */}
+            <FeedNow />
             <StoriesTray />
             <TextTabs tabs={TABS} value={tab} onChange={setTab} />
-            {new Date().getMonth() === 11 ? <YearPromo /> : null}
-            <NightRanking />
-            <SuggestionsStrip />
           </View>
         }
         onEndReached={feed.loadMore}
@@ -115,7 +115,15 @@ export default function FeedScreen() {
             />
           )
         }
-        ListFooterComponent={feed.loadingMore ? <ActivityIndicator color={colors.accentPink} style={styles.footer} /> : undefined}
+        ListFooterComponent={
+          <View style={styles.extras}>
+            {feed.loadingMore ? <ActivityIndicator color={colors.accentPink} style={styles.footer} /> : null}
+            {/* secundário: descoberta de pessoas e destaques (somem sozinhos quando não há dado) */}
+            <SuggestionsStrip />
+            <NightRanking />
+            {new Date().getMonth() === 11 ? <YearPromo /> : null}
+          </View>
+        }
       />
     </Screen>
   );
@@ -128,4 +136,5 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: spacing.sm },
   gap: { gap: spacing.md },
   footer: { marginVertical: spacing.lg },
+  extras: { gap: spacing.lg, marginTop: spacing.xl },
 });

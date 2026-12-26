@@ -6,11 +6,17 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#0A0A0C",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.fomo.mobile"
+      "bundleIdentifier": "app.fomo.mobile",
+      "associatedDomains": [
+        "applinks:fomo-ten-tau.vercel.app"
+      ],
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "app.fomo.mobile",
@@ -23,6 +29,43 @@
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": [
         "android.permission.ACCESS_BACKGROUND_LOCATION"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "fomo-ten-tau.vercel.app",
+              "pathPrefix": "/venue/"
+            },
+            {
+              "scheme": "https",
+              "host": "fomo-ten-tau.vercel.app",
+              "pathPrefix": "/event/"
+            },
+            {
+              "scheme": "https",
+              "host": "fomo-ten-tau.vercel.app",
+              "pathPrefix": "/convite/"
+            },
+            {
+              "scheme": "https",
+              "host": "fomo-ten-tau.vercel.app",
+              "pathPrefix": "/u/"
+            },
+            {
+              "scheme": "https",
+              "host": "fomo-ten-tau.vercel.app",
+              "pathPrefix": "/post/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
       ]
     },
     "web": {
@@ -65,7 +108,15 @@
           "microphonePermission": false
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#E0338F",
+          "defaultChannel": "default"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -10,6 +10,8 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   style?: StyleProp<ViewStyle>;
   /** Escala no toque (padrão 0.96). */
   scaleTo?: number;
+  /** Atributos data-* na web (ex.: { focusring: '1' } liga o anel de foco do teclado). */
+  dataSet?: Record<string, string>;
 };
 
 /**

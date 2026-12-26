@@ -1,0 +1,300 @@
+{
+ "antes-390-dark": {
+  "mapa": {
+   "vh": 844,
+   "tablist": false,
+   "tabs": 4,
+   "tabLabelFs": [
+    "11px"
+   ],
+   "plusBg": null,
+   "known": {
+    "n": 25,
+    "sizes": [
+     22
+    ]
+   },
+   "live": {
+    "n": 5,
+    "sizes": [
+     30
+    ]
+   },
+   "chip": "Agora · 5",
+   "ticker": "5 lugares com relato agora nesta área. Ver lista",
+   "cardsCut": [
+    {
+     "t": "Espaço Unimed",
+     "cut": false
+    },
+    {
+     "t": "Caixote Bar",
+     "cut": false
+    },
+    {
+     "t": "Boca de Ouro",
+     "cut": false
+    },
+    {
+     "t": "Bec Bar",
+     "cut": false
+    },
+    {
+     "t": "Backyard (255 Food & Booze)",
+     "cut": true
+    }
+   ]
+  },
+  "folha": {
+   "searchTop": 520,
+   "barTop": 844,
+   "visibleSheet": 324
+  },
+  "axe": [
+   {
+    "id": "aria-required-attr",
+    "n": 3,
+    "t": [
+     ".r-1ylenci",
+     "div:nth-child(2) > .css-g5y9jx[aria-label=\"Bottom Sheet\"][role=\"slider\"]",
+     ".r-1sp51qo"
+    ]
+   },
+   {
+    "id": "aria-required-parent",
+    "n": 4,
+    "t": [
+     "div[aria-label=\"Explorar\"]",
+     "div[aria-label=\"Feed\"]",
+     "div[aria-label=\"Quero ir\"]"
+    ]
+   },
+   {
+    "id": "nested-interactive",
+    "n": 1,
+    "t": [
+     "div:nth-child(2) > .css-g5y9jx[aria-label=\"Bottom Sheet\"][role=\"slider\"]"
+    ]
+   }
+  ],
+  "z12": {
+   "n": 20,
+   "sizes": [
+    22
+   ]
+  },
+  "z14": {
+   "n": 0,
+   "sizes": []
+  },
+  "folhaVazia": {
+   "searchTop": 520,
+   "barTop": 844,
+   "visibleSheet": 324
+  },
+  "lugarAxe": [
+   {
+    "id": "aria-required-attr",
+    "n": 3,
+    "t": [
+     ".r-1ylenci",
+     "div:nth-child(2) > .css-g5y9jx[aria-label=\"Bottom Sheet\"][role=\"slider\"]",
+     ".r-1sp51qo"
+    ]
+   },
+   {
+    "id": "aria-required-parent",
+    "n": 4,
+    "t": [
+     "div[aria-label=\"Explorar\"]",
+     "div[aria-label=\"Feed\"]",
+     "div[aria-label=\"Quero ir\"]"
+    ]
+   },
+   {
+    "id": "nested-interactive",
+    "n": 1,
+    "t": [
+     "div:nth-child(2) > .css-g5y9jx[aria-label=\"Bottom Sheet\"][role=\"slider\"]"
+    ]
+   }
+  ],
+  "listaAxe": [
+   {
+    "id": "aria-required-attr",
+    "n": 3,
+    "t": [
+     ".r-1ylenci",
+     "div:nth-child(2) > .css-g5y9jx[aria-label=\"Bottom Sheet\"][role=\"slider\"]",
+     ".r-1sp51qo"
+    ]
+   },
+   {
+    "id": "aria-required-parent",
+    "n": 4,
+    "t": [
+     "div[aria-label=\"Explorar\"]",
+     "div[aria-label=\"Feed\"]",
+     "div[aria-label=\"Quero ir\"]"
+    ]
+   },
+   {
+    "id": "color-contrast",
+    "n": 1,
+    "t": [
+     "-13awgt0 > .r-dnmrzs.r-1udbk01.r-3s2u2q:nth-child(2) > .css-1jxf684:nth-child(1)"
+    ]
+   },
+   {
+    "id": "nested-interactive",
+    "n": 1,
+    "t": [
+     "div:nth-child(2) > .css-g5y9jx[aria-label=\"Bottom Sheet\"][role=\"slider\"]"
+    ]
+   }
+  ],
+  "consultas": {
+   "arrastesCurtos": {
+    "moves": 6,
+    "calls": 0
+   },
+   "depoisDeUmLongo": {
+    "moves": 7,
+    "calls": 0
+   }
+  }
+ },
+ "depois-390-dark": {
+  "mapa": {
+   "vh": 844,
+   "tablist": true,
+   "tabs": 5,
+   "tabLabelFs": [
+    "12px"
+   ],
+   "plusBg": null,
+   "known": {
+    "n": 26,
+    "sizes": [
+     10
+    ]
+   },
+   "live": {
+    "n": 5,
+    "sizes": [
+     30
+    ]
+   },
+   "chip": "Agora",
+   "ticker": "5 lugares com relato agora nesta área. Ver lista",
+   "cardsCut": [
+    {
+     "t": "Espaço Unimed",
+     "cut": false
+    },
+    {
+     "t": "Caixote Bar",
+     "cut": false
+    },
+    {
+     "t": "Boca de Ouro",
+     "cut": false
+    },
+    {
+     "t": "Bec Bar",
+     "cut": false
+    },
+    {
+     "t": "Backyard (255 Food & Booze)",
+     "cut": false
+    }
+   ]
+  },
+  "folha": {
+   "searchTop": 512,
+   "barTop": 772,
+   "visibleSheet": 260
+  },
+  "axe": [
+   {
+    "id": "aria-required-attr",
+    "n": 3,
+    "t": [
+     ".r-1ylenci",
+     "div:nth-child(2) > .css-g5y9jx[aria-label=\"Bottom Sheet\"][role=\"slider\"]",
+     ".r-1sp51qo"
+    ]
+   },
+   {
+    "id": "nested-interactive",
+    "n": 1,
+    "t": [
+     "div:nth-child(2) > .css-g5y9jx[aria-label=\"Bottom Sheet\"][role=\"slider\"]"
+    ]
+   }
+  ],
+  "z12": {
+   "n": 26,
+   "sizes": [
+    10
+   ]
+  },
+  "z14": {
+   "n": 26,
+   "sizes": [
+    22
+   ]
+  },
+  "folhaVazia": {
+   "searchTop": 584,
+   "barTop": 772,
+   "visibleSheet": 188
+  },
+  "lugarAxe": [
+   {
+    "id": "aria-required-attr",
+    "n": 3,
+    "t": [
+     ".r-1ylenci",
+     "div:nth-child(2) > .css-g5y9jx[aria-label=\"Bottom Sheet\"][role=\"slider\"]",
+     ".r-1sp51qo"
+    ]
+   },
+   {
+    "id": "nested-interactive",
+    "n": 1,
+    "t": [
+     "div:nth-child(2) > .css-g5y9jx[aria-label=\"Bottom Sheet\"][role=\"slider\"]"
+    ]
+   }
+  ],
+  "listaAxe": [
+   {
+    "id": "aria-required-attr",
+    "n": 3,
+    "t": [
+     ".r-1ylenci",
+     "div:nth-child(2) > .css-g5y9jx[aria-label=\"Bottom Sheet\"][role=\"slider\"]",
+     ".r-1sp51qo"
+    ]
+   },
+   {
+    "id": "nested-interactive",
+    "n": 1,
+    "t": [
+     "div:nth-child(2) > .css-g5y9jx[aria-label=\"Bottom Sheet\"][role=\"slider\"]"
+    ]
+   }
+  ],
+  "consultas": {
+   "arrastesCurtos": {
+    "moves": 6,
+    "calls": 0
+   },
+   "depoisDeUmLongo": {
+    "moves": 7,
+    "calls": 1
+   }
+  }
+ }
+}

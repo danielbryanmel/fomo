@@ -1,6 +1,8 @@
 import { introShownThisLaunch } from '@/components/brand/LaunchIntro';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
+import { onLiveChanged } from '@/features/live/liveEvents';
+import { canReuse, originKey, type AreaResult } from '@/features/explore/areaCache';
 import { compareLive, venueLiveView, type LiveLimits, type VenueLiveView } from '@/features/live/freshness';
 import { regionToBounds, type Region } from '@/lib/geo';
 import { repositories } from '@/repositories';
@@ -18,7 +20,8 @@ const visible = () => (Platform.OS === 'web' ? typeof document === 'undefined' |
  * O servidor agrega e ordena; o app só reaplica a validade ao relógio de agora (app aberto por horas)
  * usando os limites e o relógio do próprio servidor.
  */
-export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: string | null, query: string) {
+/** `measure: false` para usos fora do mapa (ex.: Feed "Agora"): não registra `map_ready`, que mede só a abertura do mapa. */
+export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: string | null, query: string, { measure = true }: { measure?: boolean } = {}) {
   const [venues, setVenues] = useState<LiveVenue[]>([]);
   const [limits, setLimits] = useState<LiveLimits>({ ttlMin: 90, freshMin: 30 });
   const [offsetMs, setOffsetMs] = useState(0);
@@ -31,14 +34,21 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
   const t0 = useRef(Date.now());
   const measured = useRef(false);
 
-  const load = useCallback(async () => {
+  const last = useRef<AreaResult | null>(null);
+  const load = useCallback(async (force = false) => {
+    // R1.1: arraste pequeno dentro da área já consultada (e recente) não vai ao servidor
+    const viewport = regionToBounds(region);
+    const q = { chip, query, originKey: originKey(origin) };
+    if (!force && canReuse(last.current, viewport, q)) return;
     const id = ++req.current;
     setLoading(true);
     setError(null);
     try {
       const pad = { ...region, latitudeDelta: region.latitudeDelta * 1.2, longitudeDelta: region.longitudeDelta * 1.2 };
-      const r = await repositories.venues.liveInBounds({ bounds: regionToBounds(pad), origin, chip, query });
+      const bounds = regionToBounds(pad);
+      const r = await repositories.venues.liveInBounds({ bounds, origin, chip, query });
       if (id !== req.current) return;
+      last.current = { bounds, ...q, at: Date.now(), count: r.venues.length };
       const t = Date.now();
       const server = Date.parse(r.serverTime);
       setOffsetMs(Number.isNaN(server) ? 0 : server - t);
@@ -46,7 +56,7 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
       setVenues(r.venues);
       setNow(t);
       setLoadedAt(t);
-      if (!measured.current) {
+      if (measure && !measured.current) {
         measured.current = true;
         // Web: desde o início da navegação (inclui baixar o app pela rede do usuário); nativo: desde abrir a tela
         const ms = Platform.OS === 'web' && typeof performance !== 'undefined' ? Math.round(performance.now()) : t - t0.current;
@@ -57,7 +67,7 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
     } finally {
       if (id === req.current) setLoading(false);
     }
-  }, [region, origin, chip, query]);
+  }, [region, origin, chip, query, measure]);
 
   // primeira consulta na hora; as seguintes (arrastar o mapa, digitar) esperam 250 ms para não disparar várias
   const first = useRef(true);
@@ -74,14 +84,17 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
   // relógio local para idade e vencimento; consulta nova a cada minuto se a tela estiver à vista
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), TICK_MS);
-    const refresh = setInterval(() => { if (visible()) void load(); }, REFRESH_MS);
-    const onVisible = () => { if (visible()) { setNow(Date.now()); void load(); } };
+    const refresh = setInterval(() => { if (visible()) void load(true); }, REFRESH_MS);
+    const onVisible = () => { if (visible()) { setNow(Date.now()); void load(true); } };
     let sub: { remove: () => void } | null = null;
+    // R2a: relato aceito em outra tela → recarrega a área já (o mapa continua montado embaixo da pilha)
+    const offLive = onLiveChanged(() => { setNow(Date.now()); void load(true); });
     if (Platform.OS === 'web' && typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
     else sub = AppState.addEventListener('change', onVisible);
     return () => {
       clearInterval(tick);
       clearInterval(refresh);
+      offLive();
       if (Platform.OS === 'web' && typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
       sub?.remove();
     };
@@ -93,7 +106,7 @@ export function useLiveVenues(region: Region, origin: GeoPoint | null, chip: str
   );
   const liveCount = items.filter((i) => i.view.freshness !== 'none').length;
 
-  return { items, liveCount, loading, error, retry: load, loadedAt, now, offsetMs, limits };
+  return { items, liveCount, loading, error, retry: () => void load(true), loadedAt, now, offsetMs, limits };
 }
 
 /**

@@ -70,7 +70,7 @@ function Row({ it }: { it: HallEntry }) {
     <PressableScale scaleTo={0.98} onPress={() => router.push({ pathname: '/u/[username]', params: { username: it.username } })}
       accessibilityRole="link" accessibilityLabel={`${it.rank}º lugar, @${it.username}, ${level}, ${it.xp} XP no ano`}
       style={[styles.row, top && styles.rowTop]}>
-      <Text style={[styles.rank, it.rank === 1 && { color: colors.accentPink }]}>{it.rank}</Text>
+      <Text style={[styles.rank, it.rank === 1 && { color: colors.magentaInk }]}>{it.rank}</Text>
       <Avatar name={it.displayName} url={it.avatarUrl} seed={it.id} size={44} />
       <View style={styles.flex}>
         <Text variant="bodyStrong" numberOfLines={1}>{it.displayName}</Text>

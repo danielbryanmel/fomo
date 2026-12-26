@@ -4,6 +4,7 @@ import { distanceM } from '@/lib/geo';
 import type { LiveVenuesResult, Venue, VenueFriendsNow, VenueNow, VenueTag } from '@/types/domain';
 import type { VenuesRepository } from '../types';
 import { friendlyError, toCategory, toEventView } from './mappers';
+import { okIfDuplicate } from './duplicate';
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const sb = () => requireSupabase();
@@ -68,6 +69,23 @@ export const venuesRepo: VenuesRepository = {
       .gte('starts_at', new Date(Date.now() - 180 * 86400_000).toISOString())
       .order('starts_at', { ascending: false }).limit(60)) as Row[];
     return rows.map((r) => r.id as string);
+  },
+  async savedVenues() {
+    const me = (await sb().auth.getUser()).data.user?.id;
+    if (!me) return [];
+    const r = await sb().from('saved_venues').select('created_at, venue:venues(*, category:event_categories(*))').eq('user_id', me)
+      .order('created_at', { ascending: false }).limit(200);
+    // tabela ainda não existe neste banco (migração R4 pendente): recurso indisponível, sem erro na tela
+    if (r.error && /saved_venues|42P01|PGRST205/i.test(`${(r.error as { code?: string }).code ?? ''} ${r.error.message}`)) return null;
+    return (check(r) as Row[]).map((x) => x.venue).filter(Boolean).map(toVenue);
+  },
+  async toggleSavedVenue(venueId) {
+    const me = (await sb().auth.getUser()).data.user?.id;
+    if (!me) throw new Error('Entre na sua conta para salvar lugares.');
+    const del = await sb().from('saved_venues').delete().eq('user_id', me).eq('venue_id', venueId).select('venue_id');
+    if ((del.data ?? []).length) return false;
+    okIfDuplicate(await sb().from('saved_venues').insert({ user_id: me, venue_id: venueId }), friendlyError);
+    return true;
   },
   async credit(venueId) {
     const { data, error } = await sb().rpc('venue_credit', { p_venue: venueId });

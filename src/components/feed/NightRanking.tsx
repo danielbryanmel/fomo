@@ -31,7 +31,7 @@ export function NightRanking() {
         <Text variant="bodyStrong">Ontem à noite</Text>
         <Text tone="secondary" variant="caption" style={styles.flex}>· top {items.length}</Text>
         {canShare ? (
-          <Pressable onPress={() => setCard(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Compartilhar o top 3 no story">
+          <Pressable onPress={() => setCard(true)} style={{ width: 44, height: 44, margin: -13, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel="Compartilhar o top 3 no story">
             <Share2 size={17} color={colors.textSecondary} />
           </Pressable>
         ) : null}
@@ -46,7 +46,7 @@ export function NightRanking() {
             onPress={() => router.push({ pathname: '/event/[id]', params: { id: it.id } })}
             style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
           >
-            <Text style={[styles.pos, i === 0 && { color: colors.accentPink }]}>{MEDAL[i]}</Text>
+            <Text style={[styles.pos, i === 0 && { color: colors.magentaInk }]}>{MEDAL[i]}</Text>
             <View style={styles.flex}>
               <Text numberOfLines={1} variant="bodyStrong">{it.title}</Text>
               <Text numberOfLines={1} tone="secondary" variant="caption">
@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 6 },
   pos: { width: 28, fontSize: 15, fontWeight: '800', color: colors.textSecondary },
   flex: { flex: 1, minWidth: 0 },
-  hall: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: spacing.sm, marginTop: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  hall: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: spacing.sm, marginTop: 2, minHeight: 44, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   heat: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
   heatText: { fontSize: 11, fontWeight: '700' },
 });

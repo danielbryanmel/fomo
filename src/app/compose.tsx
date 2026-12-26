@@ -6,7 +6,8 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Camera, Check, ImagePlus, MapPin, X } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ToggleRow } from '@/components/form/ToggleRow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, ProgressBar, Text, useToast } from '@/components/ui';
 import { MAX_PHOTOS, pickFromLibrary, takePhoto } from '@/features/compose/photos';
@@ -171,7 +172,7 @@ export default function ComposeScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
             {photos.map((p, i) => (
               <View key={p.uri + i} style={styles.thumb}>
-                <Image source={{ uri: p.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                <Image accessibilityLabel="" source={{ uri: p.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
                 {i === 0 ? <View style={styles.coverTag}><Text variant="mono" style={{ fontSize: 9 }}>capa</Text></View> : null}
                 <Pressable onPress={() => setPhotos((list) => list.filter((_, j) => j !== i))} style={styles.remove} accessibilityRole="button" accessibilityLabel={`Remover foto ${i + 1}`}>
                   <X size={14} color={colors.text} />
@@ -255,13 +256,12 @@ export default function ComposeScreen() {
 
         {/* Presença */}
         {placeName ? (
-          <View style={styles.toggleRow}>
-            <View style={styles.flex}>
-              <Text variant="bodyStrong">Eu estive lá</Text>
-              <Text variant="caption" tone="muted">Aparece como "Disse que esteve" — não como presença confirmada.</Text>
-            </View>
-            <Switch value={declare} onValueChange={setDeclare} trackColor={{ true: colors.accentPink, false: colors.borderStrong }} thumbColor={colors.text} accessibilityLabel="Declarar que esteve lá" />
-          </View>
+          <View style={styles.toggleWrap}><ToggleRow
+            label="Eu estive lá"
+            description='Aparece como "Disse que esteve" — não como presença confirmada.'
+            value={declare}
+            onChange={setDeclare}
+          /></View>
         ) : null}
 
         {/* Visibilidade */}
@@ -299,8 +299,8 @@ const styles = StyleSheet.create({
   dayRow: { gap: spacing.sm, paddingRight: spacing.lg },
   root: { flex: 1, backgroundColor: colors.background },
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  roundBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  publish: { minWidth: 80, height: 40, alignItems: 'flex-end', justifyContent: 'center' },
+  roundBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  publish: { minWidth: 80, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
   flex: { flex: 1 },
   content: { gap: spacing.xl, paddingTop: spacing.md },
   emptyPhotos: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg },
@@ -316,10 +316,10 @@ const styles = StyleSheet.create({
   caption: { minHeight: 72, color: colors.text, fontSize: typography.body.fontSize, lineHeight: 22, textAlignVertical: 'top', paddingVertical: spacing.sm },
   section: { gap: spacing.sm, paddingHorizontal: spacing.lg },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: hitTarget, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  input: { flex: 1, color: colors.text, fontSize: typography.body.fontSize, paddingVertical: spacing.sm },
+  input: { flex: 1, color: colors.text, fontSize: typography.body.fontSize, paddingVertical: spacing.sm, minHeight: 44 },
   selectedPlace: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: hitTarget, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentPink },
   chips: { gap: spacing.sm },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginHorizontal: spacing.lg, padding: spacing.lg, borderRadius: radius.md, backgroundColor: colors.surface },
+  toggleWrap: { marginHorizontal: spacing.lg },
   note: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg },
 });

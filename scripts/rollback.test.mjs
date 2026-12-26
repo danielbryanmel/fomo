@@ -7,7 +7,7 @@ import { buildDb, changedKeys, snapshotDb } from './schema-diff.mjs';
 const mig = (f) => readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), 'utf8');
 const rb = (f) => readFileSync(new URL(`../supabase/rollback/${f.replace('.sql', '.rollback.sql')}`, import.meta.url), 'utf8');
 
-for (const f of ['20261207000100_terms_and_account_deletion.sql', '20261216000100_terms_gate.sql', '20261218000100_mapa_vivo.sql', '20261219000100_app_events_map_ready.sql', '20261219000200_venues_live_perf.sql', '20261219000300_app_events_optout.sql', '20261220000100_ao_vivo.sql', '20261220000200_amigos_agora.sql', '20261220000300_private_exec_hardening.sql', '20261221000100_profile_privacy.sql']) {
+for (const f of ['20261207000100_terms_and_account_deletion.sql', '20261216000100_terms_gate.sql', '20261218000100_mapa_vivo.sql', '20261219000100_app_events_map_ready.sql', '20261219000200_venues_live_perf.sql', '20261219000300_app_events_optout.sql', '20261220000100_ao_vivo.sql', '20261220000200_amigos_agora.sql', '20261220000300_private_exec_hardening.sql', '20261221000100_profile_privacy.sql', '20261224000100_base_places.sql', '20261225000100_saved_venues.sql', '20261226000100_base_places_revisao.sql', '20261227000100_app_events_share.sql', '20261228000100_seguranca_r7.sql', '20261229000100_push_nativo.sql']) {
   test(`rollback de ${f} volta ao estado anterior`, async () => {
     const db = await buildDb({ before: f });
     const antes = await snapshotDb(db);

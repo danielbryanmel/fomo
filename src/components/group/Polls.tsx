@@ -56,7 +56,7 @@ function PollCard({ poll, onVoted }: { poll: GroupPoll; onVoted: () => void }) {
             accessibilityRole="button" accessibilityState={{ selected: mine }} accessibilityLabel={`${o}, ${n} votos`}>
             <Bar pct={pct} mine={mine} />
             <Text variant="body" style={[styles.flex, n === leader && total > 0 && styles.lead]} numberOfLines={1}>{o}</Text>
-            <Text variant="mono" tone={mine ? 'primary' : 'muted'}>{total ? `${pct}%` : ''}</Text>
+            <Text variant="mono" tone={mine ? 'primary' : 'secondary'}>{total ? `${pct}%` : ''}</Text>
           </PressableScale>
         );
       })}

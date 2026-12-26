@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Appear } from '@/components/motion';
 import { Button, Screen, StateView, Text, useToast } from '@/components/ui';
-import { readPreciseOnce } from '@/features/location/useLocation';
+import { locationFailureReason, readPreciseFix } from '@/features/location/useLocation';
+import { rememberPresenceFix } from '@/features/presence/presenceFix';
 import { nearbyNightPlaces, searchPlaces, type OsmPlace } from '@/features/places/osm';
 import { distanceM } from '@/lib/geo';
 import { repositories } from '@/repositories';
@@ -23,7 +24,7 @@ export default function HereScreen() {
   const toast = useToast();
   const { de } = useLocalSearchParams<{ de?: string }>();
   const [me, setMe] = useState<GeoPoint | null>(null);
-  const [locState, setLocState] = useState<'loading' | 'ok' | 'denied'>('loading');
+  const [locState, setLocState] = useState<'loading' | 'ok' | 'denied' | 'unavailable'>('loading');
   const [events, setEvents] = useState<MapEvent[]>([]);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [osm, setOsm] = useState<OsmPlace[]>([]);
@@ -35,8 +36,12 @@ export default function HereScreen() {
 
   const locate = useCallback(async () => {
     setLocState('loading');
-    const p = await readPreciseOnce();
-    if (!p) return setLocState('denied');
+    const f = await readPreciseFix();
+    // primeira experiência: bloqueada × sem sinal pedem ações diferentes (antes, tudo era "precisamos da localização")
+    if (!f) return setLocState(await locationFailureReason());
+    const p = f.point;
+    // R2a: esta leitura vale para o relato logo depois do check-in (memória, 3 min), sem pedir a localização de novo
+    rememberPresenceFix(p, f.accuracyM);
     setMe(p);
     setLocState('ok');
     setLoading(true);
@@ -94,11 +99,15 @@ export default function HereScreen() {
     }
   }
 
-  if (locState === 'denied') {
+  if (locState === 'denied' || locState === 'unavailable') {
+    const denied = locState === 'denied';
     return (
       <Screen edges={['bottom']}>
-        <StateView icon={<MapPin size={26} color={colors.textSecondary} />} title="Precisamos da sua localização"
-          description="Para achar o rolê onde você está, libere a localização para o FOMO (nas configurações do navegador ou do celular) e tente de novo."
+        <StateView icon={<MapPin size={26} color={colors.textSecondary} />}
+          title={denied ? 'A localização está bloqueada' : 'Não deu para achar onde você está'}
+          description={denied
+            ? 'O "Tô aqui" confirma que você está no lugar com uma leitura da localização, só agora. Libere a localização para o FOMO nos ajustes do navegador ou do celular e tente de novo.'
+            : 'Confira se a localização (GPS) está ligada. Em lugar fechado, perto da porta costuma funcionar melhor.'}
           actionLabel="Tentar de novo" onAction={() => void locate()} />
       </Screen>
     );
@@ -128,7 +137,7 @@ export default function HereScreen() {
       </View>
 
       {locState === 'loading' || (loading && !list) ? (
-        <View style={styles.loading}><ActivityIndicator color={colors.accentPink} /><Text tone="secondary">Procurando o que tem por perto…</Text></View>
+        <View style={styles.loading}><ActivityIndicator color={colors.accentPink} /><Text tone="secondary">{locState === 'loading' ? 'Achando onde você está — uma leitura da localização, só agora.' : 'Procurando o que tem por perto…'}</Text></View>
       ) : list ? (
         <View style={styles.section}>
           {list.map((o, i) => (

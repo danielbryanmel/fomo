@@ -8,6 +8,7 @@
 import { LIVE_RULES } from '@/config/live';
 import * as db from '@/mocks/data';
 import { distanceM } from '@/lib/geo';
+import { mockCall } from './testHooks';
 import type { CrowdLevel, FomoEvent, LiveReport, LiveStatus } from '@/types/domain';
 import type { LiveRepository } from '../types';
 
@@ -54,6 +55,7 @@ export const mockLive: LiveRepository = {
   },
   async submit(input) {
     await new Promise((r) => setTimeout(r, 600));
+    mockCall('report');
     const e = db.events.find((x) => x.id === input.eventId);
     if (!e || !isHappeningNow(e)) throw new Error('Este rolê não está acontecendo agora.');
     const d = distanceM(input.location, { latitude: e.latitude, longitude: e.longitude });
@@ -76,6 +78,7 @@ export const mockLive: LiveRepository = {
       createdAt: new Date().toISOString(),
     };
     db.liveReports.push(report);
+    mockCall('reportAccepted');
     return {
       accepted: true,
       // XP fica "pendente" até o servidor validar (anti-farming); valor de exibição.

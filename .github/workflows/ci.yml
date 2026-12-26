@@ -27,6 +27,55 @@ jobs:
       - run: node --experimental-strip-types --test scripts/freshness.test.mjs
       # 1.2: o app só pede colunas públicas de profiles
       - run: node --test scripts/profile-cols.test.mjs
+      # R0: contraste AA nos dois temas, sete tamanhos de letra, raios e alvos de toque
+      - run: node --experimental-strip-types --test scripts/design-tokens.test.mjs
+      # R0: componentes migrados sem valores soltos, com foco e estado acessível
+      - run: node --test scripts/ui-components.test.mjs
+      # E1/E2 (trazidos para a R1): 3 níveis de lugar, camada de base pela GPU e categorias
+      - run: node --experimental-strip-types --test scripts/pinSpec.test.mjs scripts/baseLayer.test.mjs scripts/categories.test.mjs
+      # R1: regras da tela do mapa (tokens, carrossel só ao vivo, busca na folha, etiquetas na borda)
+      - run: node --test scripts/r1-mapa.test.mjs scripts/r1-1-mapa.test.mjs
+      # R1.1: cache da consulta por área (só reaproveita com filtros, origem, área e idade compatíveis)
+      - run: node --experimental-strip-types --test scripts/area-cache.test.mjs
+      # Base de lugares no app: leitura segura do base.json e busca local por nome (lógica real)
+      - run: node --experimental-strip-types --test scripts/base-busca.test.mjs
+      # Sprint RC: excluir conta, toque duplo, convite (lógica real)
+      - run: node --experimental-strip-types --test scripts/rc-fechamento.test.mjs
+      # Nativo: perfis da EAS, permissões e nada secreto na configuração
+      - run: node --test scripts/nativo.test.mjs
+      # Convite: @ só quando existe (prévia do WhatsApp e tela)
+      - run: node --test scripts/convite-de.test.mjs
+      # Textos legais: fonte única e promessas que existem no app
+      - run: node --test scripts/legal-unico.test.mjs
+      # Laboratório · conta nova (cenário de quem acabou de se cadastrar)
+      - run: node --experimental-strip-types --test scripts/conta-nova.test.mjs
+      # R8 · push no app instalado (mensagem para a Expo, tokens mortos, link seguro, mesma interface web/nativo)
+      - run: node --experimental-strip-types --test scripts/push-nativo.test.mjs
+      # R8 · tema claro/escuro no app instalado
+      - run: node --experimental-strip-types --test scripts/tema-nativo.test.mjs
+      # Edge Function do push: tipos reais (web-push, supabase-js) numa cópia isolada do package.json do app
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: deno check push-dispatch
+        run: |
+          d=$(mktemp -d) && cp supabase/functions/push-dispatch/*.ts "$d"/ && echo '{"nodeModulesDir":"none"}' > "$d"/deno.json
+          cd "$d" && deno check index.ts expo.ts
+      # Acessibilidade: regras da varredura de 24/12 (imagens, barras de progresso, switch, rosa em texto, folha do mapa)
+      - run: node --test scripts/a11y.test.mjs scripts/a11y-alvos.test.mjs
+      # Design system: valores soltos só podem diminuir
+      - run: node --test scripts/ds-catraca.test.mjs
+      # Primeira experiência: mapa vazio honesto, introdução sem atividade inventada
+      - run: node --experimental-strip-types --test scripts/primeira-experiencia.test.mjs
+      # R5: Feed "Agora" (ordem, destaque só com movimento real, amigos)
+      - run: node --experimental-strip-types --test scripts/feed-agora.test.mjs
+      # R6: perfil (identidade e lugares primeiro, gamificação discreta, mapa pessoal só para si)
+      - run: node --experimental-strip-types --test scripts/perfil.test.mjs
+      # R4: salvar lugar (migração preparada, app sem quebrar sem ela)
+      - run: node --test scripts/salvar-lugar.test.mjs scripts/ficha-acoes.test.mjs
+      # R2a: presença em sequência (leitura reaproveitada, encadeamento, trava de toque duplo)
+      - run: node --experimental-strip-types --test scripts/presence.test.mjs
+      # R3: estados da ficha do lugar (lógica pura) e regras da tela
+      - run: node --experimental-strip-types --test scripts/r3-ficha.test.mjs
 
   database:
     name: Banco (migrações + testes PGlite)
@@ -51,9 +100,35 @@ jobs:
       - run: node --test scripts/supabase-target.test.mjs
       # cada rollback de migração pendente devolve o schema ao estado anterior
       - run: node --test scripts/rollback.test.mjs
+      # B2: deduplicação, licenças por fonte e SQL da importação do piloto (grava e desfaz no PGlite)
+      - run: node --test scripts/places/import-pilot.test.mjs scripts/places/base-json.test.mjs scripts/places/pipeline.test.mjs scripts/places/base-cidade.test.mjs
       # regras, RLS e privacidade (sai com erro se algum teste falhar)
       - run: node run.mjs
         working-directory: supabase/tests
+
+  database-pg17:
+    name: Banco (mesmos testes em PostgreSQL 17, a versão de produção)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: teste, POSTGRES_DB: testes }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: supabase/tests/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: supabase/tests
+      - run: node run.mjs
+        working-directory: supabase/tests
+        env: { DATABASE_URL: 'postgres://postgres:teste@localhost:5432/testes' }
 
   preview-build:
     name: Build de Preview só com o fomo-dev
@@ -77,3 +152,53 @@ jobs:
           EXPO_PUBLIC_SUPABASE_ANON_KEY: chave_anon_falsa
           CI: 1
       - run: node scripts/verify-bundle.mjs dist dev
+
+  telas:
+    name: Telas (axe, alvos de 44 px, rolagem lateral) — 25 telas × 360/390/768 × 2 temas
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: npm ci --no-audit --no-fund
+      # build de laboratório: dados de demonstração locais, sem Supabase nenhum (nada de produção nem de fomo-dev)
+      - run: npx expo export -p web --output-dir /tmp/dist-lab
+        env: { EXPO_PUBLIC_LAB: '1', EXPO_PUBLIC_SUPABASE_URL: '', EXPO_PUBLIC_SUPABASE_ANON_KEY: '', EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '', EXPO_OFFLINE: '1', CI: '1' }
+      - run: npm i --prefix /tmp/axe axe-core@4.14.1 --no-audit --no-fund
+      - run: pip install playwright==1.63.0
+      - name: Varredura (usa o Chrome do runner)
+        run: |
+          node scripts/lab/servir.mjs /tmp/dist-lab 8780 &
+          sleep 2
+          python scripts/lab/varredura.py 8780 /tmp/varredura 360,390,768 dark,light
+      - name: Catraca (falha se piorar)
+        run: python scripts/lab/varredura-limites.py /tmp/varredura/varredura.json
+      # R8 · laboratório · conta nova: estados vazios + primeira abertura, com a mesma catraca
+      - name: Varredura conta nova
+        run: |
+          CENARIO=conta-nova python scripts/lab/varredura.py 8780 /tmp/varredura 390 dark,light
+          python scripts/lab/varredura-limites.py /tmp/varredura/varredura-conta-nova.json
+
+  nativo:
+    name: Nativo — pacote JS de Android e iOS compila (não substitui o build da EAS nem o teste no aparelho)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # sem Supabase nenhum: só prova que o código empacota para o aparelho (imports, Hermes)
+      - run: npx expo export -p android --output-dir /tmp/nativo-android
+        env: { EXPO_PUBLIC_SUPABASE_URL: '', EXPO_PUBLIC_SUPABASE_ANON_KEY: '', EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '', EXPO_OFFLINE: '1', CI: '1' }
+      - run: npx expo export -p ios --output-dir /tmp/nativo-ios
+        env: { EXPO_PUBLIC_SUPABASE_URL: '', EXPO_PUBLIC_SUPABASE_ANON_KEY: '', EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '', EXPO_OFFLINE: '1', CI: '1' }
+      - name: Pacotes Hermes gerados
+        run: ls -la /tmp/nativo-android/_expo/static/js/android/*.hbc /tmp/nativo-ios/_expo/static/js/ios/*.hbc

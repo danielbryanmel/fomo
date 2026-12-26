@@ -1,15 +1,18 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { buildCommit, isProductionBackend, supabaseRef } from '@/config/env';
+import { labScenario } from '@/mocks/scenario';
 
 /**
  * Selo de ambiente: aparece em qualquer build que NÃO usa o Supabase de produção (Preview, local).
  * Mostra o ref do projeto para conferir de olho que o Preview fala com o fomo-dev. Some em produção.
+ * No laboratório com cenário (?cenario=conta-nova) diz isso também: são dados de teste, nunca de alguém de verdade.
  */
 export function EnvBadge() {
   if (isProductionBackend) return null;
+  const cenario = labScenario === 'conta-nova' ? ' · LAB · conta nova' : '';
   return (
-    <View pointerEvents="none" style={styles.wrap} accessibilityLabel={`Ambiente de desenvolvimento ${supabaseRef || 'mock'}`}>
-      <Text style={styles.text}>DEV · {supabaseRef || 'mock'}{buildCommit ? ` · ${buildCommit}` : ''}</Text>
+    <View pointerEvents="none" style={styles.wrap} accessibilityLabel={`Ambiente de desenvolvimento ${supabaseRef || 'mock'}${cenario ? ', laboratório: conta nova (dados de teste)' : ''}`}>
+      <Text style={styles.text}>DEV · {supabaseRef || 'mock'}{buildCommit ? ` · ${buildCommit}` : ''}{cenario}</Text>
     </View>
   );
 }

@@ -2,8 +2,10 @@
  * MOCK de check-in seguro, stories, sugestões e "cheguei bem" — espelha as regras do banco (0012)
  * para o modo demonstração. Não é segurança, é simulação.
  */
+import { freshAccount } from '@/mocks/scenario';
 import { demoPhoto } from '@/lib/demoPhotos';
 import * as db from '@/mocks/data';
+import { mockCall } from './testHooks';
 import type { CheckinVisibility, EventPresence, GroupLocation, Story, StoryGroup } from '@/types/domain';
 import type { CheckinsRepository, GroupsRepository, ProfilesRepository, StoriesRepository } from '../types';
 
@@ -29,6 +31,7 @@ export const mockCheckins: CheckinsRepository = {
   },
   async checkIn(eventId, visibility, revealMinutes) {
     await delay();
+    mockCall('checkIn');
     const m = checkins.get(eventId) ?? new Map();
     m.set(ME, { visibility, revealAt: revealMinutes > 0 ? new Date(Date.now() + revealMinutes * 60_000).toISOString() : null, createdAt: new Date().toISOString() });
     checkins.set(eventId, m);
@@ -55,6 +58,11 @@ const stories: (Story & { authorId: string; viewers: string[] })[] = [
 const highlights: { id: string; ownerId: string; title: string; coverId: string; ids: string[] }[] = [
   { id: 'hl-1', ownerId: ME, title: 'Baile da Lua', coverId: 'st-me-2', ids: ['st-me-2', 'st-me-3'] },
 ];
+// Laboratório · conta nova: sem stories, memórias nem destaques próprios
+if (freshAccount) {
+  stories.splice(0, stories.length, ...stories.filter((s) => s.authorId !== ME));
+  highlights.splice(0, highlights.length);
+}
 const strip = ({ authorId, viewers, ...s }: (typeof stories)[number]): Story => { void authorId; void viewers; return s; };
 
 export const mockStories: StoriesRepository = {

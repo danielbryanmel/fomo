@@ -40,11 +40,31 @@
       "destination": "/api/og?type=invite&id=:id"
     },
     {
+      "source": "/venue/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|SkypeUriPreview|Pinterest|Applebot|Googlebot|bingbot|redditbot).*"
+        }
+      ],
+      "destination": "/api/og?type=venue&id=:id"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
+    },
     {
       "source": "/_expo/static/(.*)",
       "headers": [

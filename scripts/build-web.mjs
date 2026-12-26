@@ -8,12 +8,22 @@ for (const [k, v] of Object.entries(sb)) {
   else delete process.env[k];
 }
 process.env.EXPO_PUBLIC_BUILD_COMMIT = buildCommit(process.env);
+// laboratório (densidade simulada etc.) só em Preview/development; produção nunca
+if (forced) process.env.EXPO_PUBLIC_LAB = '1';
+else delete process.env.EXPO_PUBLIC_LAB;
 if (forced) console.log(`ℹ Supabase deste build: ${forced} — as variáveis da Vercel deste ambiente foram ignoradas.`);
 
 await import('./check-env.mjs'); // encerra o processo com erro se algo estiver errado
 
 const r = spawnSync('npx', ['expo', 'export', '--platform', 'web'], { stdio: 'inherit', env: process.env });
 if (r.status !== 0) process.exit(r.status ?? 1);
+
+// Links universais / App Links: só com as variáveis das contas (APPLE_TEAM_ID, ANDROID_CERT_SHA256); senão nada.
+{
+  const { writeWellKnown } = await import('./well-known.mjs');
+  const made = writeWellKnown('dist');
+  if (made.length) console.log(`ℹ Links universais: ${made.join(', ')}`);
+}
 
 // Preview/development na Vercel: confere o pacote que VAI SER PUBLICADO e manda o resultado ao fomo-dev
 // (função build-beacon). É a prova, vinda do próprio deploy, de qual Supabase está embutido.

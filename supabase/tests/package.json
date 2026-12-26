@@ -2,6 +2,13 @@
   "name": "fomo-db-tests",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node run.mjs" },
-  "dependencies": { "@electric-sql/pglite": "^0.5.17" }
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.17"
+  },
+  "devDependencies": {
+    "pg": "^8.23.1"
+  }
 }

@@ -15,6 +15,8 @@ export function useAppSize() {
   return useContext(FrameSize) ?? { width: win.width, height: win.height };
 }
 const BREAKPOINT = 720;
+/** Painel lateral (340) + espaço (64) + moldura (440) + margens (48): abaixo disso (tablet em pé, 768 px) só a moldura, centrada. */
+const SIDE_MIN_WIDTH = 900;
 
 /**
  * No celular (e no app nativo) não faz nada. Em tela larga (computador/tablet deitado),
@@ -28,6 +30,7 @@ export function WebFrame({ children }: { children: ReactNode }) {
   return (
     <View style={styles.page}>
       <Ambient variant="split" intensity={0.8} />
+      {width >= SIDE_MIN_WIDTH && (
       <View style={styles.side}>
         <FomoLockup size={30} />
         <Text variant="display" style={styles.sideTitle}>De olho no rolê.</Text>
@@ -36,6 +39,7 @@ export function WebFrame({ children }: { children: ReactNode }) {
         </Text>
         <Text variant="mono" tone="muted">versão de testes</Text>
       </View>
+      )}
       <View style={[styles.frame, { height: h }]}>
         <FrameSize.Provider value={{ width: FRAME_W, height: h }}>{children}</FrameSize.Provider>
       </View>

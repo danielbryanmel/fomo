@@ -1,0 +1,554 @@
+[
+ {
+  "id": "3e43821c-ad7d-548f-ae67-46d7f7c08d91",
+  "name": "A Balsa",
+  "kind": "balada",
+  "neighborhood": "Santa Ifigênia",
+  "latitude": -23.5425,
+  "longitude": -46.6399
+ },
+ {
+  "id": "e801ec4f-1d0a-51e4-b4b2-a2428de061a5",
+  "name": "Allianz Parque",
+  "kind": "casa_de_show",
+  "neighborhood": "Perdizes",
+  "latitude": -23.527497,
+  "longitude": -46.678528
+ },
+ {
+  "id": "465502b3-600f-52ae-a9f3-dffb308dd5fd",
+  "name": "Armazém Solon",
+  "kind": "balada",
+  "neighborhood": "Bom Retiro",
+  "latitude": -23.52673,
+  "longitude": -46.646665
+ },
+ {
+  "id": "cfe7f246-9ef6-5dc5-b6c8-46f8bb1d9761",
+  "name": "Audio",
+  "kind": "casa_de_show",
+  "neighborhood": "Barra Funda",
+  "latitude": -23.528535,
+  "longitude": -46.669524
+ },
+ {
+  "id": "7e8bffa1-6037-502e-90bf-ad6661ab289c",
+  "name": "Augusta 472 Rock Bar",
+  "kind": "pub",
+  "neighborhood": "Baixo Augusta",
+  "latitude": -23.551335,
+  "longitude": -46.650581
+ },
+ {
+  "id": "5472ba19-fde5-5036-8a02-c9df86fd49eb",
+  "name": "Avenue Club",
+  "kind": "balada",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.55986,
+  "longitude": -46.685229
+ },
+ {
+  "id": "c360fdd3-e042-511c-9005-d1fde90e7af0",
+  "name": "Backyard (255 Food & Booze)",
+  "kind": "bar",
+  "neighborhood": "Vila Madalena",
+  "latitude": -23.555305,
+  "longitude": -46.687959
+ },
+ {
+  "id": "9ebe2280-2dbb-5bcb-9943-9eefab38f7f3",
+  "name": "Bar Balcão",
+  "kind": "bar",
+  "neighborhood": "Jardins",
+  "latitude": -23.5601,
+  "longitude": -46.6638
+ },
+ {
+  "id": "853d6ca9-f5da-50f9-a14d-d502ddd396e8",
+  "name": "Bar Brahma",
+  "kind": "samba",
+  "neighborhood": "Centro",
+  "latitude": -23.542335,
+  "longitude": -46.640595
+ },
+ {
+  "id": "7d6e7ab0-e78e-56ab-bccc-5789f212d63c",
+  "name": "Bar Carmem",
+  "kind": "bar",
+  "neighborhood": "Bom Retiro",
+  "latitude": -23.527699,
+  "longitude": -46.638779
+ },
+ {
+  "id": "adf91667-c576-543c-bfc7-fc35697c6477",
+  "name": "Bar da Dona Onça",
+  "kind": "bar",
+  "neighborhood": "Centro",
+  "latitude": -23.546556,
+  "longitude": -46.644848
+ },
+ {
+  "id": "410117ec-a312-5311-bffb-0923953edad4",
+  "name": "Bar do Beco",
+  "kind": "bar",
+  "neighborhood": "Vila Madalena",
+  "latitude": -23.55702,
+  "longitude": -46.68663
+ },
+ {
+  "id": "96920564-3a40-5ece-9b22-d86f4296345b",
+  "name": "Bar do Juarez Pinheiros",
+  "kind": "bar",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.559818,
+  "longitude": -46.692689
+ },
+ {
+  "id": "6f56e43d-d016-547f-8cef-9e7f8c72ebd9",
+  "name": "Bar do Netão",
+  "kind": "bar",
+  "neighborhood": "Baixo Augusta",
+  "latitude": -23.551653,
+  "longitude": -46.651607
+ },
+ {
+  "id": "9d774a34-302a-5b48-883f-ff52b155043c",
+  "name": "Bar Exquisito",
+  "kind": "bar",
+  "neighborhood": "Baixo Augusta",
+  "latitude": -23.5521,
+  "longitude": -46.6543
+ },
+ {
+  "id": "26b7c9ed-f307-54df-9a9f-f87f9033bedf",
+  "name": "Bar Templo",
+  "kind": "samba",
+  "neighborhood": "Mooca",
+  "latitude": -23.5644,
+  "longitude": -46.5939
+ },
+ {
+  "id": "fcd76198-44fc-529a-acff-62127d54377d",
+  "name": "Barraco SP/CO",
+  "kind": "balada",
+  "neighborhood": "Barra Funda",
+  "latitude": -23.522406,
+  "longitude": -46.670844
+ },
+ {
+  "id": "8d98f65b-cb0d-546d-a4b7-68564aa0b2cc",
+  "name": "Bec Bar",
+  "kind": "bar",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.562102,
+  "longitude": -46.693439
+ },
+ {
+  "id": "504e4c79-4aa4-5cdb-aa88-56614fe62883",
+  "name": "Beco do Batman",
+  "kind": "ponto",
+  "neighborhood": "Vila Madalena",
+  "latitude": -23.556492,
+  "longitude": -46.686666
+ },
+ {
+  "id": "328d6204-9335-5d7a-897a-0e0b7a69e61c",
+  "name": "Blue Note São Paulo",
+  "kind": "casa_de_show",
+  "neighborhood": "Paulista",
+  "latitude": -23.5579,
+  "longitude": -46.6613
+ },
+ {
+  "id": "09c5a118-713e-5833-a2cc-a9ccf782bb23",
+  "name": "Boca de Ouro",
+  "kind": "bar",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.55974,
+  "longitude": -46.683669
+ },
+ {
+  "id": "ba56f6b5-c16b-59ba-ba14-2f849b2b6f9c",
+  "name": "Bourbon Street Music Club",
+  "kind": "casa_de_show",
+  "neighborhood": "Moema",
+  "latitude": -23.612651,
+  "longitude": -46.668933
+ },
+ {
+  "id": "1c8839ea-56e1-560b-81f8-9fa6cf8bdadf",
+  "name": "Caixote Bar",
+  "kind": "bar",
+  "neighborhood": "Baixo Augusta",
+  "latitude": -23.552965,
+  "longitude": -46.654561
+ },
+ {
+  "id": "b3f3175e-7150-5cb5-9679-9a7c02884685",
+  "name": "Casa Arouche",
+  "kind": "balada",
+  "neighborhood": "República",
+  "latitude": -23.542443,
+  "longitude": -46.644678
+ },
+ {
+  "id": "772b52dc-72a8-5e3c-81bf-d00e73b17e79",
+  "name": "Casa de Francisca",
+  "kind": "casa_de_show",
+  "neighborhood": "Centro",
+  "latitude": -23.548829,
+  "longitude": -46.634791
+ },
+ {
+  "id": "0253dc0e-2079-55cb-b1ed-0022172ed597",
+  "name": "Casa Natura Musical",
+  "kind": "casa_de_show",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.5686,
+  "longitude": -46.6929
+ },
+ {
+  "id": "e4603fde-6c31-5b10-8738-340f3bf8e6ea",
+  "name": "Cervejaria Nacional",
+  "kind": "bar",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.5635,
+  "longitude": -46.6925
+ },
+ {
+  "id": "f1a43b1d-1b84-5332-a448-f2ab40de6437",
+  "name": "Cine Joia",
+  "kind": "casa_de_show",
+  "neighborhood": "Liberdade",
+  "latitude": -23.553308,
+  "longitude": -46.635924
+ },
+ {
+  "id": "fe37da8c-7492-57c0-aede-4daba159aef3",
+  "name": "Crema Club",
+  "kind": "balada",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.564963,
+  "longitude": -46.693957
+ },
+ {
+  "id": "e8ab52d3-b950-5dd7-a990-c01ee694f79b",
+  "name": "D-Edge",
+  "kind": "balada",
+  "neighborhood": "Barra Funda",
+  "latitude": -23.528118,
+  "longitude": -46.662223
+ },
+ {
+  "id": "fe22ddb5-9f0d-5954-bd0d-de4299b0a4a3",
+  "name": "Domi Rooftop",
+  "kind": "bar",
+  "neighborhood": "Baixo Augusta",
+  "latitude": -23.55605,
+  "longitude": -46.65705
+ },
+ {
+  "id": "ff76a928-d48e-5c73-b7f3-422cc2427ff5",
+  "name": "Edifício Martinelli",
+  "kind": "ponto",
+  "neighborhood": "Centro",
+  "latitude": -23.545554,
+  "longitude": -46.635156
+ },
+ {
+  "id": "1ee51640-4e9a-5c44-a77d-2fec2a6f8d14",
+  "name": "Espaço Unimed",
+  "kind": "casa_de_show",
+  "neighborhood": "Barra Funda",
+  "latitude": -23.528041,
+  "longitude": -46.668013
+ },
+ {
+  "id": "b67e2eda-341e-537c-847d-efef75130642",
+  "name": "Esther Rooftop",
+  "kind": "bar",
+  "neighborhood": "República",
+  "latitude": -23.54455,
+  "longitude": -46.64235
+ },
+ {
+  "id": "07397bf0-7636-50aa-b72e-ed859d5b54be",
+  "name": "Fabriketa",
+  "kind": "balada",
+  "neighborhood": "Brás",
+  "latitude": -23.540852,
+  "longitude": -46.621283
+ },
+ {
+  "id": "1e053d59-0ae8-5ff8-828c-9be2333fad21",
+  "name": "Fabrique Club",
+  "kind": "balada",
+  "neighborhood": "Barra Funda",
+  "latitude": -23.528,
+  "longitude": -46.6592
+ },
+ {
+  "id": "78f66073-8f6f-5e9e-b3e1-028991f51dd4",
+  "name": "Folks Pub Tatuapé",
+  "kind": "balada",
+  "neighborhood": "Tatuapé",
+  "latitude": -23.549714,
+  "longitude": -46.565301
+ },
+ {
+  "id": "182b57aa-c639-59bf-867b-cd3dbb5c47e0",
+  "name": "Fugaz Bar",
+  "kind": "bar",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.5603,
+  "longitude": -46.6858
+ },
+ {
+  "id": "3fb29e6c-7d07-54c2-9a83-54a812a4bd74",
+  "name": "Guarita Bar",
+  "kind": "bar",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.55991,
+  "longitude": -46.691497
+ },
+ {
+  "id": "394d8aac-8c51-52a5-bc69-0094f905a090",
+  "name": "High Line Bar",
+  "kind": "bar",
+  "neighborhood": "Vila Madalena",
+  "latitude": -23.5569,
+  "longitude": -46.6889
+ },
+ {
+  "id": "45990050-a636-56c3-9944-d2d235bb88a9",
+  "name": "Janela Bar Brooklin",
+  "kind": "bar",
+  "neighborhood": "Itaim Bibi",
+  "latitude": -23.6035,
+  "longitude": -46.692491
+ },
+ {
+  "id": "412a34b1-55ce-5ba4-9083-cd5f6fdd11ca",
+  "name": "Janela Bar Perdizes",
+  "kind": "bar",
+  "neighborhood": "Água Branca",
+  "latitude": -23.527453,
+  "longitude": -46.676664
+ },
+ {
+  "id": "e2caf81d-de00-558d-b416-0a6023c48cf5",
+  "name": "Janela Bar Santana",
+  "kind": "bar",
+  "neighborhood": "Santana",
+  "latitude": -23.490555,
+  "longitude": -46.631504
+ },
+ {
+  "id": "0ab0dcd4-288e-5a4f-96ce-e9431c387446",
+  "name": "Janela Bar Tatuapé",
+  "kind": "bar",
+  "neighborhood": "Tatuapé",
+  "latitude": -23.545183,
+  "longitude": -46.56942
+ },
+ {
+  "id": "1611863a-4e0a-526e-b3cd-24d5bb0fc134",
+  "name": "Kalla Club",
+  "kind": "balada",
+  "neighborhood": "Santana",
+  "latitude": -23.517354,
+  "longitude": -46.632699
+ },
+ {
+  "id": "43871784-d781-5620-bde0-51c35c2d6120",
+  "name": "Le Rêve Club",
+  "kind": "balada",
+  "neighborhood": "Consolação",
+  "latitude": -23.551431,
+  "longitude": -46.649358
+ },
+ {
+  "id": "76c8b644-b082-53e3-9138-52318d3eacbb",
+  "name": "Major Bar & Pista",
+  "kind": "bar",
+  "neighborhood": "Vila Buarque",
+  "latitude": -23.545489,
+  "longitude": -46.647407
+ },
+ {
+  "id": "560a4366-6c8f-5c45-b979-65e2f15401f5",
+  "name": "Mercearia São Pedro",
+  "kind": "bar",
+  "neighborhood": "Vila Madalena",
+  "latitude": -23.555,
+  "longitude": -46.6895
+ },
+ {
+  "id": "3f1d5020-779a-52be-b946-80c5a88539fe",
+  "name": "Mundo Pensante",
+  "kind": "casa_de_show",
+  "neighborhood": "Bixiga",
+  "latitude": -23.5592,
+  "longitude": -46.6456
+ },
+ {
+  "id": "acf7c50c-ec8e-5a05-ac67-c4db8a61e295",
+  "name": "Nakka Club",
+  "kind": "balada",
+  "neighborhood": "Penha",
+  "latitude": -23.52232,
+  "longitude": -46.537556
+ },
+ {
+  "id": "de370fcb-9bea-5c96-a6b5-caeb7061b463",
+  "name": "Ó do Borogodó",
+  "kind": "samba",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.560196,
+  "longitude": -46.686216
+ },
+ {
+  "id": "e75fe71e-51b9-5bef-aee8-717cb36dc5ca",
+  "name": "Pitico",
+  "kind": "bar",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.566266,
+  "longitude": -46.696097
+ },
+ {
+  "id": "857e31e3-afbf-51d3-8499-bd6b98529462",
+  "name": "Quintal Bar SP",
+  "kind": "bar",
+  "neighborhood": "Tatuapé",
+  "latitude": -23.550619,
+  "longitude": -46.574481
+ },
+ {
+  "id": "4e4662b8-9611-5461-9b40-2e6e6fd62a49",
+  "name": "Riviera Bar",
+  "kind": "bar",
+  "neighborhood": "Consolação",
+  "latitude": -23.555371,
+  "longitude": -46.662979
+ },
+ {
+  "id": "d12c852e-9fab-51a6-a7e7-4b14b502d03e",
+  "name": "Rooftop Augusta",
+  "kind": "bar",
+  "neighborhood": "Jardins",
+  "latitude": -23.56395,
+  "longitude": -46.66745
+ },
+ {
+  "id": "1004139b-8f5d-5d56-83c1-3cd9fb1c3899",
+  "name": "Sala Bar",
+  "kind": "bar",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.567996,
+  "longitude": -46.695516
+ },
+ {
+  "id": "2fd91414-7cdc-58b2-b55c-11ac6e961ff4",
+  "name": "São Cristóvão",
+  "kind": "bar",
+  "neighborhood": "Vila Madalena",
+  "latitude": -23.5559,
+  "longitude": -46.6912
+ },
+ {
+  "id": "0b63feb4-33d7-51a2-9ed8-54fbd54d5357",
+  "name": "St. John's Irish Pub",
+  "kind": "pub",
+  "neighborhood": "Tatuapé",
+  "latitude": -23.550064,
+  "longitude": -46.565215
+ },
+ {
+  "id": "2682e6a1-392e-5072-9a9c-6423b672d4e5",
+  "name": "Suhai Music Hall",
+  "kind": "casa_de_show",
+  "neighborhood": "Jurubatuba",
+  "latitude": -23.680308,
+  "longitude": -46.699061
+ },
+ {
+  "id": "6c8fcb6b-088d-58c1-ba0b-1d81eac3c63c",
+  "name": "Terraço Itália",
+  "kind": "bar",
+  "neighborhood": "República",
+  "latitude": -23.54525,
+  "longitude": -46.643
+ },
+ {
+  "id": "798fad9e-11be-502e-9388-2646300ab308",
+  "name": "Tetto Rooftop Lounge",
+  "kind": "bar",
+  "neighborhood": "Jardins",
+  "latitude": -23.5647,
+  "longitude": -46.6746
+ },
+ {
+  "id": "c770397b-d5ef-5ff6-87bd-3c8b41f2c51d",
+  "name": "Tokio Marine Hall",
+  "kind": "casa_de_show",
+  "neighborhood": "Santo Amaro",
+  "latitude": -23.638752,
+  "longitude": -46.720643
+ },
+ {
+  "id": "7b85ebe6-d784-55d3-8cc0-45d4e260d725",
+  "name": "Tokyo 東京",
+  "kind": "balada",
+  "neighborhood": "Vila Buarque",
+  "latitude": -23.545413,
+  "longitude": -46.645115
+ },
+ {
+  "id": "bb09fa49-758c-5479-88d2-5d5fd76809eb",
+  "name": "Trabuca Bar",
+  "kind": "bar",
+  "neighborhood": "Pinheiros",
+  "latitude": -23.561562,
+  "longitude": -46.694287
+ },
+ {
+  "id": "2558f93f-a681-5094-962d-8dcf6e023835",
+  "name": "Tropical Butantã",
+  "kind": "samba",
+  "neighborhood": "Butantã",
+  "latitude": -23.5692,
+  "longitude": -46.7115
+ },
+ {
+  "id": "84cb504d-6cc7-5ec3-abca-8e6a3651ee9c",
+  "name": "Veloso Bar",
+  "kind": "bar",
+  "neighborhood": "Vila Mariana",
+  "latitude": -23.5886,
+  "longitude": -46.6341
+ },
+ {
+  "id": "3e40ba17-e7ef-5abc-838a-e849ec9a2fb8",
+  "name": "Vibra São Paulo",
+  "kind": "casa_de_show",
+  "neighborhood": "Santo Amaro",
+  "latitude": -23.648223,
+  "longitude": -46.72432
+ },
+ {
+  "id": "f6f8eb9e-426e-5507-aa9f-b0372be4c4c2",
+  "name": "Vila 567",
+  "kind": "balada",
+  "neighborhood": "Vila Madalena",
+  "latitude": -23.558332,
+  "longitude": -46.690563
+ },
+ {
+  "id": "bb58f792-4156-56a2-ae1c-89707b6c66ac",
+  "name": "Villa Country",
+  "kind": "balada",
+  "neighborhood": "Água Branca",
+  "latitude": -23.528167,
+  "longitude": -46.67019
+ }
+]

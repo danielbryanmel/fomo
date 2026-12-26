@@ -123,6 +123,8 @@ export interface PostsRepository {
 export interface ProfilesRepository {
   me(): Promise<ProfileView>;
   getByUsername(username: string): Promise<ProfileView | null>;
+  /** @ como está no banco, se existir (conta real, não demonstração); null se não existir. Funciona sem login. */
+  canonicalUsername(username: string): Promise<string | null>;
   listReviews(userId: string): Promise<ReviewView[]>;
   /** Retorna o novo status: público → 'accepted'; privado → 'pending'; null = deixou de seguir. */
   toggleFollow(userId: string): Promise<'pending' | 'accepted' | null>;
@@ -245,6 +247,13 @@ export interface VenuesRepository {
   recentEventIds(venue: Venue): Promise<string[]>;
   /** Quem colocou o lugar no mapa (só lugares da comunidade). */
   credit(venueId: string): Promise<{ username: string; userId: string } | null>;
+  /**
+   * R4 · Lugares salvos (privados). `null` = recurso ainda indisponível neste banco (migração 20261225000100 não
+   * aplicada): a interface esconde o botão em vez de mostrar erro.
+   */
+  savedVenues(): Promise<Venue[] | null>;
+  /** Salva ou tira dos salvos; devolve o estado novo (true = salvo). */
+  toggleSavedVenue(venueId: string): Promise<boolean>;
 }
 
 export type NewPlace = {

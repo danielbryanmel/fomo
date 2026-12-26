@@ -11,7 +11,17 @@ import { PGlite } from '@electric-sql/pglite';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
-const db = new PGlite();
+// DATABASE_URL definido → roda contra um PostgreSQL de verdade (CI usa postgres:17); senão, PGlite em memória.
+const db = process.env.DATABASE_URL
+  ? await (async () => {
+      const { default: pg } = await import('pg');
+      const c = new pg.Client({ connectionString: process.env.DATABASE_URL });
+      await c.connect();
+      // node-postgres chama de rowCount o que o PGlite chama de affectedRows
+      const q = async (sql, params) => { const r = await c.query(sql, params); return Object.assign(r, { affectedRows: r.rowCount ?? 0 }); };
+      return { exec: (sql) => q(sql), query: q, close: () => c.end() };
+    })()
+  : new PGlite();
 
 let pass = 0;
 let fail = 0;
@@ -272,6 +282,36 @@ ok('participante manda mensagem', !(await fails(A, "insert into messages (conver
 ok('estranho NÃO lê a conversa', (await as(D, 'select * from messages where conversation_id=$1', [conv])).rows.length === 0);
 ok('estranho NÃO escreve na conversa', !!(await fails(D, "insert into messages (conversation_id, sender_id, body) values ($1, auth.uid(), 'oi')", [conv])));
 ok('não dá para mandar em nome de outro', !!(await fails(C, "insert into messages (conversation_id, sender_id, body) values ($1, $2, 'fake')", [conv, A])));
+// R7: limite de mensagens por remetente (20/min, 1.000/dia). Os testes seguintes contam mensagens e "solicitações"
+// desta conversa: o bloco apaga no fim tudo o que criou (mensagens e notificações) e só mexe no horário das próprias.
+{
+  const t0 = (await db.query('select clock_timestamp() t')).rows[0].t;
+  const membros = (await db.query('select * from conversation_members where conversation_id = $1', [conv])).rows;
+  const ultima = (await db.query('select last_message_at from conversations where id = $1', [conv])).rows[0].last_message_at;
+  const ja = Number((await db.query("select count(*) n from messages where sender_id = $1 and created_at > now() - interval '1 minute'", [A])).rows[0].n);
+  let enviadas = 0, erro = null;
+  for (let i = ja; i < 25; i++) {
+    erro = await fails(A, "insert into messages (conversation_id, sender_id, body) values ($1, auth.uid(), 'spam ' || $2)", [conv, String(i)]);
+    if (erro) break;
+    enviadas++;
+  }
+  ok('R7: 20 mensagens por minuto passam, a 21ª é recusada (rate_limited)', ja + enviadas === 20 && /rate_limited/.test(String(erro)));
+  ok('R7: o limite é por remetente (a outra pessoa da conversa responde)', !(await fails(C, "insert into messages (conversation_id, sender_id, body) values ($1, auth.uid(), 'calma')", [conv])));
+  await db.query("update messages set created_at = created_at - interval '2 minutes' where sender_id = $1 and body like 'spam %'", [A]);
+  ok('R7: passado o minuto, volta a mandar', !(await fails(A, "insert into messages (conversation_id, sender_id, body) values ($1, auth.uid(), 'voltei')", [conv])));
+  ok('R7: função do limite não é chamável pela API', !!(await fails(A, 'select private.messages_rate_limit()')));
+  const cfg = (await db.query("select p.proname, p.proconfig from pg_proc p join pg_namespace n on n.oid = p.pronamespace where (n.nspname, p.proname) in (('public','unaccent_text'),('private','style_regex'),('private','matches_prefs'),('private','km'))")).rows;
+  ok('R7: as 4 funções do advisor têm search_path fixo', cfg.length === 4 && cfg.every((r) => (r.proconfig ?? []).some((c) => c.startsWith('search_path='))));
+  const f = (await db.query("select public.unaccent_text('São Paulo Ação') u, private.km(-23.55, -46.63, -23.56, -46.64) k, private.matches_prefs(array['bares'], array['pagode'], 'x', 'Roda de samba') m")).rows[0];
+  ok('R7: as 4 funções continuam funcionando com search_path vazio', f.u === 'Sao Paulo Acao' && f.k > 1 && f.k < 2 && f.m === true);
+  await db.query("delete from messages where conversation_id = $1 and (body like 'spam %' or body in ('calma', 'voltei'))", [conv]);
+  await db.query('delete from notifications where created_at >= $1', [t0]);
+  for (const m of membros) {
+    const cols = Object.keys(m).filter((k) => !['conversation_id', 'user_id'].includes(k));
+    await db.query(`update conversation_members set ${cols.map((k, i) => `${k} = $${i + 3}`).join(', ')} where conversation_id = $1 and user_id = $2`, [m.conversation_id, m.user_id, ...cols.map((k) => m[k])]);
+  }
+  await db.query('update conversations set last_message_at = $2 where id = $1', [conv, ultima]);
+}
 ok('destinatário recebe notificação de mensagem', (await one(null, "select count(*)::int n from notifications where user_id=$1 and type='message'", [C])).n === 1);
 const inbox = (await one(C, 'select inbox() i')).i;
 ok('caixa de entrada mostra não lida', inbox.length === 1 && inbox[0].unread === true && inbox[0].other.id === A);
@@ -568,6 +608,69 @@ await db.query("update check_ins set created_at = created_at + interval '4 hours
 ok('push: convite personalizado', !!pi && /lembrou de você$/.test(pi.title) && /não é cobrança/.test(pi.body) && pi.image === '/push/bora.png');
 await as(B, "select remove_push_subscription('https://fcm.googleapis.com/fcm/send/abc')");
 ok('push: dono remove a própria inscrição', (await db.query('select count(*)::int n from push_subscriptions where user_id = $1', [B])).rows[0].n === 0);
+// ── R8 · push no app instalado (token da Expo na mesma tabela; mesmas regras de quem recebe)
+{
+  const TK = 'ExponentPushToken[abcDEF123_-xyz789]';
+  ok('push nativo: token fora do formato da Expo é recusado', !!(await fails(B, "select save_native_push_token('https://fcm.googleapis.com/x', 'android')"))
+    && !!(await fails(B, "select save_native_push_token('ExponentPushToken[a]', 'android')")));
+  ok('push nativo: plataforma inválida é recusada', !!(await fails(B, `select save_native_push_token('${TK}', 'web')`)));
+  ok('push nativo: sem login não cadastra', !!(await fails('anon', `select save_native_push_token('${TK}', 'android')`)));
+  await as(B, `select save_native_push_token('${TK}', 'android')`);
+  await as(B, `select save_native_push_token('${TK}', 'android')`);
+  const mine = (await as(B, 'select kind, platform, endpoint from push_subscriptions')).rows;
+  ok('push nativo: um registro por aparelho, visível só para o dono (tipo e plataforma, sem chave)', mine.length === 1 && mine[0].kind === 'expo'
+    && mine[0].platform === 'android' && (await as(A, 'select count(*)::int n from push_subscriptions')).rows[0].n === 0
+    && !!(await fails(B, 'select p256dh from push_subscriptions')));
+  ok('push nativo: banco recusa token com chave web ou endpoint web marcado como app', !!(await fails(null,
+    `insert into push_subscriptions (user_id, endpoint, kind, platform, p256dh, auth) values ('${B}', 'ExponentPushToken[zzzzzzzzzz]', 'expo', 'ios', 'k', 'a')`))
+    && !!(await fails(null, `insert into push_subscriptions (user_id, endpoint, kind, platform) values ('${B}', 'https://fcm.googleapis.com/fcm/send/q', 'expo', 'ios')`)));
+  // quem só tem o app entra nas regras de quem recebe: notificação vira item da fila
+  await db.query("delete from push_queue where user_id = $1", [B]);
+  await db.query("insert into notifications (user_id, actor_id, type) values ($1, $2, 'follow')", [B, A]);
+  ok('push nativo: notificação de quem só tem o app entra na fila', (await db.query("select count(*)::int n from push_queue where user_id = $1 and sent_at is null", [B])).rows[0].n === 1);
+  const oldClaim = (await db.query('select * from push_claim(50)')).rows;
+  ok('push nativo: a Edge Function antiga (push_claim) não recebe tokens do app', oldClaim.every((r) => !r.endpoint.startsWith('Expo')));
+  await db.query("update push_queue set attempts = 0 where user_id = $1", [B]);
+  const claim = (await db.query('select * from push_claim_all(50)')).rows.filter((r) => r.endpoint === TK);
+  ok('push nativo: push_claim_all entrega tipo e plataforma junto com título, texto e link', claim.length === 1 && claim[0].kind === 'expo'
+    && claim[0].platform === 'android' && /começou a te seguir/.test(claim[0].title) && claim[0].url.startsWith('/'));
+  const sub = claim[0].sub_id;
+  ok('push nativo: cliente não chama claim/done/recibos nem lê os recibos', !!(await fails(B, 'select * from push_claim_all(1)'))
+    && !!(await fails(B, "select push_done_all('{}', '{}', '{}', '{}')")) && !!(await fails(B, 'select * from push_receipts_due(1)'))
+    && !!(await fails(B, "select push_receipts_done('{}', '{}')")) && !!(await fails(B, 'select * from push_tickets')));
+  ok('push nativo: service_role pode despachar', (await one(null, `select bool_and(has_function_privilege('service_role', f, 'execute')) b from unnest(array[
+    'public.push_claim_all(int)', 'public.push_done_all(bigint[], uuid[], uuid[], uuid[], text[], uuid[])', 'public.push_receipts_due(int)',
+    'public.push_receipts_done(text[], text[])']::text[]) f`)).b === true);
+  await db.query("select push_done_all($1, '{}', $2, '{}', $3, $2)", [[claim[0].queue_id], [sub], ['tk-1']]);
+  ok('push nativo: entregue marca a fila e guarda o recibo a conferir', (await db.query('select sent_at from push_queue where id = $1', [claim[0].queue_id])).rows[0].sent_at !== null
+    && (await db.query("select count(*)::int n from push_tickets where id = 'tk-1'")).rows[0].n === 1);
+  ok('push nativo: recibo só fica "a conferir" depois de 15 min', (await db.query('select * from push_receipts_due(10)')).rows.length === 0);
+  await db.query("update push_tickets set created_at = now() - interval '20 minutes' where id = 'tk-1'");
+  ok('push nativo: recibo maduro aparece para conferência', (await db.query('select id from push_receipts_due(10)')).rows.map((r) => r.id).join() === 'tk-1');
+  ok('push nativo: listas de recibo desencontradas são recusadas', /ticket_mismatch/.test(await fails(null, "select push_done_all('{}', '{}', '{}', '{}', array['a','b'], array[$1]::uuid[])", [sub]) ?? ''));
+  for (let i = 0; i < 9; i++) await db.query("select push_done_all('{}', '{}', '{}', $1)", [[sub]]);
+  ok('push nativo: 9 falhas seguidas ainda mantêm o token', (await db.query('select failures from push_subscriptions where id = $1', [sub])).rows[0]?.failures === 9);
+  await db.query("select push_done_all('{}', '{}', $1, '{}')", [[sub]]);
+  ok('push nativo: uma entrega boa zera as falhas', (await db.query('select failures from push_subscriptions where id = $1', [sub])).rows[0]?.failures === 0);
+  for (let i = 0; i < 10; i++) await db.query("select push_done_all('{}', '{}', '{}', $1)", [[sub]]);
+  ok('push nativo: 10 falhas seguidas apagam o token (e os recibos dele)', (await db.query('select count(*)::int n from push_subscriptions where id = $1', [sub])).rows[0].n === 0
+    && (await db.query("select count(*)::int n from push_tickets where id = 'tk-1'")).rows[0].n === 0);
+  // DeviceNotRegistered no recibo: token sai
+  await as(B, `select save_native_push_token('${TK}', 'ios')`);
+  const sub2 = (await db.query('select id from push_subscriptions where endpoint = $1', [TK])).rows[0].id;
+  await db.query("select push_done_all('{}', '{}', $1, '{}', array['tk-2'], $1)", [[sub2]]);
+  await db.query("select push_receipts_done('{}', array['tk-2'])");
+  ok('push nativo: recibo "DeviceNotRegistered" apaga o token', (await db.query('select count(*)::int n from push_subscriptions where id = $1', [sub2])).rows[0].n === 0);
+  // mesmo aparelho, outra conta: o token passa para quem entrou agora
+  await as(B, `select save_native_push_token('${TK}', 'android')`);
+  await as(A, `select save_native_push_token('${TK}', 'android')`);
+  ok('push nativo: trocou de conta no aparelho, o token muda de dono', (await db.query('select user_id from push_subscriptions where endpoint = $1', [TK])).rows[0].user_id === A
+    && (await as(B, 'select count(*)::int n from push_subscriptions')).rows[0].n === 0);
+  await as(A, `select remove_push_subscription('${TK}')`);
+  ok('push nativo: dono desliga e o token sai (mesma função da web)', (await db.query('select count(*)::int n from push_subscriptions where endpoint = $1', [TK])).rows[0].n === 0);
+  await db.query("delete from push_queue where user_id = $1", [B]);
+  await db.query("delete from notifications where user_id = $1 and type = 'follow' and actor_id = $2", [B, A]);
+}
 const trayB = (await one(B, 'select stories_tray() t')).t;
 ok('demo social: pessoa real vê stories dos demo que segue', trayB.filter((g) => g.author.is_demo).length >= 4 && trayB.every((g) => g.stories.every((s) => new Date(s.expiresAt) > new Date())));
 ok('demo social: presença do Baile aparece (≥3)', (await one(B, 'select event_presence($1) p', [BAILE])).p.count >= 3);
@@ -901,6 +1004,15 @@ ok('resumo moderação: cliente não chama', !!(await fails(A, 'select private.e
   await as(A, `select log_app_event('map_ready', '{"ms": 1834, "results": 69}')`);
   ok('instrumentação: map_ready guarda o tempo de carregamento', (await one(null, "select props from app_events where name = 'map_ready'")).props.ms === 1834);
   ok('instrumentação: nome fora da lista é recusado', !!(await fails(A, "select log_app_event('qualquer')")));
+  // sprint RC: compartilhar e abrir lugar da base entram na lista; o resto continua recusado e limpo
+  await as(A, `select log_app_event('venue_shared', '{"venue_id": "v-1", "lat": -23.5}')`);
+  await as(A, `select log_app_event('invite_shared', '{"event_id": "e-1"}')`);
+  await as(A, `select log_app_event('base_place_opened', '{"venue_id": "0f1c2d3e-aaaa-4bbb-8ccc-1234567890ab", "results": 7}')`);
+  const shr = (await db.query("select name, props from app_events where name in ('venue_shared', 'invite_shared', 'base_place_opened') order by id")).rows;
+  ok('instrumentação RC: compartilhar, chamar a galera e abrir lugar da base são aceitos', shr.length === 3);
+  ok('instrumentação RC: coordenada continua descartada', shr[0].props.lat === undefined && shr[0].props.venue_id === 'v-1');
+  ok('instrumentação RC: id da base e contagem ficam', shr[2].props.venue_id === '0f1c2d3e-aaaa-4bbb-8ccc-1234567890ab' && shr[2].props.results === 7);
+  ok('instrumentação RC: nome parecido continua recusado', !!(await fails(A, "select log_app_event('venue_share')")));
   ok('instrumentação: ninguém lê nem escreve direto', !!(await fails(A, 'select * from app_events')) && !!(await fails('anon', 'select * from app_events'))
     && !!(await fails(A, "insert into app_events (name) values ('search')")));
   await as(A, `select log_app_event('search', '{"query_len": 3, "chip": "bar do zé na rua x", "source": "map_card"}')`);
@@ -1100,20 +1212,43 @@ for (const f of ['dispatch_push()', 'enqueue_push_from_notification()', 'reward_
     && (await one(B, 'select my_profile() j')).j.bio === 'oi');
 }
 
+// ── R4 · Lugares salvos (privados)
+{
+  const mk = async (name, active = true) => (await one(null, `insert into venues (name, kind, neighborhood, address, latitude, longitude, is_active)
+     values ($1, 'bar', 'Teste', $1, -12.001, -12.001, $2) returning id`, [name, active])).id;
+  const SV1 = await mk('Salvo Um'), SV2 = await mk('Salvo Dois'), SVX = await mk('Salvo Inativo', false);
+  ok('salvos: salvar um lugar ativo', !(await fails(A, 'insert into saved_venues (user_id, venue_id) values ($1, $2)', [A, SV1])));
+  ok('salvos: não salva duas vezes (chave única)', !!(await fails(A, 'insert into saved_venues (user_id, venue_id) values ($1, $2)', [A, SV1])));
+  ok('salvos: não salva em nome de outra pessoa', !!(await fails(A, 'insert into saved_venues (user_id, venue_id) values ($1, $2)', [B, SV2])));
+  ok('salvos: não salva lugar inativo', !!(await fails(A, 'insert into saved_venues (user_id, venue_id) values ($1, $2)', [A, SVX])));
+  ok('salvos: anônimo não lê nem salva', !!(await fails('anon', 'insert into saved_venues (user_id, venue_id) values ($1, $2)', [A, SV2]))
+    && !!(await fails('anon', 'select * from saved_venues')));
+  await as(B, 'insert into saved_venues (user_id, venue_id) values ($1, $2)', [B, SV2]);
+  ok('salvos: cada um só vê os próprios', (await one(A, 'select count(*)::int n from saved_venues')).n === 1
+    && (await one(B, 'select count(*)::int n from saved_venues')).n === 1);
+  await as(B, 'delete from saved_venues where user_id = $1 and venue_id = $2', [A, SV1]);
+  ok('salvos: não apaga o salvo de outra pessoa', (await one(A, 'select count(*)::int n from saved_venues')).n === 1);
+  await as(A, 'delete from saved_venues where venue_id = $1', [SV1]);
+  ok('salvos: tirar o próprio salvo', (await one(A, 'select count(*)::int n from saved_venues')).n === 0);
+  const lim = await one(null, `select tgname from pg_trigger where tgrelid = 'public.saved_venues'::regclass and not tgisinternal`);
+  ok('salvos: limite por pessoa ativo e função privada sem execução pelo cliente', lim?.tgname === 'saved_venues_limit'
+    && !!(await fails(A, 'select private.saved_venues_limit()')));
+}
+
 // ── Termos exigidos no servidor (sem atalho pelo app)
 const GATED_RPC = ['add_place', 'add_to_group_chat', 'check_in', 'create_group', 'create_group_chat', 'create_poll', 'create_post',
   'create_story', 'invite_to_group', 'open_venue_night', 'reply_story', 'share_group_location', 'start_conversation',
   'submit_live_report', 'vote_poll'];
-const EXEMPT_RPC = ['accept_terms', 'answer_invite', 'arrived_home', 'change_username', 'claim_invite', 'claim_profile',
+const EXEMPT_RPC = ['accept_terms', 'answer_invite', 'decide_base_place', 'arrived_home', 'change_username', 'claim_invite', 'claim_profile',
   'delete_highlight', 'delete_my_account', 'leave_conversation', 'leave_venue', 'log_app_event', 'moderate_event', 'moderate_venue', 'remove_push_subscription',
-  'report_client_error', 'respond_group', 'save_highlight', 'save_push_subscription', 'set_discreet_mode', 'set_nearby',
+  'report_client_error', 'respond_group', 'save_highlight', 'save_native_push_token', 'save_push_subscription', 'set_discreet_mode', 'set_nearby',
   'set_preferences', 'set_pronoun', 'set_push_nudges', 'set_usage_metrics', 'toggle_story_like', 'view_story'];
-const READ_RPC = ['beta_metrics', 'conversation_info', 'event_friends', 'event_going', 'event_presence', 'events_in_bounds', 'feed',
+const READ_RPC = ['base_places_review_queue', 'base_places_review_summary', 'beta_metrics', 'conversation_info', 'event_friends', 'event_going', 'event_presence', 'events_in_bounds', 'feed',
   'founder_spots', 'group_json', 'group_locations_json', 'hall_of_fame', 'hall_showcase', 'inbox', 'live_status', 'my_groups',
   'my_invite_answer', 'my_invite_stats', 'my_preferences', 'my_profile', 'my_status', 'my_usage_metrics', 'my_year', 'night_ranking', 'profile_honors',
   'profile_relationship', 'stories_tray', 'story_viewers', 'suggested_people', 'unaccent_text', 'venue_credit', 'venue_friends_now', 'venue_live', 'venues_live_in_bounds'];
 const GATED_TABLES = ['check_ins', 'comments', 'events', 'messages', 'reviews'];
-const EXEMPT_TABLES = ['blocks', 'follows', 'likes', 'reports', 'review_votes', 'saved_events', 'saved_posts'];
+const EXEMPT_TABLES = ['blocks', 'follows', 'likes', 'reports', 'review_votes', 'saved_events', 'saved_posts', 'saved_venues'];
 
 const fnsAuth = (await one(null, `select coalesce(array_agg(p.proname::text order by p.proname), '{}') a
   from pg_proc p join pg_namespace s on s.oid = p.pronamespace
@@ -1183,6 +1318,74 @@ ok('termos: aceite de versão antiga não vale', /terms_required/.test((await nu
   && (await one(W, "select my_preferences()->>'termsCurrent' v")).v === 'false');
 ok('termos: versão antiga também barra inserção direta', !!(await fails(W, `insert into events (title, category_id, starts_at, latitude, longitude, created_by) values ('Antiga', '${cat}', now() + interval '1 day', -23.55, -46.65, auth.uid())`)));
 ok('termos: cliente não muda a própria versão aceita', !!(await fails(W, "update user_prefs set terms_version = '2026-12' where user_id = auth.uid()")));
+// ── B2a · base importada (schema private, fora de venues, licença por fonte)
+{
+  const venuesAntes = (await db.query('select count(*)::int n from public.venues')).rows[0].n;
+  const lote = (await db.query("insert into private.place_import_batches (provider, release, scope, filter, attribution) values ('overture', '2026-12-16.0', 'teste-b2a', '{}', 'Overture Maps Foundation (teste)') returning id")).rows[0].id;
+  const bp = (await db.query("insert into private.base_places (batch_id, provider, external_id, name, source_category, fomo_kind, confidence, latitude, longitude, release, last_seen_release) values ($1, 'overture', 'teste-gers-0001', 'Bar Teste', 'bar', 'bar', 0.91, -23.56, -46.69, '2026-12-16.0', '2026-12-16.0') returning id", [lote])).rows[0].id;
+  await db.query("insert into private.base_place_sources (base_place_id, dataset, record_id, license) values ($1, 'meta', 'm1', 'CDLA-Permissive-2.0'), ($1, 'Foursquare', 'f1', 'Apache-2.0')", [bp]);
+  let odbl = null; try { await db.query("insert into private.base_place_sources (base_place_id, dataset, record_id, license) values ($1, 'OpenStreetMap', 'n1', 'ODbL-1.0')", [bp]); } catch (e) { odbl = e.message; }
+  ok('base importada: fonte com licença ODbL é recusada', !!odbl, odbl ?? 'aceitou ODbL');
+  let incoerente = null; try { await db.query("update private.base_places set status = 'duplicate_curated' where id = $1", [bp]); } catch (e) { incoerente = e.message; }
+  ok('base importada: duplicata de curado exige o lugar curado ligado', !!incoerente);
+  ok('base importada: anônimo não lê', !!(await fails('anon', 'select * from private.base_places')));
+  ok('base importada: conta não lê', !!(await fails(A, 'select * from private.base_places')));
+  ok('base importada: conta não grava', !!(await fails(A, "insert into private.place_import_batches (provider, release, scope, filter, attribution) values ('overture', '2026-12-16.0', 'x-conta', '{}', 'xxxxxxxxxxxx')")));
+  ok('base importada: lugares curados intocados', (await db.query('select count(*)::int n from public.venues')).rows[0].n === venuesAntes);
+  await db.query('delete from private.place_import_batches where id = $1', [lote]);
+  const sobra = (await db.query("select (select count(*) from private.base_places where external_id = 'teste-gers-0001')::int + (select count(*) from private.base_place_sources where base_place_id = $1)::int n", [bp])).rows[0].n;
+  ok('base importada: apagar o lote desfaz lugares e fontes (rollback de dados)', sobra === 0);
+}
+// ── B3 · pipeline idempotente + revisão por moderador (migração 20261226000100)
+{
+  const { runPipeline, toIdempotentSql } = await import('../../scripts/places/pipeline.mjs');
+  const cur = (await db.query('select id, name, neighborhood, latitude, longitude from public.venues')).rows;
+  const ref = cur[0];
+  await db.query('update profiles set is_moderator = true where id = $1', [C]);
+  const fonte = (lic = 'CDLA-Permissive-2.0') => [{ dataset: 'meta', record_id: 'r', property: '', license: lic }];
+  const ov = (id, nome, cat, lat, lon, x = {}) => ({ id, nome, cat, confidence: 0.9, lat, lon, release: '2026-12-16.0',
+    enderecos: [{ freeform: 'Rua Teste, 1', locality: 'São Paulo' }], sites: ['https://x.test'], telefones: [], redes: [], fontes: fonte(), ...x });
+  const rows = [
+    ov('b3-aaaaaaaa-0001', 'Bar Novo B3', 'bar', -23.5612, -46.6902),
+    ov('b3-aaaaaaaa-0002', ref.name, 'bar', ref.latitude + 0.0001, ref.longitude),            // mesmo que um curado
+    ov('b3-aaaaaaaa-0003', 'Bar Novo B3', 'bar', -23.56121, -46.69021),                          // duplicata interna
+    ov('b3-aaaaaaaa-0004', 'Roda de Samba do Beco', 'music_venue', -23.5622, -46.6912),
+    ov('b3-aaaaaaaa-0005', 'Clube Licença', 'dance_club', -23.563, -46.692, { fontes: fonte('ODbL-1.0') }), // não gravado
+    ov('b3-aaaaaaaa-0006', 'Terraço Rooftop Teste', 'lounge', -23.564, -46.693),
+  ];
+  const res = runPipeline(rows, cur, { release: '2026-12-16.0', scope: 'teste-b3' });
+  const sql = toIdempotentSql(res, { release: '2026-12-16.0', scope: 'teste-b3', filter: {}, venuesCount: cur.length });
+  const count = async () => (await db.query(`select (select count(*) from private.base_places where external_id like 'b3-%')::int p,
+    (select count(*) from private.base_place_sources s join private.base_places b on b.id = s.base_place_id where b.external_id like 'b3-%')::int f,
+    (select count(*) from private.place_import_batches where scope = 'teste-b3')::int l, (select count(*) from public.venues)::int v`)).rows[0];
+  await db.exec(sql);
+  const c1 = await count();
+  await db.exec(sql);
+  const c2 = await count();
+  ok('pipeline: importar duas vezes não duplica (lugares, fontes, lote)', JSON.stringify(c1) === JSON.stringify(c2) && c1.p === 5 && c1.l === 1, JSON.stringify([c1, c2]));
+  ok('pipeline: licença não permitida não é gravada', !(await one(null, "select 1 x from private.base_places where external_id = 'b3-aaaaaaaa-0005'")));
+  ok('pipeline: curados intocados', c2.v === cur.length);
+  const st = Object.fromEntries((await db.query("select external_id, status, suggested_tags, region from private.base_places where external_id like 'b3-%'")).rows.map((r) => [r.external_id, r]));
+  ok('pipeline: estados e etiquetas sugeridas', st['b3-aaaaaaaa-0002'].status === 'duplicate_curated' && st['b3-aaaaaaaa-0003'].status === 'duplicate_internal'
+    && st['b3-aaaaaaaa-0004'].suggested_tags.join() === 'musica_ao_vivo,samba' && st['b3-aaaaaaaa-0006'].suggested_tags.join() === 'rooftops'
+    && !!st['b3-aaaaaaaa-0001'].region, JSON.stringify(st));
+  const id1 = (await one(null, "select id from private.base_places where external_id = 'b3-aaaaaaaa-0001'")).id;
+  const dup = (await one(null, "select id from private.base_places where external_id = 'b3-aaaaaaaa-0002'")).id;
+  ok('revisão: conta comum não vê a fila nem decide', !!(await fails(A, 'select * from base_places_review_queue()'))
+    && !!(await fails(A, 'select decide_base_place($1, $2)', [id1, 'approved'])));
+  ok('revisão: anônimo não chama', !!(await fails('anon', 'select base_places_review_summary()')));
+  ok('revisão: moderador vê a fila com proveniência', (await one(C, "select count(*)::int n, bool_and(jsonb_array_length(sources) > 0) s from base_places_review_queue('candidate')")).s === true);
+  ok('revisão: moderador aprova (registra quem e quando)', (await one(C, 'select decide_base_place($1, $2, $3) d', [id1, 'approved', 'conferido no mapa'])).d === 'approved'
+    && !!(await one(null, "select 1 x from private.base_places where id = $1 and reviewed_by is not null and reviewed_at is not null and review_note = 'conferido no mapa'", [id1])));
+  ok('revisão: duplicata não é decidida aqui', !!(await fails(C, 'select decide_base_place($1, $2)', [dup, 'approved'])));
+  ok('revisão: decisão inválida recusada', !!(await fails(C, 'select decide_base_place($1, $2)', [id1, 'promoted'])));
+  await db.exec(sql);
+  ok('pipeline: reimportar NÃO desfaz decisão humana', (await one(null, 'select status from private.base_places where id = $1', [id1])).status === 'approved');
+  ok('revisão: resumo para moderador', !!(await one(C, 'select base_places_review_summary() r')).r?.estado);
+  await db.query("delete from private.place_import_batches where scope = 'teste-b3'");
+}
+
 console.log(results.join('\n'));
-console.log(`\n${pass} passaram, ${fail} falharam`);
+console.log(`\n${pass} passaram, ${fail} falharam${process.env.DATABASE_URL ? ' (PostgreSQL real)' : ''}`);
+await db.close?.();
 process.exit(fail ? 1 : 0);

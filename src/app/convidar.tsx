@@ -3,6 +3,7 @@ import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, ProgressBar, Screen, Text, useToast } from '@/components/ui';
 import { FOUNDER_UNTIL } from '@/config/beta';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { inviteProgressText } from '@/features/share/inviteProgress';
 import { useAsync } from '@/hooks/useAsync';
 import { repositories } from '@/repositories';
 import { publicUrl, shareContent } from '@/lib/external';
@@ -48,12 +49,11 @@ export default function InviteFriendsScreen() {
         {stats.data ? (
           <View style={styles.stats} accessible accessibilityLabel={`${stats.data.joined} entraram pelo seu convite, ${stats.data.active} já usam. Com ${stats.data.goal} ativos você vira Embaixador.`}>
             <View style={styles.statsTop}>
-              <Text variant="title">{stats.data.active}<Text tone="muted"> / {stats.data.goal}</Text></Text>
-              <Text tone="secondary" style={styles.flex}>
-                {stats.data.active >= stats.data.goal ? 'Você é Embaixador do FOMO. O selo está no seu perfil.' : `amigos ativos para o selo de Embaixador${stats.data.joined > stats.data.active ? ` · ${stats.data.joined - stats.data.active} entraram e ainda não fizeram o 1º check-in` : ''}`}
-              </Text>
+              <Text variant="bodyStrong" style={styles.flex}>{stats.data.active >= stats.data.goal ? 'Você é Embaixador do FOMO' : 'Selo de Embaixador'}</Text>
+              <Text variant="bodyStrong" tone="primary">{stats.data.active} de {stats.data.goal}</Text>
             </View>
-            <ProgressBar value={Math.min(1, stats.data.active / stats.data.goal)} height={5} />
+            <ProgressBar value={Math.min(1, stats.data.active / stats.data.goal)} height={5} accessibilityLabel={`Amigos ativos: ${stats.data.active} de ${stats.data.goal}`} />
+            <Text variant="caption" tone="secondary">{inviteProgressText(stats.data)}</Text>
           </View>
         ) : null}
 

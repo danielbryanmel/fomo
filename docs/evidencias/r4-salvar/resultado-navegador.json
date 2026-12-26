@@ -1,0 +1,28 @@
+{
+ "dark": {
+  "botao": 1,
+  "depoisDeSalvar": 1,
+  "axeCartao": [],
+  "abaLugares": 1,
+  "texto": "Boca de Ouro\nCheio\nhá 16 min\nCaixote Bar\nCheio\nhá 5 min\nEspaço Unimed\nLotado\nhá 5 min\n5 ao vivo · 13:55\nSão Paulo\nAgora\nTudo\nBares\nBaladas\nSamba\nShows\nMúsica ao vivo\nRooftops\nRolês\nAcontecendo agora\n13:55\nEspaço Unimed\nLotado · há 5 min\nCaixote Bar\nCheio · há ",
+  "axeQueroIr": [],
+  "depoisDeTirar": 1,
+  "chamadas": {
+   "liveInBounds": 2,
+   "toggleSavedVenue": 2
+  }
+ },
+ "light": {
+  "botao": 1,
+  "depoisDeSalvar": 1,
+  "axeCartao": [],
+  "abaLugares": 1,
+  "texto": "Boca de Ouro\nCheio\nhá 16 min\nCaixote Bar\nCheio\nhá 5 min\nEspaço Unimed\nLotado\nhá 5 min\n5 ao vivo · 13:55\nSão Paulo\nAgora\nTudo\nBares\nBaladas\nSamba\nShows\nMúsica ao vivo\nRooftops\nRolês\nAcontecendo agora\n13:55\nEspaço Unimed\nLotado · há 5 min\nCaixote Bar\nCheio · há ",
+  "axeQueroIr": [],
+  "depoisDeTirar": 1,
+  "chamadas": {
+   "liveInBounds": 2,
+   "toggleSavedVenue": 2
+  }
+ }
+}

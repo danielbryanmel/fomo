@@ -1,0 +1,101 @@
+{
+ "casos": {
+  "1-fluxo-dark": {
+   "toques": 6,
+   "toquesTermosPrimeiraVez": 3,
+   "leiturasLocalizacao": 1,
+   "leiturasDepoisDoToAqui": 0,
+   "checkIn": 1,
+   "relatosAceitos": 1,
+   "axe": {
+    "checkin": [],
+    "comoTa": [],
+    "enviado": []
+   }
+  },
+  "8-reabrir-dark": {
+   "leiturasNovas": 1,
+   "mensagem": "Seu relato já está valendo",
+   "relatosEnviados": 2,
+   "relatosAceitos": 1
+  },
+  "1-fluxo-light": {
+   "toques": 6,
+   "toquesTermosPrimeiraVez": 3,
+   "leiturasLocalizacao": 1,
+   "leiturasDepoisDoToAqui": 0,
+   "checkIn": 1,
+   "relatosAceitos": 1,
+   "axe": {
+    "checkin": [],
+    "comoTa": [],
+    "enviado": []
+   }
+  },
+  "8-reabrir-light": {
+   "leiturasNovas": 1,
+   "mensagem": "Seu relato já está valendo",
+   "relatosEnviados": 2,
+   "relatosAceitos": 1
+  },
+  "1-fluxo-1280": {
+   "toques": 6,
+   "toquesTermosPrimeiraVez": 3,
+   "leiturasLocalizacao": 1,
+   "leiturasDepoisDoToAqui": 0,
+   "checkIn": 1,
+   "relatosAceitos": 1
+  },
+  "8b-fechar-sem-contar": {
+   "url": "/",
+   "checkIn": 1,
+   "relatosEnviados": 0
+  },
+  "13-ponto-velho": {
+   "leiturasNovas": 1,
+   "relatosEnviados": 0,
+   "avisoLonge": true
+  },
+  "2-negada": {
+   "texto": "A localização está bloqueada\nLibere a localização para o FOMO nos ajustes do navegador ou do celular. Usamos uma leitura",
+   "contarAtivo": false
+  },
+  "3-indisponivel": {
+   "texto": "Não deu para achar sua localização\nConfira se o GPS está ligado e tente de novo. Em lugar fechado, perto da porta costum",
+   "contarAtivo": false
+  },
+  "4-longe": {
+   "texto": "Você está a ~7317 m de lá\nO relato vale só para quem está no local (até 200 m). Isso mantém o termômetro confiável.\nTent",
+   "contarAtivo": false
+  },
+  "5-erro-checkin": {
+   "url": "/checkin/e-1",
+   "checkIn": 1,
+   "depoisDeTentarDeNovo": "/report/e-1?de=checkin"
+  },
+  "6-erro-relato": {
+   "alerta": "Sem conexão. Tente de novo.",
+   "lotacaoContinuaMarcada": "true",
+   "relatosAceitos": 0,
+   "depoisDeTentarDeNovo": 1
+  },
+  "7-toques-repetidos": {
+   "checkIn": 1,
+   "relatosEnviados": 1,
+   "relatosAceitos": 1
+  },
+  "9-sessao": {
+   "temBotaoEntrar": true,
+   "relatosAceitos": 0
+  },
+  "11-reduzido": {
+   "transform": "none",
+   "opacity": "0.8"
+  },
+  "12-teclado": {
+   "tabsAteLotacao": 2,
+   "marcouComEspaco": "true",
+   "contorno": "solid 3px"
+  }
+ }
+}

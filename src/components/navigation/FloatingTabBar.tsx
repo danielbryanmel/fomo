@@ -21,9 +21,14 @@ function TabIcon({ focused, children }: { focused: boolean; children: ReactNode 
   return <Animated.View style={st}>{children}</Animated.View>;
 }
 
+/** data-focusring: anel de foco do teclado na web (R0). */
+const focusRing = { dataSet: { focusring: '1' } } as object;
+
 /**
- * Barra inferior (redesign): fixa, encostada embaixo, fundo do app com linha no topo.
- * O "+" é um círculo magenta com ícone preto. (Nome mantido para não mexer nas rotas.)
+ * Barra inferior (redesign): fixa, encostada embaixo, fundo do app com linha no topo. (Nome mantido para não mexer nas rotas.)
+ * R1.1: o "+" deixou de ser magenta — grafite com aro, para não disputar com a ação principal de cada tela
+ * (no mapa, "Tô aqui"/"Contar" são as ações magenta). Rótulos na variante `small` do R0 (12 px), sem tamanho solto.
+ * A linha é uma `tablist` e cada aba anuncia o estado selecionado; teclado ganha o anel de foco do R0.
  */
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
@@ -33,7 +38,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
 
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-      <View style={styles.row}>
+      <View style={styles.row} accessibilityRole="tablist">
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key]!;
           const focused = state.index === index;
@@ -53,12 +58,15 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
                 <PressableScale
                   onPress={onPress}
                   scaleTo={0.9}
-                  accessibilityRole="button"
+                  // dentro da tablist, o "+" também é uma aba (é a rota publish); "button" quebrava aria-required-children
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: focused }}
                   accessibilityLabel={options.tabBarAccessibilityLabel ?? 'Publicar'}
+                  dataSet={{ focusring: '1' }}
                   style={styles.fab}
                 >
                   <Animated.View style={fabIcon}>
-                    <Plus size={26} color={colors.textOnAccent} strokeWidth={2.6} />
+                    <Plus size={24} color={colors.text} strokeWidth={2.4} />
                   </Animated.View>
                 </PressableScale>
               </View>
@@ -74,10 +82,11 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
               accessibilityLabel={label}
+              {...focusRing}
               style={styles.item}
             >
               <TabIcon focused={focused}>{options.tabBarIcon?.({ focused, color, size: 24 })}</TabIcon>
-              <Text variant="label" style={{ color, fontSize: 11, lineHeight: 14, fontWeight: '700' }}>{label}</Text>
+              <Text variant="small" style={{ color, fontWeight: focused ? '800' : '600' }}>{label}</Text>
             </Pressable>
           );
         })}
@@ -90,5 +99,5 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.surfaceRaised },
   row: { flexDirection: 'row', alignItems: 'center', height: 64, width: '100%', maxWidth: 560, alignSelf: 'center' },
   item: { flex: 1, height: '100%', minWidth: hitTarget, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  fab: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  fab: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
 });

@@ -64,7 +64,7 @@ export function HighlightsRow({ profile, isMe }: { profile: UserProfile; isMe: b
         {items.map((h) => (
           <Bubble key={h.id} label={h.title} onPress={() => play(h)} onLongPress={isMe ? () => setMenu(h) : undefined}>
             <View style={styles.ring}>
-              {h.cover ? <Image source={h.cover} style={styles.cover} contentFit="cover" /> : <View style={[styles.cover, styles.plain]} />}
+              {h.cover ? <Image accessibilityLabel="" source={h.cover} style={styles.cover} contentFit="cover" /> : <View style={[styles.cover, styles.plain]} />}
             </View>
           </Bubble>
         ))}
