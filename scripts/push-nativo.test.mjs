@@ -95,3 +95,7 @@ test('o despacho usa as funções novas e o plugin está no app.json', () => {
   assert.match(read('package.json'), /"expo-notifications": "~58\.1\.9"/, 'versão do SDK 58');
   assert.doesNotMatch(read('src/features/push/push.native.ts'), /service_role|SERVICE_ROLE/);
 });
+
+test('iOS: criptografia isenta declarada (só HTTPS), para o TestFlight não travar em cada build', () => {
+  assert.equal(JSON.parse(read('app.json')).expo.ios.config.usesNonExemptEncryption, false);
+});
