@@ -55,10 +55,10 @@ test('excluir conta: existe o caminho que os Termos prometem (Configurações �
   assert.match(legal, /Configurações › Excluir conta/, 'o texto legal aponta para um caminho que agora existe');
 });
 
-test('os dois textos legais dizem a mesma coisa sobre excluir a conta', () => {
-  const page = read('src/app/legal.tsx');
-  assert.match(page, /Configurações › Excluir conta/);
-  assert.doesNotMatch(page, /exclusão da conta e dos dados pelo "Reportar problema"/, 'a página antiga mandava pedir por e-mail/formulário');
+test('texto legal (fonte única, texts.ts) não manda pedir exclusão por formulário', () => {
+  const legal = read('src/features/legal/texts.ts');
+  assert.match(legal, /Configurações › Excluir conta/);
+  assert.doesNotMatch(legal, /exclusão da conta e dos dados pelo "Reportar problema"/, 'a versão antiga mandava pedir pelo formulário');
 });
 
 test('excluir conta não promete mais do que faz: fotos são "melhor esforço" e a tela diz isso', () => {
@@ -73,4 +73,12 @@ test('balão da minha mensagem: texto e horário com textOnAccent nos dois temas
   assert.match(m, /timeMine: \{ color: colors\.textOnAccent \}/);
   assert.doesNotMatch(m, /rgba\(|'#[0-9a-fA-F]{3,8}'/, 'sem cor solta na conversa');
   assert.match(m, /time: \{ fontSize: typeScale\.label/);
+});
+
+test('R8: /excluir-conta é também a página pública de exclusão (Google Play): sem login explica e oferece e-mail', () => {
+  const s = read('src/app/excluir-conta.tsx');
+  assert.match(s, /\) : auth\.status === 'mock' \? \(\s*<Text variant="caption" tone="muted">Modo demonstração/, '"modo demonstração" só no modo demonstração');
+  assert.match(s, /Para excluir, entre na sua conta/);
+  assert.match(s, /router\.push\('\/login'\)/);
+  assert.match(s, /mailto:\$\{LEGAL_OWNER\.email\}/);
 });

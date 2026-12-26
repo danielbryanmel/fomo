@@ -1,14 +1,16 @@
 import { BellRing, Share, Sparkles } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { ToggleRow } from '@/components/form/ToggleRow';
 import { Button, Chip, Text, useToast } from '@/components/ui';
-import { disablePush, enablePush, getPushPrefs, pushState, setNudges, setPronoun, type Pronoun, type PushState } from '@/features/push/webPush';
+import { disablePush, enablePush, getPushPrefs, pushState, setNudges, setPronoun, type Pronoun, type PushState } from '@/features/push/push';
 import { colors, radius, spacing } from '@/theme';
 
 const HELP: Record<Exclude<PushState, 'on' | 'off'>, string> = {
   'needs-install': 'No iPhone, as notificações só funcionam com o FOMO na Tela de Início: toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra por lá e ative aqui.',
-  denied: 'As notificações estão bloqueadas para o FOMO. Libere nos ajustes do navegador (ou do iPhone, em Ajustes > Notificações > FOMO) e volte aqui.',
+  denied: Platform.OS === 'web'
+    ? 'As notificações estão bloqueadas para o FOMO. Libere nos ajustes do navegador (ou do iPhone, em Ajustes > Notificações > FOMO) e volte aqui.'
+    : 'As notificações estão bloqueadas para o FOMO. Libere nos Ajustes do aparelho (Notificações › FOMO) e volte aqui.',
   unsupported: 'Este navegador não recebe notificações. No celular, use o FOMO pela Tela de Início.',
 };
 

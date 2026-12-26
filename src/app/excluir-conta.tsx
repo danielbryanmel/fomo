@@ -5,12 +5,16 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View
 import { Button, Screen, Text, useToast } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { canDelete, DELETE_WORD } from '@/features/auth/deleteAccount';
+import { LEGAL_OWNER } from '@/config/beta';
+import { openExternal } from '@/lib/external';
 import { colors, radius, spacing } from '@/theme';
 
 /**
  * Excluir conta (LGPD; exigência das lojas para apps com conta). Os Termos prometem "Configurações › Excluir conta"
  * desde 06/12, mas não havia tela. Irreversível: explica o que sai e pede para digitar a palavra.
  * O texto segue o que `delete_my_account` faz no servidor (migração 20261207000100).
+ * Também é a página PÚBLICA de exclusão (Google Play exige uma, para quem nem tem mais o app): sem login, explica
+ * como entrar e excluir na hora ou pedir por e-mail ao responsável pelos dados.
  */
 export default function DeleteAccountScreen() {
   const auth = useAuth();
@@ -83,8 +87,24 @@ export default function DeleteAccountScreen() {
               />
               <Button label="Cancelar" variant="ghost" fullWidth onPress={() => router.back()} disabled={busy} />
             </>
-          ) : (
+          ) : auth.status === 'mock' ? (
             <Text variant="caption" tone="muted">Modo demonstração: não há conta para excluir.</Text>
+          ) : auth.status === 'loading' ? null : (
+            <>
+              <Text variant="bodyStrong">Para excluir, entre na sua conta</Text>
+              <Text tone="secondary">Depois de entrar, volte aqui (Configurações › Excluir conta) e a exclusão é na hora.</Text>
+              <Button label="Entrar" fullWidth onPress={() => router.push('/login')} />
+              {LEGAL_OWNER.email ? (
+                <>
+                  <Text variant="caption" tone="muted">
+                    Não consegue entrar ou não tem mais o app? Escreva para {LEGAL_OWNER.email} (responsável pelos dados)
+                    a partir do e-mail da conta. Respondemos em até 15 dias, como pede a LGPD.
+                  </Text>
+                  <Button label="Pedir a exclusão por e-mail" variant="secondary" fullWidth
+                    onPress={() => void openExternal(`mailto:${LEGAL_OWNER.email}?subject=${encodeURIComponent('Excluir minha conta no FOMO')}`)} />
+                </>
+              ) : null}
+            </>
           )}
         </ScrollView>
       </KeyboardAvoidingView>

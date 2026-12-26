@@ -19,6 +19,8 @@ import type {
   VibeLevel,
 } from '@/types/domain';
 
+import { freshAccount } from './scenario';
+
 const now = Date.now();
 const H = 3_600_000;
 const D = 24 * H;
@@ -269,3 +271,28 @@ export const liveTimeline: Record<string, CrowdLevel[]> = {
   'e-2': [1, 2, 2, 2],
   'e-7': [1, 1, 1],
 };
+
+/**
+ * Laboratório · conta nova (src/mocks/scenario.ts): a pessoa acabou de se cadastrar. Mexe só nestes dados em memória.
+ * A cidade (lugares, rolês e posts públicos dos outros) fica; tudo que é DELA, ou liga outras pessoas a ela, sai.
+ */
+export function emptyForFreshAccount() {
+  const me = profiles.find((p) => p.id === CURRENT_USER_ID)!;
+  Object.assign(me, {
+    username: 'conta_nova', displayName: 'Conta nova', avatarUrl: null, bio: null, isPrivate: false,
+    level: 1, xp: 0, credibilityScore: 0, totalExperiences: 0, totalReviews: 0, followersCount: 0, followingCount: 0,
+    createdAt: iso(now - 5 * 60_000),
+  });
+  const keep = <T,>(list: T[], ok: (x: T) => boolean) => { const k = list.filter(ok); list.splice(0, list.length, ...k); };
+  keep(events, (e) => e.createdBy !== CURRENT_USER_ID);
+  keep(checkIns, (c) => c.userId !== CURRENT_USER_ID);
+  keep(posts, (p) => p.authorId !== CURRENT_USER_ID);
+  keep(reviews, (r) => r.authorId !== CURRENT_USER_ID);
+  keep(follows, (f) => f.followerId !== CURRENT_USER_ID && f.followeeId !== CURRENT_USER_ID);
+  keep(comments, (c) => c.authorId !== CURRENT_USER_ID && posts.some((p) => p.id === c.postId));
+  notifications.splice(0, notifications.length);
+  saved.events.clear(); saved.posts.clear(); saved.likes.clear();
+  Object.assign(mySettings, { city: null, defaultCheckinVisibility: 'friends', discreetMode: false, isModerator: false });
+}
+
+if (freshAccount) emptyForFreshAccount();

@@ -5,6 +5,7 @@
  */
 import { TERMS_VERSION } from '@/features/legal/consent';
 import { VENUES } from './venuesData';
+import { freshAccount } from '@/mocks/scenario';
 
 const BASE_VENUES = VENUES;
 /** R4 · lugares salvos no modo demonstração (só nesta sessão do navegador). */
@@ -486,6 +487,7 @@ export const mockRepositories: Repositories = {
     },
     async myYear(year) {
       await delay(80);
+      if (freshAccount) return { year: year ?? new Date().getFullYear(), checkins: 0, nights: 0, places: 0, posts: 0, stories: 0, reports: 0, xp: 0, level: 1, hallRank: null, topPlace: null, topMonth: null };
       return { year: year ?? new Date().getFullYear(), checkins: 38, nights: 27, places: 14, posts: 22, stories: 61, reports: 45, xp: 3120, level: 4, hallRank: 7, topPlace: 'Galpão 33', topMonth: '11' };
     },
     async answerInvite(eventId, _inviter, going) { await delay(60); mockAnswers.set(eventId, going); },
@@ -508,23 +510,26 @@ export const mockRepositories: Repositories = {
     },
     async myStatus() {
       await delay(80);
+      if (freshAccount) return { level: 1, xp: 0, nextLevel: 2,
+        counts: { credibility: 0, verifiedCheckins: 0, reviews: 0, posts: 0, places: 0, accountDays: 0 },
+        need: { xp: 150, credibility: 0, verifiedCheckins: 0, reviews: 0, posts: 0, places: 0, accountDays: 0 } };
       return { level: 3, xp: 1240, nextLevel: 4,
         counts: { credibility: 34, verifiedCheckins: 6, reviews: 7, posts: 9, places: 4, accountDays: 41 },
         need: { xp: 1800, credibility: 20, verifiedCheckins: 8, reviews: 5, posts: 5, places: 5, accountDays: 0 } };
     },
     async hallOfFame() {
       await delay(80);
-      return db.profiles.slice(0, 6).map((u, i) => ({ rank: i + 1, id: u.id, username: u.username, displayName: u.displayName, avatarUrl: u.avatarUrl,
+      return db.profiles.filter((u) => !freshAccount || u.id !== ME).slice(0, 6).map((u, i) => ({ rank: i + 1, id: u.id, username: u.username, displayName: u.displayName, avatarUrl: u.avatarUrl,
         level: Math.max(3, 7 - i), credibility: 92 - i * 6, xp: 9800 - i * 1150 }));
     },
     async honors(userId) {
       await delay(60);
-      return userId === db.profiles[0]?.id
+      return userId === db.profiles[0]?.id && !freshAccount
         ? [{ kind: 'hall_of_fame' as const, year: 2026, rank: 1, label: 'Hall da Fama 2026 · 1º', expiresAt: null },
            { kind: 'night_top' as const, year: null, rank: null, label: 'Tava no rolê nº1 da noite', expiresAt: null }]
         : [];
     },
-    async inviteStats() { await delay(60); return { joined: 3, active: 2, goal: 5 }; },
+    async inviteStats() { await delay(60); return freshAccount ? { joined: 0, active: 0, goal: 5 } : { joined: 3, active: 2, goal: 5 }; },
     async claimInvite() { await delay(60); return true; },
     async nightRanking() {
       await delay(80);

@@ -43,6 +43,21 @@ jobs:
       - run: node --test scripts/nativo.test.mjs
       # Convite: @ só quando existe (prévia do WhatsApp e tela)
       - run: node --test scripts/convite-de.test.mjs
+      # Textos legais: fonte única e promessas que existem no app
+      - run: node --test scripts/legal-unico.test.mjs
+      # Laboratório · conta nova (cenário de quem acabou de se cadastrar)
+      - run: node --experimental-strip-types --test scripts/conta-nova.test.mjs
+      # R8 · push no app instalado (mensagem para a Expo, tokens mortos, link seguro, mesma interface web/nativo)
+      - run: node --experimental-strip-types --test scripts/push-nativo.test.mjs
+      # R8 · tema claro/escuro no app instalado
+      - run: node --experimental-strip-types --test scripts/tema-nativo.test.mjs
+      # Edge Function do push: tipos reais (web-push, supabase-js) numa cópia isolada do package.json do app
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: deno check push-dispatch
+        run: |
+          d=$(mktemp -d) && cp supabase/functions/push-dispatch/*.ts "$d"/ && echo '{"nodeModulesDir":"none"}' > "$d"/deno.json
+          cd "$d" && deno check index.ts expo.ts
       # Acessibilidade: regras da varredura de 24/12 (imagens, barras de progresso, switch, rosa em texto, folha do mapa)
       - run: node --test scripts/a11y.test.mjs
       # Primeira experiência: mapa vazio honesto, introdução sem atividade inventada

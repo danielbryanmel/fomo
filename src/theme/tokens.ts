@@ -15,6 +15,8 @@ import { Platform } from 'react-native';
 
 import { brand, darkColors, heatDark, heatLight, lightColors } from './palette';
 import { controlHeight, focusRing, minTouch, radius, spacing, typeScale, typeSpec, type TypeVariant } from './scale';
+import { initialNativeMode } from './nativeScheme';
+import type { ThemeMode } from './themeResolve';
 
 export { brand, controlHeight, focusRing, minTouch, radius, spacing, typeScale };
 
@@ -50,10 +52,25 @@ export function themeDeclarations(mode: 'dark' | 'light'): string {
 export const rawColors = { dark: darkColors, light: lightColors };
 
 /**
- * Cores usadas pelos componentes. Na web são variáveis CSS (o tema troca sem recarregar nada);
- * no app nativo, por enquanto, o tema noturno.
+ * App instalado: tema decidido uma vez, na abertura (preferência salva ou o sistema do aparelho). As cores entram
+ * nos StyleSheet.create na carga dos módulos; trocar o tema recarrega o app (mode.ts). Na web é sempre 'dark' aqui
+ * (lá quem troca é o atributo data-theme, sem recarregar).
  */
-export const colors: typeof darkColors = Platform.OS === 'web' ? (asVars(darkColors as unknown as Tree) as unknown as typeof darkColors) : darkColors;
+export const nativeMode: ThemeMode = Platform.OS === 'web' ? 'dark' : initialNativeMode();
+
+/**
+ * Cores usadas pelos componentes. Na web são variáveis CSS (o tema troca sem recarregar nada);
+ * no app instalado, as cores do tema decidido na abertura.
+ */
+export const colors: typeof darkColors = Platform.OS === 'web'
+  ? (asVars(darkColors as unknown as Tree) as unknown as typeof darkColors)
+  : nativeMode === 'light' ? lightColors : darkColors;
+
+/**
+ * Cores da noite, para o que fica sempre escuro (sobre foto: stories, câmera). Na web são as mesmas variáveis
+ * (quem escurece é o forceDark/data-theme); no app instalado, as cores escuras de verdade.
+ */
+export const nightColors: typeof darkColors = Platform.OS === 'web' ? colors : darkColors;
 
 export function heatDeclarations(mode: 'dark' | 'light'): string {
   const h = mode === 'dark' ? heatDark : heatLight;
@@ -61,7 +78,7 @@ export function heatDeclarations(mode: 'dark' | 'light'): string {
 }
 export const heatScale: typeof heatDark = Platform.OS === 'web'
   ? (Object.fromEntries(([1, 2, 3, 4] as const).map((l) => [l, { label: heatDark[l].label, bg: `var(--h-${l}-bg)`, fg: `var(--h-${l}-fg)`, dot: `var(--h-${l}-dot)`, ink: `var(--h-${l}-ink)` }])) as unknown as typeof heatDark)
-  : heatDark;
+  : nativeMode === 'light' ? heatLight : heatDark;
 
 /** Archivo (estática, gerada da variável). Cada peso é uma família — funciona igual no iOS, Android e web. */
 export const fonts = {
