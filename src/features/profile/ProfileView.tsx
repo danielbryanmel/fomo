@@ -3,7 +3,7 @@ import { PlacesList } from '@/components/profile/PlacesList';
 import { REVIEW_ASPECTS } from '@/config/live';
 import { Lock, MessageSquare, Newspaper, Sparkles } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { PostCard, PostCardSkeleton } from '@/components/post/PostCard';
 import { PostGrid } from '@/components/post/PostGrid';
 import { postCreated } from '@/lib/bus';
@@ -15,7 +15,7 @@ import { Card, SegmentedTabs, StateView, Text } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { formatRelative } from '@/lib/format';
 import { repositories } from '@/repositories';
-import { colors, spacing, TAB_BAR_SPACE } from '@/theme';
+import { colors, minTouch, spacing, TAB_BAR_SPACE } from '@/theme';
 import { PersonalMap } from './PersonalMap';
 import { ReputationSummary } from './ReputationSummary';
 import type { PostView, ProfileView as ProfileData } from '@/types/domain';
@@ -141,8 +141,11 @@ function Empty({ icon, text, cta }: { icon: ReactNode; text: string; cta?: boole
       {icon}
       <Text tone="secondary" align="center">{text}</Text>
       {cta ? (
-        <Link href="/compose">
-          <Text variant="bodyStrong" tone="accent">Postar fotos de um rolê</Text>
+        <Link href="/compose" asChild>
+          {/* alvo de 44 px (o texto sozinho tinha 21 px; achado pelo laboratório · conta nova) */}
+          <Pressable style={styles.emptyCta} accessibilityRole="link">
+            <Text variant="bodyStrong" tone="accent">Postar fotos de um rolê</Text>
+          </Pressable>
         </Link>
       ) : null}
     </View>
@@ -150,6 +153,7 @@ function Empty({ icon, text, cta }: { icon: ReactNode; text: string; cta?: boole
 }
 
 const styles = StyleSheet.create({
+  emptyCta: { minHeight: minTouch, justifyContent: 'center', paddingHorizontal: spacing.md },
   content: { paddingHorizontal: spacing.lg, paddingBottom: TAB_BAR_SPACE + spacing.xl },
   list: { gap: spacing.md, paddingTop: spacing.lg },
   empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxl },
