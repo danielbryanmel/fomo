@@ -178,6 +178,11 @@ jobs:
           python scripts/lab/varredura.py 8780 /tmp/varredura 360,390,768 dark,light
       - name: Catraca (falha se piorar)
         run: python scripts/lab/varredura-limites.py /tmp/varredura/varredura.json
+      # R8 · laboratório · conta nova: estados vazios + primeira abertura, com a mesma catraca
+      - name: Varredura conta nova
+        run: |
+          CENARIO=conta-nova python scripts/lab/varredura.py 8780 /tmp/varredura 390 dark,light
+          python scripts/lab/varredura-limites.py /tmp/varredura/varredura-conta-nova.json
 
   nativo:
     name: Nativo — pacote JS de Android e iOS compila (não substitui o build da EAS nem o teste no aparelho)
