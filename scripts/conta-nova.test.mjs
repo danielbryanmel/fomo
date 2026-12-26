@@ -60,3 +60,9 @@ test('achado pelo cenário: o card "Seu ano no rolê saiu" só aparece se houver
   assert.match(p, /return !!y && y\.checkins > 0;/);
   assert.match(read('src/app/retrospectiva.tsx'), /y\.checkins === 0 \?/, 'a retrospectiva usa o mesmo critério de "vazio"');
 });
+
+test('achado pelo cenário: "Postar fotos de um rolê" (perfil vazio) é alvo de 44 px', () => {
+  const p = read('src/features/profile/ProfileView.tsx');
+  assert.match(p, /<Link href="\/compose" asChild>\s*\{\/\*[^*]*\*\/\}\s*<Pressable style=\{styles\.emptyCta\} accessibilityRole="link">/);
+  assert.match(p, /emptyCta: \{ minHeight: minTouch,/);
+});
